@@ -19,6 +19,27 @@ class LandingPageTests(TestCase):
         self.assertContains(response, 'Servicios disponibles')
 
 
+class LoginEndpointTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_get_explains_login_is_submitted_with_post(self):
+        response = self.client.get('/api/auth/login')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['method'], 'POST')
+        self.assertEqual(response.data['required_fields'], ['email', 'password'])
+
+    def test_post_still_authenticates_credentials(self):
+        response = self.client.post(
+            '/api/auth/login',
+            {'email': 'unknown@example.com', 'password': 'invalid-password'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+
 @override_settings(
     CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 )

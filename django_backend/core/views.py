@@ -232,9 +232,16 @@ def assistant_view(request):
     return Response({'response': answer, 'model': model})
 
 
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 @permission_classes([AllowAny])
 def login_view(request):
+    if request.method == 'GET':
+        return Response({
+            'detail': 'La autenticación se realiza enviando credenciales desde la plataforma NUAM.',
+            'method': 'POST',
+            'required_fields': ['email', 'password'],
+        })
+
     email = (request.data.get('email') or '').strip().lower()
     password = request.data.get('password') or ''
     user = authenticate(request, username=email, password=password)

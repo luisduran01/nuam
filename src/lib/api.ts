@@ -10,7 +10,9 @@ import type {
   UserRole,
 } from '../types/nuam.ts';
 
-const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/$/, '');
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '')
+  .trim()
+  .replace(/\/$/, '');
 const SESSION_KEY = 'nuam_jwt_session';
 
 let memorySessionFallback: AuthSession | null = null;
@@ -110,6 +112,19 @@ export function clearStoredSession(): void {
 }
 
 export function getApiUrl(path: string): string {
+  if (import.meta.env.PROD) {
+    if (!API_BASE) {
+      throw new Error(
+        'Falta configurar VITE_API_URL en Vercel con la URL pública del backend Django.'
+      );
+    }
+
+    if (new URL(API_BASE, window.location.origin).origin === window.location.origin) {
+      throw new Error(
+        'VITE_API_URL debe apuntar al proyecto del backend Django, no al dominio del frontend.'
+      );
+    }
+  }
   return `${API_BASE}${path}`;
 }
 
