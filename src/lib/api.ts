@@ -10,9 +10,12 @@ import type {
   UserRole,
 } from '../types/nuam.ts';
 
-const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) || '')
+const configuredApiBase = ((import.meta.env.VITE_API_URL as string | undefined) || '')
   .trim()
-  .replace(/\/$/, '');
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
+const API_BASE =
+  configuredApiBase || (import.meta.env.PROD ? 'https://nuam.vercel.app' : '');
 const SESSION_KEY = 'nuam_jwt_session';
 
 let memorySessionFallback: AuthSession | null = null;
