@@ -9,6 +9,16 @@ from rest_framework.test import APIClient
 from .models import NuamUser, TaxQualification
 
 
+class LandingPageTests(TestCase):
+    def test_root_displays_nuam_services_and_health_route(self):
+        response = self.client.get('/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Operaciones claras. Decisiones con respaldo.')
+        self.assertContains(response, '/api/health')
+        self.assertContains(response, 'Servicios disponibles')
+
+
 @override_settings(
     CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 )
