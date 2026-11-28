@@ -8,7 +8,8 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() == 'true'
+DEBUG_DEFAULT = 'False' if os.environ.get('VERCEL') == '1' else 'True'
+DEBUG = os.environ.get('DJANGO_DEBUG', DEBUG_DEFAULT).lower() == 'true'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 if not SECRET_KEY:
     if DEBUG:
@@ -73,11 +74,13 @@ SUPABASE_SERVICE_ROLE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '')
 SUPABASE_DB_URL = os.environ.get('SUPABASE_DB_URL') or os.environ.get('DATABASE_URL')
 
 if SUPABASE_DB_URL:
+    database_options = {'conn_max_age': 0}
+    if SUPABASE_DB_URL.lower().startswith(('postgres://', 'postgresql://')):
+        database_options['ssl_require'] = True
     DATABASES = {
         'default': dj_database_url.parse(
             SUPABASE_DB_URL,
-            conn_max_age=0,
-            ssl_require=True,
+            **database_options,
         )
     }
 else:
