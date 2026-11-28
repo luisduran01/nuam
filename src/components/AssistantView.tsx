@@ -1,0 +1,163 @@
+import { useState, type FormEvent } from 'react';
+import { ArrowUp, Bot, LoaderCircle, Sparkles } from 'lucide-react';
+import type { AuthSession } from '../types/nuam.ts';
+import { nuamApi } from '../lib/api.ts';
+
+interface AssistantViewProps {
+  session: AuthSession;
+  onRefreshed: (session: AuthSession) => void;
+}
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const STARTER_QUESTIONS = [
+  'Resume las calificaciones tributarias recientes.',
+  '¿Cuántas calificaciones siguen en borrador?',
+  'Resume el estado de los lotes DJ1948 recientes.',
+];
+
+export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const sendMessage = async (text: string) => {
+    const message = text.trim();
+    if (!message || sending) return;
+
+    setDraft('');
+    setError(null);
+    setMessages((current) => [...current, { role: 'user', content: message }]);
+    setSending(true);
+
+    try {
+      const result = await nuamApi.askAssistant(session, message, onRefreshed);
+      setMessages((current) => [
+        ...current,
+        { role: 'assistant', content: result.response },
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No fue posible consultar el asistente.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void sendMessage(draft);
+  };
+
+  return (
+    <section className="mx-auto flex min-h-[min(72vh,760px)] max-w-5xl flex-col gap-5">
+      <header className="rounded-2xl border border-diamond-200/85 bg-white p-6 shadow-xs dark:border-petrol-800 dark:bg-petrol-900">
+        <div className="flex items-start gap-4">
+          <div className="rounded-xl bg-rosegold-100 p-3 text-rosegold-700 dark:bg-petrol-800 dark:text-rosegold-300">
+            <Sparkles aria-hidden="true" size={22} />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-rosegold-600 dark:text-rosegold-300">
+              Groq · Asistente NUAM
+            </p>
+            <h1 className="mt-1 text-xl font-semibold text-petrol-950 dark:text-white">
+              Consulta tus datos tributarios
+            </h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-petrol-200/80">
+              Responde usando calificaciones y lotes DJ1948 del mercado asignado a tu cuenta.
+              No reemplaza la revisión profesional ni presenta declaraciones.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div
+        className="flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-diamond-200/85 bg-white p-5 shadow-xs dark:border-petrol-800 dark:bg-petrol-900"
+        aria-live="polite"
+        aria-label="Conversación con el asistente"
+      >
+        {messages.length === 0 ? (
+          <div className="my-auto">
+            <div className="mx-auto flex max-w-md flex-col items-center text-center">
+              <Bot className="text-petrol-500 dark:text-rosegold-300" size={32} />
+              <p className="mt-3 text-sm text-slate-600 dark:text-petrol-200/80">
+                Pregunta por estados, montos agregados o cargas recientes de tu mercado.
+              </p>
+            </div>
+            <div className="mt-6 grid gap-2 sm:grid-cols-3">
+              {STARTER_QUESTIONS.map((question) => (
+                <button
+                  key={question}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void sendMessage(question)}
+                  className="rounded-xl border border-diamond-200 px-4 py-3 text-left text-sm text-petrol-800 transition-colors hover:border-rosegold-300 hover:bg-rosegold-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-petrol-700 dark:text-petrol-100 dark:hover:bg-petrol-800"
+                >
+                  {question}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {messages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
+                  message.role === 'user'
+                    ? 'ml-auto bg-petrol-800 text-white dark:bg-petrol-700'
+                    : 'mr-auto border border-diamond-200 bg-diamond-50 text-petrol-950 dark:border-petrol-700 dark:bg-petrol-800 dark:text-white'
+                }`}
+              >
+                {message.content}
+              </div>
+            ))}
+            {sending && (
+              <div className="mr-auto flex items-center gap-2 rounded-2xl bg-diamond-50 px-4 py-3 text-sm text-slate-600 dark:bg-petrol-800 dark:text-petrol-200">
+                <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
+                Consultando datos NUAM…
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+          {error}
+        </p>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="flex items-center gap-3 rounded-2xl border border-diamond-200/85 bg-white p-3 shadow-xs dark:border-petrol-800 dark:bg-petrol-900"
+      >
+        <label className="sr-only" htmlFor="assistant-message">
+          Escribe una consulta
+        </label>
+        <input
+          id="assistant-message"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          maxLength={2000}
+          placeholder="Escribe una consulta sobre NUAM…"
+          className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-petrol-950 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-petrol-300"
+        />
+        <button
+          type="submit"
+          disabled={sending || !draft.trim()}
+          aria-label="Enviar consulta"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-petrol-800 text-white transition-colors hover:bg-petrol-700 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rosegold-300 dark:text-petrol-950"
+        >
+          <ArrowUp size={18} />
+        </button>
+      </form>
+      <p className="text-center text-xs text-slate-500 dark:text-petrol-300">
+        Límite: 10 consultas por usuario cada hora. No envíes datos personales o credenciales.
+      </p>
+    </section>
+  );
+}

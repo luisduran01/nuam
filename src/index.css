@@ -1,0 +1,226 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Azul Petróleo */
+  --color-petrol-50: #eff6f8;
+  --color-petrol-100: #d9ebef;
+  --color-petrol-200: #b5d7e0;
+  --color-petrol-300: #83bac9;
+  --color-petrol-400: #4994aa;
+  --color-petrol-500: #2a768e;
+  --color-petrol-600: #135a72;
+  --color-petrol-700: #0e475c;
+  --color-petrol-800: #0a3646;
+  --color-petrol-900: #072632;
+  --color-petrol-950: #041820;
+
+  /* Melocotón */
+  --color-peach-50: #fff6f1;
+  --color-peach-100: #ffe9dd;
+  --color-peach-200: #ffd0b8;
+  --color-peach-300: #ffb38e;
+  --color-peach-400: #f4976c;
+  --color-peach-500: #e57a4d;
+  --color-peach-600: #c85a30;
+  --color-peach-700: #a24321;
+
+  /* Oro Rosa */
+  --color-rosegold-50: #fdf6f5;
+  --color-rosegold-100: #fae8e6;
+  --color-rosegold-200: #f4cfc9;
+  --color-rosegold-300: #e7aba3;
+  --color-rosegold-400: #d4897f;
+  --color-rosegold-500: #bd6d63;
+  --color-rosegold-600: #9e5148;
+  --color-rosegold-700: #7e3d36;
+
+  /* Diamond */
+  --color-diamond-50: #f4f9fc;
+  --color-diamond-100: #e6f2f8;
+  --color-diamond-200: #cce4f0;
+  --color-diamond-300: #a7d2e8;
+  --color-diamond-400: #78b7d9;
+  --color-diamond-500: #4b96c0;
+  --color-diamond-600: #2d749c;
+  --color-diamond-700: #1f597b;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes nuamFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nuamFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nuamMetallicSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes nuamFlowDash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+@keyframes nuamAmbientBreath {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+.nuam-enter {
+  animation: nuamFadeSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nuam-fade {
+  animation: nuamFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nuam-metallic-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.nuam-metallic-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: nuamMetallicSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.nuam-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.nuam-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.nuam-shimmer-btn:hover::after {
+  transform: translateX(320%) skewX(-18deg);
+}
+
+.nuam-ambient-glow {
+  animation: nuamAmbientBreath 9s ease-in-out infinite;
+}
+
+.nuam-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(167, 210, 232, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(167, 210, 232, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.nuam-facet-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.nuam-facet-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    125deg,
+    transparent 20%,
+    rgba(231, 171, 163, 0.14) 48%,
+    rgba(167, 210, 232, 0.16) 58%,
+    transparent 80%
+  );
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nuam-facet-card:hover::before {
+  opacity: 1;
+}
+
+.nuam-flow-dash {
+  stroke-dasharray: 6 6;
+  animation: nuamFlowDash 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nuam-enter,
+  .nuam-fade,
+  .nuam-ambient-glow {
+    animation: none !important;
+  }
+  .nuam-metallic-bar::after,
+  .nuam-shimmer-btn::after {
+    animation: none !important;
+    display: none;
+  }
+  .nuam-flow-dash {
+    animation: none !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
