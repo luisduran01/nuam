@@ -4,6 +4,7 @@ import type {
   AuditIntegrityReport,
   AuditLog,
   AuthSession,
+  BatchRowDetail,
   ComplianceDeadline,
   CsvPreviewResult,
   CurrencyCode,
@@ -497,6 +498,20 @@ export const nuamApi = {
     return requestJson<CsvPreviewResult>('/api/dj1948/validate-preview', {
       method: 'POST',
       body: JSON.stringify({ content }),
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  reprocessDj1948Batch(
+    session: AuthSession,
+    batchId: string,
+    rows: BatchRowDetail[],
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<Dj1948Batch>(`/api/dj1948/batches/${batchId}/reprocess`, {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
       token: session.accessToken,
       refreshToken: session.refreshToken,
       onRefreshed,

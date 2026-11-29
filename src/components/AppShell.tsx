@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Bell,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   Code2,
   FileSpreadsheet,
@@ -33,7 +34,8 @@ export type NavSection =
   | 'governance'
   | 'users'
   | 'assistant'
-  | 'apihub';
+  | 'apihub'
+  | 'projectqa';
 
 interface AppShellProps {
   session: AuthSession;
@@ -62,6 +64,7 @@ const SECTION_TITLES: Record<NavSection, string> = {
   users: 'Usuarios y Roles RBAC',
   assistant: 'Asistente Tributario IA',
   apihub: 'Consola API Hub & OpenAPI',
+  projectqa: 'Proyecto, Pitch & Plan QA',
 };
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -130,6 +133,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     { id: 'users', label: 'Usuarios y Roles', icon: Users },
     { id: 'assistant', label: 'Asistente IA', icon: Sparkles },
     { id: 'apihub', label: 'Consola API Hub', icon: Code2 },
+    { id: 'projectqa', label: 'Proyecto & Plan QA', icon: ClipboardCheck },
   ];
 
   const commandResults = useMemo(() => {

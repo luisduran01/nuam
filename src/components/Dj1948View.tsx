@@ -5,17 +5,20 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Eye,
   FileSearch2,
   FileText,
   FolderUp,
   Plus,
   RefreshCw,
   Trash2,
+  X,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { downloadDj1948TemplateCsv, nuamApi } from '../lib/api.ts';
 import type {
   AuthSession,
+  BatchRowDetail,
   CsvPreviewResult,
   Dj1948Batch,
   QualificationMarket,
@@ -86,6 +89,59 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
   const [bFactor10, setBFactor10] = useState(0.145);
   const [bFactor15, setBFactor15] = useState(0.05);
   const [bEstado, setBEstado] = useState<QualificationStatus>('VIGENTE');
+
+  // Batch row-level detail & partial reprocessing (DETALLE_CARGA)
+  const [inspectingBatch, setInspectingBatch] = useState<Dj1948Batch | null>(null);
+  const [editableErrorRows, setEditableErrorRows] = useState<BatchRowDetail[]>([]);
+  const [reprocessing, setReprocessing] = useState(false);
+
+  const openBatchDetails = (batch: Dj1948Batch) => {
+    setInspectingBatch(batch);
+    const failed = (batch.details || []).filter((d) => !d.valid).map((d) => ({ ...d }));
+    setEditableErrorRows(failed);
+  };
+
+  const handleUpdateErrorRow = (
+    lineNumber: number,
+    field: keyof BatchRowDetail,
+    value: string | number
+  ) => {
+    setEditableErrorRows((prev) =>
+      prev.map((row) => (row.lineNumber === lineNumber ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleReprocessErrors = async () => {
+    if (!inspectingBatch || editableErrorRows.length === 0) return;
+    setReprocessing(true);
+    setFeedback(null);
+    try {
+      const updated = await nuamApi.reprocessDj1948Batch(
+        session,
+        inspectingBatch.id,
+        editableErrorRows,
+        onRefreshed
+      );
+      setInspectingBatch(updated);
+      const remainingFailed = (updated.details || []).filter((d) => !d.valid).map((d) => ({ ...d }));
+      setEditableErrorRows(remainingFailed);
+      setFeedback({
+        type: remainingFailed.length === 0 ? 'success' : 'error',
+        message:
+          remainingFailed.length === 0
+            ? `Lote #${updated.displayId} reprocesado al 100%: todas las filas fueron validadas e incorporadas.`
+            : `Reprocesamiento parcial ejecutado: quedan ${remainingFailed.length} fila(s) por corregir.`,
+      });
+      onRefresh();
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'No fue posible reprocesar las filas.',
+      });
+    } finally {
+      setReprocessing(false);
+    }
+  };
 
   const readFile = (file: File) => {
     setFeedback(null);
@@ -776,18 +832,26 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
                       {formatDate(b.createdAt)}
                     </td>
                     <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                      {permissions.deleteQualification ? (
+                      <div className="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => onDeleteBatch(b)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-crimson-200 dark:border-crimson-700/50 text-crimson-600 dark:text-crimson-400 hover:bg-crimson-50 dark:hover:bg-crimson-950/40 active:scale-[0.98] transition-all text-xs font-medium cursor-pointer"
+                          onClick={() => openBatchDetails(b)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-celeste-200 dark:border-celeste-700/50 text-celeste-700 dark:text-celeste-300 hover:bg-celeste-50 dark:hover:bg-celeste-950/40 active:scale-[0.98] transition-all text-xs font-medium cursor-pointer"
                         >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Eliminar</span>
+                          <Eye className="w-3 h-3" />
+                          <span>{b.errorCount > 0 ? 'Corregir Errores' : 'Detalle'}</span>
                         </button>
-                      ) : (
-                        <span className="text-graphite-400">—</span>
-                      )}
+                        {permissions.deleteQualification && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteBatch(b)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-crimson-200 dark:border-crimson-700/50 text-crimson-600 dark:text-crimson-400 hover:bg-crimson-50 dark:hover:bg-crimson-950/40 active:scale-[0.98] transition-all text-xs font-medium cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Eliminar</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </motion.tr>
                 ))}
@@ -802,6 +866,191 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
             </table>
           </div>
         </div>
+
+        {/* DETALLE_CARGA Modal — Row-Level Error Report & Selective Reprocessing */}
+        <AnimatePresence>
+          {inspectingBatch && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setInspectingBatch(null)}
+              className="fixed inset-0 z-50 bg-graphite-950/75 backdrop-blur-xs flex items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-xl bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-700 p-6 shadow-2xl space-y-5"
+              >
+                <div className="flex items-start justify-between gap-4 pb-3 border-b border-graphite-200 dark:border-graphite-800">
+                  <div>
+                    <div className="text-[11px] font-mono font-semibold text-rosegold-500 dark:text-rosegold-300 uppercase">
+                      DETALLE_CARGA · Lote #{inspectingBatch.displayId}
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-graphite-900 dark:text-white mt-0.5">
+                      {inspectingBatch.fileName}
+                    </h3>
+                    <p className="text-xs text-graphite-500 dark:text-graphite-300 mt-0.5">
+                      {inspectingBatch.successCount} válidos · {inspectingBatch.errorCount} con errores · Estado:{' '}
+                      <span className="font-mono font-semibold">{inspectingBatch.estado}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setInspectingBatch(null)}
+                    className="p-1.5 rounded-lg text-graphite-400 hover:bg-graphite-100 dark:hover:bg-graphite-800 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* All Rows Summary */}
+                <div className="rounded-lg border border-graphite-200 dark:border-graphite-800 overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-graphite-50 dark:bg-graphite-950 border-b border-graphite-200 dark:border-graphite-800 text-[11px] font-mono text-graphite-500">
+                        <th className="py-2 px-3">LÍNEA</th>
+                        <th className="py-2 px-3">EMISOR</th>
+                        <th className="py-2 px-3">ID TRIBUTARIO</th>
+                        <th className="py-2 px-3">PLAZA</th>
+                        <th className="py-2 px-3">MONTO</th>
+                        <th className="py-2 px-3">FACTORES (8/10/15)</th>
+                        <th className="py-2 px-3">ESTADO / ERRORES</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-graphite-100 dark:divide-graphite-800">
+                      {(inspectingBatch.details || []).length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-4 px-3 text-center text-graphite-500">
+                            Lote consolidado sin errores pendientes ({inspectingBatch.processedCount} filas procesadas).
+                          </td>
+                        </tr>
+                      ) : (
+                        (inspectingBatch.details || []).map((row) => (
+                          <tr key={row.lineNumber}>
+                            <td className="py-2 px-3 font-mono text-graphite-500">#{row.lineNumber}</td>
+                            <td className="py-2 px-3 font-medium text-graphite-900 dark:text-white">{row.emisor}</td>
+                            <td className="py-2 px-3 font-mono">{row.rutEmisor}</td>
+                            <td className="py-2 px-3 font-mono">{row.mercado}</td>
+                            <td className="py-2 px-3 font-mono tabular-nums">${row.montoBruto.toLocaleString('es-CL')}</td>
+                            <td className="py-2 px-3 font-mono tabular-nums">
+                              {row.factor8} / {row.factor10} / {row.factor15}
+                            </td>
+                            <td className="py-2 px-3">
+                              {row.valid ? (
+                                <span className="font-mono font-semibold text-celeste-600 dark:text-celeste-300">
+                                  PROCESADO OK
+                                </span>
+                              ) : (
+                                <span className="font-mono font-semibold text-crimson-600 dark:text-crimson-400">
+                                  {row.errors.join(' · ')}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Inline Editor for Erroneous Rows Only */}
+                {editableErrorRows.length > 0 && permissions.uploadDj1948 && (
+                  <div className="rounded-xl border border-crimson-200 dark:border-crimson-800/60 bg-crimson-50/40 dark:bg-crimson-950/20 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-display text-sm font-bold text-graphite-900 dark:text-white">
+                          Corrección Selectiva de Registros con Error ({editableErrorRows.length})
+                        </h4>
+                        <p className="text-[11px] text-graphite-600 dark:text-graphite-300">
+                          Modifique únicamente las filas observadas y vuelva a procesarlas sin duplicar las filas ya válidas.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {editableErrorRows.map((errRow) => (
+                        <div
+                          key={errRow.lineNumber}
+                          className="rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-3 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="font-mono font-bold text-crimson-600 dark:text-crimson-400">
+                              Línea #{errRow.lineNumber}: {errRow.errors.join(' · ')}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                            <div className="sm:col-span-2">
+                              <label className="block text-[10px] text-graphite-500 mb-0.5">Emisor</label>
+                              <input
+                                type="text"
+                                value={errRow.emisor}
+                                onChange={(e) => handleUpdateErrorRow(errRow.lineNumber, 'emisor', e.target.value)}
+                                className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-graphite-500 mb-0.5">RUT / RUC / NIT</label>
+                              <input
+                                type="text"
+                                value={errRow.rutEmisor}
+                                onChange={(e) => handleUpdateErrorRow(errRow.lineNumber, 'rutEmisor', e.target.value)}
+                                className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-graphite-500 mb-0.5">Factor 8</label>
+                              <input
+                                type="number"
+                                step="0.000001"
+                                value={errRow.factor8}
+                                onChange={(e) => handleUpdateErrorRow(errRow.lineNumber, 'factor8', Number(e.target.value) || 0)}
+                                className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-graphite-500 mb-0.5">Factor 10</label>
+                              <input
+                                type="number"
+                                step="0.000001"
+                                value={errRow.factor10}
+                                onChange={(e) => handleUpdateErrorRow(errRow.lineNumber, 'factor10', Number(e.target.value) || 0)}
+                                className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-graphite-500 mb-0.5">Factor 15</label>
+                              <input
+                                type="number"
+                                step="0.000001"
+                                value={errRow.factor15}
+                                onChange={(e) => handleUpdateErrorRow(errRow.lineNumber, 'factor15', Number(e.target.value) || 0)}
+                                className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={reprocessing}
+                        onClick={() => void handleReprocessErrors()}
+                        className="px-4 py-2 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-200 text-white dark:text-graphite-950 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      >
+                        {reprocessing ? 'Reprocesando filas...' : 'Reprocesar Registros Corregidos'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );

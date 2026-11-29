@@ -59,6 +59,8 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
   const [localSearch, setLocalSearch] = useState('');
   const [marketFilter, setMarketFilter] = useState<'ALL' | QualificationMarket>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | QualificationStatus>('ALL');
+  const [yearFilter, setYearFilter] = useState<'ALL' | number>('ALL');
+  const [minAmountFilter, setMinAmountFilter] = useState<string>('');
   const [sortKey, setSortKey] = useState<'emisor' | 'ejercicio' | 'montoBruto'>('montoBruto');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [selectedQual, setSelectedQual] = useState<TaxQualification | null>(null);
@@ -118,9 +120,12 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
   };
 
   const filtered = useMemo(() => {
+    const minAmount = Number(minAmountFilter) || 0;
     const base = items.filter((item) => {
       if (marketFilter !== 'ALL' && item.mercado !== marketFilter) return false;
       if (statusFilter !== 'ALL' && item.estado !== statusFilter) return false;
+      if (yearFilter !== 'ALL' && item.ejercicio !== yearFilter) return false;
+      if (minAmount > 0 && item.montoBruto < minAmount) return false;
       if (combinedSearch) {
         const matches =
           item.emisor.toLowerCase().includes(combinedSearch) ||
@@ -136,7 +141,7 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
       if (sortKey === 'ejercicio') return (a.ejercicio - b.ejercicio) * mul;
       return (a.montoBruto - b.montoBruto) * mul;
     });
-  }, [items, marketFilter, statusFilter, combinedSearch, sortKey, sortDir]);
+  }, [items, marketFilter, statusFilter, yearFilter, minAmountFilter, combinedSearch, sortKey, sortDir]);
 
   const filteredTotals = useMemo(() => {
     const montoTotal = filtered.reduce((acc, q) => acc + q.montoBruto, 0);
@@ -376,6 +381,29 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
                 <option value="BORRADOR">Borrador</option>
                 <option value="PRESENTADO">Presentado</option>
               </select>
+              <select
+                value={yearFilter}
+                onChange={(e) =>
+                  setYearFilter(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))
+                }
+                aria-label="Filtrar por ejercicio"
+                className="h-9 px-2.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono text-graphite-900 dark:text-graphite-100"
+              >
+                <option value="ALL">Todos los años</option>
+                <option value={2026}>2026</option>
+                <option value={2025}>2025</option>
+                <option value={2024}>2024</option>
+                <option value={2023}>2023</option>
+              </select>
+              <input
+                type="number"
+                min={0}
+                value={minAmountFilter}
+                onChange={(e) => setMinAmountFilter(e.target.value)}
+                placeholder="Monto mín."
+                aria-label="Monto mínimo"
+                className="w-28 h-9 px-2.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+              />
             </div>
           </div>
         </div>

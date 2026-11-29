@@ -6,6 +6,7 @@ import { DashboardView } from './components/DashboardView.tsx';
 import { Dj1948View } from './components/Dj1948View.tsx';
 import { FrontendLoginGate } from './components/FrontendLoginGate.tsx';
 import { GovernanceCenterView } from './components/GovernanceCenterView.tsx';
+import { ProjectQaView } from './components/ProjectQaView.tsx';
 import {
   PresentDj1948Modal,
   QualificationModal,
@@ -402,6 +403,10 @@ export default function App() {
             onLogout={() => void handleLogout()}
             embedded
           />
+        )}
+
+        {activeSection === 'projectqa' && (
+          <ProjectQaView session={session} onRefreshed={handleSessionRefreshed} />
         )}
       </AppShell>
 

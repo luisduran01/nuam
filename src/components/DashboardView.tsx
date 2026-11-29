@@ -145,9 +145,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [integrityReport, setIntegrityReport] = useState<AuditIntegrityReport | null>(null);
 
   const [simMarket, setSimMarket] = useState<'CL' | 'PE' | 'CO'>('CL');
+  const [simMode, setSimMode] = useState<'factors_to_amount' | 'amounts_to_factors'>('factors_to_amount');
   const [simMonto, setSimMonto] = useState(125000000);
   const [simFactor8, setSimFactor8] = useState(0.273972);
   const [simFactor10, setSimFactor10] = useState(0.145);
+  const [simAmountF8, setSimAmountF8] = useState(34246500);
+  const [simAmountF10, setSimAmountF10] = useState(18125000);
 
   useEffect(() => {
     if (!selectedLog) return;
@@ -1218,8 +1221,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </h2>
                     </div>
                     <p className="text-xs text-graphite-500 dark:text-graphite-300 max-w-prose">
-                      Ajuste los deslizadores o ingrese montos exactos para proyectar el impacto tributario por plaza
+                      Convierta montos tributarios a factores DJ1948 o proyecte el impacto neto por plaza
                     </p>
+                  </div>
+                  <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-graphite-50 dark:bg-graphite-950 border border-graphite-200 dark:border-graphite-700 self-start">
+                    <button
+                      type="button"
+                      onClick={() => setSimMode('factors_to_amount')}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                        simMode === 'factors_to_amount'
+                          ? 'bg-galaxy-900 dark:bg-rosegold-300 text-white dark:text-graphite-950'
+                          : 'text-graphite-600 dark:text-graphite-300'
+                      }`}
+                    >
+                      Factores → Impacto
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSimMode('amounts_to_factors')}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                        simMode === 'amounts_to_factors'
+                          ? 'bg-galaxy-900 dark:bg-rosegold-300 text-white dark:text-graphite-950'
+                          : 'text-graphite-600 dark:text-graphite-300'
+                      }`}
+                    >
+                      Montos → Factores
+                    </button>
                   </div>
                 </div>
 
@@ -1273,44 +1300,93 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <label className="font-medium text-graphite-900 dark:text-graphite-100">
-                        Factor 8 (Crédito IDPC)
-                      </label>
-                      <span className="font-mono tabular-nums font-semibold text-celeste-600 dark:text-celeste-300">
-                        {simFactor8.toFixed(4)}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={0.5}
-                      step={0.0025}
-                      value={simFactor8}
-                      onChange={(e) => setSimFactor8(Number(e.target.value))}
-                      className="w-full accent-celeste-500 dark:accent-celeste-300 cursor-pointer"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <label className="font-medium text-graphite-900 dark:text-graphite-100">
-                        Factor 10 (Retención Adicional)
-                      </label>
-                      <span className="font-mono tabular-nums font-semibold text-crimson-600 dark:text-crimson-400">
-                        {simFactor10.toFixed(4)}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={0.5}
-                      step={0.0025}
-                      value={simFactor10}
-                      onChange={(e) => setSimFactor10(Number(e.target.value))}
-                      className="w-full accent-crimson-600 dark:accent-rosegold-300 cursor-pointer"
-                    />
-                  </div>
+                  {simMode === 'factors_to_amount' ? (
+                    <>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <label className="font-medium text-graphite-900 dark:text-graphite-100">
+                            Factor 8 (Crédito IDPC)
+                          </label>
+                          <span className="font-mono tabular-nums font-semibold text-celeste-600 dark:text-celeste-300">
+                            {simFactor8.toFixed(4)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={0.5}
+                          step={0.0025}
+                          value={simFactor8}
+                          onChange={(e) => setSimFactor8(Number(e.target.value))}
+                          className="w-full accent-celeste-500 dark:accent-celeste-300 cursor-pointer"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <label className="font-medium text-graphite-900 dark:text-graphite-100">
+                            Factor 10 (Retención Adicional)
+                          </label>
+                          <span className="font-mono tabular-nums font-semibold text-crimson-600 dark:text-crimson-400">
+                            {simFactor10.toFixed(4)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={0.5}
+                          step={0.0025}
+                          value={simFactor10}
+                          onChange={(e) => setSimFactor10(Number(e.target.value))}
+                          className="w-full accent-crimson-600 dark:accent-rosegold-300 cursor-pointer"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <label className="font-medium text-graphite-900 dark:text-graphite-100">
+                            Monto Crédito IDPC (F8)
+                          </label>
+                          <span className="font-mono text-[11px] font-semibold text-celeste-600 dark:text-celeste-300">
+                            F8 = {simFactor8.toFixed(6)}
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          value={simAmountF8}
+                          onChange={(e) => {
+                            const v = Math.max(0, Number(e.target.value) || 0);
+                            setSimAmountF8(v);
+                            if (simMonto > 0) setSimFactor8(Number((v / simMonto).toFixed(6)));
+                          }}
+                          className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <label className="font-medium text-graphite-900 dark:text-graphite-100">
+                            Monto Retención (F10)
+                          </label>
+                          <span className="font-mono text-[11px] font-semibold text-crimson-600 dark:text-crimson-400">
+                            F10 = {simFactor10.toFixed(6)}
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          value={simAmountF10}
+                          onChange={(e) => {
+                            const v = Math.max(0, Number(e.target.value) || 0);
+                            setSimAmountF10(v);
+                            if (simMonto > 0) setSimFactor10(Number((v / simMonto).toFixed(6)));
+                          }}
+                          className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Visual Impact Bar */}
