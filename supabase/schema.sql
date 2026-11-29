@@ -114,3 +114,32 @@ begin
   end if;
 end
 $$;
+
+-- Índices B-Tree y compuestos para optimización de consultas frecuentes y políticas RLS
+create index if not exists idx_user_role_mkt_act
+  on public.nuam_users (role, market, active);
+
+create index if not exists idx_user_auth_uid
+  on public.nuam_users (auth_uid) where auth_uid is not null;
+
+create index if not exists idx_qual_mkt_yr_st
+  on public.tax_qualifications (mercado, ejercicio, estado);
+
+create index if not exists idx_qual_rut_mkt
+  on public.tax_qualifications (rut_emisor, mercado);
+
+create index if not exists idx_qual_updated
+  on public.tax_qualifications (updated_at desc);
+
+create index if not exists idx_dj_yr_st
+  on public.dj1948_batches (ejercicio, estado);
+
+create index if not exists idx_dj_created
+  on public.dj1948_batches (created_at desc);
+
+create index if not exists idx_audit_mod_act
+  on public.audit_logs (module, action);
+
+create index if not exists idx_audit_created
+  on public.audit_logs (created_at desc);
+

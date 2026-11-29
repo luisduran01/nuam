@@ -66,6 +66,9 @@ class NuamUser(AbstractUser):
     class Meta:
         db_table = 'nuam_users'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['role', 'market', 'active'], name='idx_user_role_mkt_act'),
+        ]
 
     def save(self, *args, **kwargs):
         update_fields = kwargs.get('update_fields')
@@ -134,6 +137,11 @@ class TaxQualification(models.Model):
     class Meta:
         db_table = 'tax_qualifications'
         ordering = ['-updated_at']
+        indexes = [
+            models.Index(fields=['mercado', 'ejercicio', 'estado'], name='idx_qual_mkt_yr_st'),
+            models.Index(fields=['rut_emisor', 'mercado'], name='idx_qual_rut_mkt'),
+            models.Index(fields=['-updated_at'], name='idx_qual_updated'),
+        ]
 
 
 class Dj1948Batch(models.Model):
@@ -161,6 +169,10 @@ class Dj1948Batch(models.Model):
     class Meta:
         db_table = 'dj1948_batches'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['ejercicio', 'estado'], name='idx_dj_yr_st'),
+            models.Index(fields=['-created_at'], name='idx_dj_created'),
+        ]
 
 
 class AuditLog(models.Model):
@@ -177,3 +189,7 @@ class AuditLog(models.Model):
     class Meta:
         db_table = 'audit_logs'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['module', 'action'], name='idx_audit_mod_act'),
+            models.Index(fields=['-created_at'], name='idx_audit_created'),
+        ]
