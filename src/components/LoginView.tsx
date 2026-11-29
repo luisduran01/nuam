@@ -458,14 +458,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
           aria-hidden="true"
         />
         {/* Top 3-Zone Architectural Header */}
-        <header className="sticky top-0 z-40 h-16 border-b border-petrol-800/80 bg-[#04161E]/95 backdrop-blur-md text-white">
+        <header className="sticky top-0 z-40 h-16 border-b border-[#E7DFD3] bg-[#FFFFFF]/90 backdrop-blur-md text-[#1C1917]">
           <div className="max-w-[1360px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-8">
             {/* Zone 1: Single-line Brand Wordmark */}
             <a
               href="#top"
-              className="font-display font-extrabold text-lg tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2.5"
+              className="font-display font-semibold text-xl tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 flex items-center gap-2.5"
             >
-              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-200 to-diamond-200 text-petrol-950 font-display font-extrabold text-base flex items-center justify-center shadow-xs">
+              <span className="w-8 h-8 rounded-lg bg-[#1C1917] text-[#FBF9F5] font-display font-bold text-base flex items-center justify-center shadow-xs">
                 N
               </span>
               <span>NUAM</span>
@@ -474,29 +474,29 @@ export const LoginView: React.FC<LoginViewProps> = ({
             {/* Zone 2: Navigation Links */}
             <nav
               aria-label="Navegación corporativa"
-              className="hidden md:flex items-center gap-7 text-[13px] font-medium text-diamond-100/85"
+              className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#57534E]"
             >
               <a
                 href="#plataforma"
-                className="hover:text-rosegold-300 hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                className="hover:text-[#A85A3C] hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
               >
                 Plataforma
               </a>
               <a
                 href="#jurisdicciones"
-                className="hover:text-rosegold-300 hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                className="hover:text-[#A85A3C] hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
               >
                 Jurisdicciones
               </a>
               <a
                 href="#cumplimiento"
-                className="hover:text-rosegold-300 hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                className="hover:text-[#A85A3C] hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
               >
                 Cumplimiento
               </a>
               <a
                 href="#seguridad"
-                className="hover:text-rosegold-300 hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                className="hover:text-[#A85A3C] hover:underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
               >
                 Seguridad
               </a>
@@ -506,7 +506,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div className="flex items-center shrink-0">
               <a
                 href="#acceso-corporativo"
-                className="nuam-shimmer-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-rosegold-300 to-peach-200 hover:from-rosegold-200 hover:to-diamond-100 text-petrol-950 text-xs font-bold tracking-wide transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1C1917] hover:bg-[#2E2A27] text-[#FBF9F5] text-xs font-semibold tracking-wide transition-all duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 shadow-xs"
               >
                 <span>Acceso Corporativo</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -515,20 +515,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
           </div>
         </header>
 
-        {/* Flagship Deep-Petrol & Diamond Hero Stage */}
-        <main id="top" className="flex-1">
-          <section className="relative overflow-hidden bg-gradient-to-br from-[#031219] via-petrol-950 to-[#082B39] text-white border-b border-petrol-800">
-            {/* Subtle Architectural Grid & Ambient Diamond/Rosegold Depth */}
-            <div className="absolute inset-0 nuam-hero-grid pointer-events-none" aria-hidden="true" />
-            <div
-              className="nuam-ambient-glow absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-diamond-400/12 blur-3xl pointer-events-none"
-              aria-hidden="true"
-            />
-            <div
-              className="nuam-ambient-glow absolute -bottom-32 right-0 w-[460px] h-[460px] rounded-full bg-rosegold-400/14 blur-3xl pointer-events-none"
-              style={{ animationDelay: '3s' }}
-              aria-hidden="true"
-            />
+        {/* Flagship Warm Cream & Paper Stage */}
+        <main id="top" className="flex-1 bg-[#FBF9F5]">
+          <section className="relative overflow-hidden bg-[#FBF9F5] text-[#1C1917] border-b border-[#E7DFD3]">
+            {/* Subtle Architectural Paper Grid */}
+            <div className="absolute inset-0 nuam-hero-grid pointer-events-none opacity-40" aria-hidden="true" />
 
             <div className="relative max-w-[1360px] mx-auto px-4 sm:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               {/* Left Architectural Showcase & Headline */}
@@ -539,16 +530,16 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 className="lg:col-span-7 flex flex-col justify-between gap-6"
               >
                 <div>
-                  <div className="text-xs font-semibold tracking-[0.06em] text-rosegold-300 mb-3">
-                    Holding Bursátil Regional · Santiago · Lima · Colombia
+                  <div className="text-xs font-semibold tracking-wider text-[#A85A3C] mb-3 uppercase">
+                    Holding Bursátil Regional · Santiago · Lima · Bogotá
                   </div>
-                  <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-white tracking-[-0.03em] leading-[1.1] max-w-2xl">
+                  <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-medium text-[#1C1917] tracking-[-0.03em] leading-[1.15] max-w-2xl">
                     Infraestructura Tributaria para{' '}
-                    <span className="bg-gradient-to-r from-rosegold-200 via-peach-200 to-diamond-200 bg-clip-text text-transparent">
+                    <span className="italic font-normal text-[#A85A3C]">
                       Mercados Integrados
                     </span>
                   </h1>
-                  <p className="mt-4 text-sm sm:text-base text-diamond-100/80 leading-relaxed max-w-prose">
+                  <p className="mt-4 text-sm sm:text-base text-[#57534E] leading-relaxed max-w-prose">
                     Centralice la gestión de calificaciones tributarias, la validación de factores
                     bursátiles y la presentación consolidada de Declaraciones Juradas DJ1948 bajo
                     trazabilidad institucional continua.
@@ -560,86 +551,86 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  className="rounded-2xl overflow-hidden border border-diamond-300/25 bg-petrol-900 relative aspect-[16/9] shadow-2xl group"
+                  className="rounded-2xl overflow-hidden border border-[#E7DFD3] bg-[#FFFFFF] relative aspect-[16/9] shadow-md group"
                 >
                   {!heroImgFailed ? (
                     <img
                       src={exchangePavilionImg}
-                      alt="Sede Corporativa Bursátil NUAM con fachada cristal diamond y vigas oro rosa"
+                      alt="Sede Corporativa Bursátil NUAM"
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-petrol-900 via-petrol-800 to-petrol-950 flex flex-col items-center justify-center p-8 text-center text-white">
-                      <Building2 className="w-10 h-10 text-rosegold-300 mb-3" />
+                    <div className="w-full h-full bg-[#F4EFE6] flex flex-col items-center justify-center p-8 text-center text-[#1C1917]">
+                      <Building2 className="w-10 h-10 text-[#A85A3C] mb-3" />
                       <p className="font-display text-base font-semibold">
                         Centro de Operaciones NUAM Exchange
                       </p>
-                      <p className="text-xs text-diamond-200 mt-1">
+                      <p className="text-xs text-[#57534E] mt-1">
                         Integración de Santiago (CL), Lima (PE) y Colombia (CO)
                       </p>
                     </div>
                   )}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#031016]/95 via-[#031016]/65 to-transparent pt-20 pb-5 px-6 flex items-end justify-between gap-4">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/50 to-transparent pt-20 pb-5 px-6 flex items-end justify-between gap-4">
                     <div className="text-white max-w-lg">
-                      <div className="text-xs sm:text-[13px] font-semibold tracking-wide text-rosegold-200">
+                      <div className="text-xs sm:text-[13px] font-semibold tracking-wide text-[#F5DDD1]">
                         Mesa de Compensación y Cumplimiento Fiscal
                       </div>
-                      <div className="text-xs text-diamond-100/90 mt-1 leading-relaxed">
+                      <div className="text-xs text-[#EDE5D8] mt-1 leading-relaxed">
                         Supervisión operativa en tiempo real para emisores y custodios regionales
                       </div>
                     </div>
-                    <div className="hidden sm:block text-right font-mono text-xs font-semibold text-diamond-200 tabular-nums shrink-0">
+                    <div className="hidden sm:block text-right font-mono text-xs font-semibold text-[#EDE5D8] tabular-nums shrink-0">
                       CL · PE · CO
                     </div>
                   </div>
                 </motion.div>
 
-                {/* Translucent Architectural 3-Metric Strip */}
+                {/* Translucent Editorial 3-Metric Strip */}
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                  className="grid grid-cols-1 sm:grid-cols-3 border border-diamond-300/20 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-diamond-300/15 overflow-hidden bg-petrol-900/65 backdrop-blur-sm"
+                  className="grid grid-cols-1 sm:grid-cols-3 border border-[#E7DFD3] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E7DFD3] overflow-hidden bg-[#FFFFFF] shadow-sm"
                 >
                   <div className="p-4">
-                    <div className="font-mono text-xs font-semibold text-diamond-300 tabular-nums">
+                    <div className="font-mono text-xs font-semibold text-[#8C6F3D] tabular-nums">
                       3 Plazas
                     </div>
-                    <div className="text-sm font-bold font-display text-white mt-1 tracking-tight">
+                    <div className="text-sm font-semibold font-display text-[#1C1917] mt-1 tracking-tight">
                       Santiago, Lima y Bogotá
                     </div>
-                    <div className="text-xs text-diamond-100/70 mt-0.5">
+                    <div className="text-xs text-[#57534E] mt-0.5">
                       SII · SUNAT · DIAN homologados
                     </div>
                   </div>
                   <div className="p-4">
-                    <div className="font-mono text-xs font-semibold text-rosegold-300 tabular-nums">
+                    <div className="font-mono text-xs font-semibold text-[#A85A3C] tabular-nums">
                       DJ1948 / Art. 14
                     </div>
-                    <div className="text-sm font-bold font-display text-white mt-1 tracking-tight">
+                    <div className="text-sm font-semibold font-display text-[#1C1917] mt-1 tracking-tight">
                       Carga Masiva Validada
                     </div>
-                    <div className="text-xs text-diamond-100/70 mt-0.5">
+                    <div className="text-xs text-[#57534E] mt-0.5">
                       Factores 8, 10 y 15 de 6 decimales
                     </div>
                   </div>
                   <div className="p-4">
-                    <div className="font-mono text-xs font-semibold text-peach-300 tabular-nums">
+                    <div className="font-mono text-xs font-semibold text-[#3F5B46] tabular-nums">
                       JWT + RBAC
                     </div>
-                    <div className="text-sm font-bold font-display text-white mt-1 tracking-tight">
+                    <div className="text-sm font-semibold font-display text-[#1C1917] mt-1 tracking-tight">
                       Auditoría Inmutable
                     </div>
-                    <div className="text-xs text-diamond-100/70 mt-0.5">
-                      Django REST + PostgreSQL Supabase
+                    <div className="text-xs text-[#57534E] mt-0.5">
+                      Django REST + PostgreSQL
                     </div>
                   </div>
                 </motion.div>
               </motion.div>
 
-              {/* Right High-Contrast Luminous Corporate Login Card */}
+              {/* Right Clean Paper Login Card */}
               <motion.div
                 id="acceso-corporativo"
                 initial={{ opacity: 0, y: 16 }}
@@ -647,17 +638,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 transition={{ duration: 0.45, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
                 className="lg:col-span-5 flex flex-col justify-center"
               >
-                <div className="rounded-2xl border border-diamond-200/90 dark:border-petrol-700 bg-white dark:bg-petrol-950 text-petrol-950 dark:text-white p-7 sm:p-9 shadow-2xl">
+                <div className="rounded-2xl border border-[#E7DFD3] bg-[#FFFFFF] text-[#1C1917] p-7 sm:p-9 shadow-md">
                   <div
-                    className="h-1.5 w-24 rounded-full bg-gradient-to-r from-rosegold-400 via-peach-300 to-diamond-300 nuam-metallic-bar mb-5"
+                    className="h-1 w-16 rounded-full bg-[#A85A3C] mb-5"
                     aria-hidden="true"
                   />
-                  <div className="pb-5 mb-6 border-b border-diamond-100 dark:border-petrol-800 flex items-start justify-between gap-4">
+                  <div className="pb-5 mb-6 border-b border-[#E7DFD3] flex items-start justify-between gap-4">
                     <div>
-                      <div className="text-xs font-semibold text-rosegold-600 dark:text-rosegold-300">
-                        Portal de Autenticación Segura
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#A85A3C]">
+                        Portal de Autenticación
                       </div>
-                      <h2 className="font-display text-2xl font-extrabold text-petrol-950 dark:text-white tracking-[-0.025em] leading-[1.18] mt-1">
+                      <h2 className="font-display text-2xl font-semibold text-[#1C1917] tracking-[-0.02em] leading-[1.18] mt-1">
                         Acceso Corporativo
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1.5 max-w-prose leading-relaxed">

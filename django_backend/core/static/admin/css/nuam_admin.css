@@ -1,0 +1,184 @@
+/* NUAM Django Admin Theme - White & Warm Cream Editorial */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --primary: #1C1917;
+  --secondary: #A85A3C;
+  --accent: #8C6F3D;
+  --primary-fg: #FFFFFF;
+  --body-fg: #1C1917;
+  --body-bg: #FBF9F5;
+  --body-quiet-color: #57534E;
+  --body-loud-color: #000000;
+  --header-color: #F4EFE6;
+  --header-branding-color: #1C1917;
+  --header-bg: #FFFFFF;
+  --header-link-color: #1C1917;
+  --breadcrumbs-fg: #57534E;
+  --breadcrumbs-link-fg: #A85A3C;
+  --breadcrumbs-bg: #F4EFE6;
+  --link-fg: #A85A3C;
+  --link-hover-color: #7E3D24;
+  --link-selected-fg: #7E3D24;
+  --hairline-color: #E7DFD3;
+  --border-color: #E7DFD3;
+  --darkened-bg: #EDE5D8;
+  --selected-bg: #F4EFE6;
+  --selected-row: #F7F3EB;
+  --button-fg: #FFFFFF;
+  --button-bg: #1C1917;
+  --button-hover-bg: #2E2A27;
+  --default-button-bg: #A85A3C;
+  --default-button-hover-bg: #8C472E;
+  --close-button-bg: #888;
+  --close-button-hover-bg: #555;
+  --delete-button-bg: #BA3C2A;
+  --delete-button-hover-bg: #962F20;
+  --object-tools-fg: #1C1917;
+  --object-tools-bg: #FFFFFF;
+  --object-tools-hover-bg: #F4EFE6;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  background-color: var(--body-bg) !important;
+  color: var(--body-fg) !important;
+}
+
+#header {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  color: var(--body-fg) !important;
+  padding: 16px 32px !important;
+}
+
+#branding h1 {
+  font-family: 'Newsreader', serif !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: #1C1917 !important;
+}
+
+#branding h1 a:link, #branding h1 a:visited {
+  color: #1C1917 !important;
+}
+
+#user-tools {
+  font-size: 13px !important;
+  color: var(--body-quiet-color) !important;
+}
+
+#user-tools a {
+  color: var(--link-fg) !important;
+  border-bottom: 1px solid transparent;
+}
+
+#user-tools a:hover {
+  border-color: var(--link-fg);
+}
+
+div.breadcrumbs {
+  background: var(--breadcrumbs-bg) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  font-size: 13px !important;
+  padding: 10px 32px !important;
+  color: var(--breadcrumbs-fg) !important;
+}
+
+.module {
+  background: #FFFFFF !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.03) !important;
+  overflow: hidden !important;
+  margin-bottom: 24px !important;
+}
+
+.module caption, .module h2 {
+  font-family: 'Newsreader', serif !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  background: #F4EFE6 !important;
+  color: #1C1917 !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  padding: 12px 18px !important;
+}
+
+#changelist table thead th {
+  background: #F4EFE6 !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: #57534E !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+#changelist table tbody tr:hover {
+  background-color: var(--selected-row) !important;
+}
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  background: var(--button-bg) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  padding: 9px 18px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.button:hover, input[type=submit]:hover, input[type=button]:hover {
+  background: var(--button-hover-bg) !important;
+  transform: translateY(-1px);
+}
+
+.button.default, input[type=submit].default, .submit-row input.default {
+  background: var(--default-button-bg) !important;
+}
+
+.button.default:hover, input[type=submit].default:hover {
+  background: var(--default-button-hover-bg) !important;
+}
+
+/* Pantalla de login limpia */
+.login #header {
+  background: transparent !important;
+  border-bottom: none !important;
+  text-align: center;
+}
+
+.login #container {
+  background: #FFFFFF !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.06) !important;
+  max-width: 440px !important;
+  margin: 60px auto !important;
+  overflow: hidden !important;
+}
+
+.login .form-row {
+  border-bottom: none !important;
+  padding: 12px 24px !important;
+}
+
+.login input[type=text], .login input[type=password] {
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px !important;
+  padding: 10px 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  font-family: inherit !important;
+  background: #FDFCFB !important;
+}
+
+.login input[type=text]:focus, .login input[type=password]:focus {
+  border-color: var(--secondary) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(168, 90, 60, 0.12) !important;
+}

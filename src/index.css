@@ -1,63 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader", "Plus Jakarta Sans", serif, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Azul Petróleo */
-  --color-petrol-50: #eff6f8;
-  --color-petrol-100: #d9ebef;
-  --color-petrol-200: #b5d7e0;
-  --color-petrol-300: #83bac9;
-  --color-petrol-400: #4994aa;
-  --color-petrol-500: #2a768e;
-  --color-petrol-600: #135a72;
-  --color-petrol-700: #0e475c;
-  --color-petrol-800: #0a3646;
-  --color-petrol-900: #072632;
-  --color-petrol-950: #041820;
+  /* Paleta NUAM Warm Cream & Charcoal Editorial */
+  --color-petrol-50: #fbf9f5;
+  --color-petrol-100: #f4efe6;
+  --color-petrol-200: #ede5d8;
+  --color-petrol-300: #e0d4c1;
+  --color-petrol-400: #b5a48e;
+  --color-petrol-500: #8a7862;
+  --color-petrol-600: #574c3e;
+  --color-petrol-700: #3a3229;
+  --color-petrol-800: #26221c;
+  --color-petrol-900: #1c1917;
+  --color-petrol-950: #141210;
 
-  /* Melocotón */
-  --color-peach-50: #fff6f1;
-  --color-peach-100: #ffe9dd;
-  --color-peach-200: #ffd0b8;
-  --color-peach-300: #ffb38e;
-  --color-peach-400: #f4976c;
-  --color-peach-500: #e57a4d;
-  --color-peach-600: #c85a30;
-  --color-peach-700: #a24321;
+  /* Melocotón y Terracota */
+  --color-peach-50: #fdf8f5;
+  --color-peach-100: #faeee8;
+  --color-peach-200: #f5ddd1;
+  --color-peach-300: #ecc4b0;
+  --color-peach-400: #dc9f83;
+  --color-peach-500: #c47654;
+  --color-peach-600: #a85a3c;
+  --color-peach-700: #8c472e;
 
-  /* Oro Rosa */
-  --color-rosegold-50: #fdf6f5;
-  --color-rosegold-100: #fae8e6;
-  --color-rosegold-200: #f4cfc9;
-  --color-rosegold-300: #e7aba3;
-  --color-rosegold-400: #d4897f;
-  --color-rosegold-500: #bd6d63;
-  --color-rosegold-600: #9e5148;
-  --color-rosegold-700: #7e3d36;
+  /* Oro Rosa y Latón Cálido */
+  --color-rosegold-50: #fdf9f7;
+  --color-rosegold-100: #f9f0ec;
+  --color-rosegold-200: #f1dfd8;
+  --color-rosegold-300: #dfbeb2;
+  --color-rosegold-400: #c79787;
+  --color-rosegold-500: #aa7463;
+  --color-rosegold-600: #8c5b4d;
+  --color-rosegold-700: #71463a;
 
-  /* Diamond */
-  --color-diamond-50: #f4f9fc;
-  --color-diamond-100: #e6f2f8;
-  --color-diamond-200: #cce4f0;
-  --color-diamond-300: #a7d2e8;
-  --color-diamond-400: #78b7d9;
-  --color-diamond-500: #4b96c0;
-  --color-diamond-600: #2d749c;
-  --color-diamond-700: #1f597b;
+  /* Diamond & Warm Ivory */
+  --color-diamond-50: #fbf9f5;
+  --color-diamond-100: #f4efe6;
+  --color-diamond-200: #e7dfd3;
+  --color-diamond-300: #d8cdbe;
+  --color-diamond-400: #bfb09c;
+  --color-diamond-500: #9e8e79;
+  --color-diamond-600: #776a58;
+  --color-diamond-700: #554a3c;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #FBF9F5;
+    color: #1C1917;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+    font-family: 'Newsreader', 'Plus Jakarta Sans', serif;
     text-wrap: balance;
   }
 
@@ -101,23 +105,55 @@
   }
 }
 
-@keyframes nuamAmbientBreath {
+@keyframes nuamGlowPulse {
   0%, 100% {
-    opacity: 0.55;
-    transform: scale(1);
+    box-shadow: 0 0 10px rgba(168, 90, 60, 0.08);
   }
   50% {
-    opacity: 0.9;
-    transform: scale(1.06);
+    box-shadow: 0 0 20px rgba(168, 90, 60, 0.16);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
   }
 }
 
 .nuam-enter {
-  animation: nuamFadeSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nuamFadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .nuam-fade {
-  animation: nuamFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nuamFadeIn 220ms ease-out forwards;
+}
+
+.nuam-flow-dash {
+  animation: nuamFlowDash 1.6s linear infinite;
+}
+
+.nuam-card-glow {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nuam-card-glow:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -4px rgba(28, 25, 23, 0.08), 0 2px 8px -2px rgba(28, 25, 23, 0.03);
+}
+
+.nuam-float {
+  animation: floatGentle 5s ease-in-out infinite;
+}
+
+.nuam-interactive-scale {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nuam-interactive-scale:active {
+  transform: scale(0.98);
 }
 
 .nuam-metallic-bar {
@@ -129,9 +165,13 @@
   content: "";
   position: absolute;
   inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
-  animation: nuamMetallicSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 100%
+  );
+  animation: nuamMetallicSweep 4s ease-in-out infinite;
 }
 
 .nuam-shimmer-btn {
@@ -143,108 +183,51 @@
   content: "";
   position: absolute;
   top: 0;
-  left: 0;
-  width: 40%;
+  left: -120%;
+  width: 60%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-  transform: translateX(-140%) skewX(-18deg);
-  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: skewX(-20deg);
+  transition: none;
 }
 
 .nuam-shimmer-btn:hover::after {
-  transform: translateX(320%) skewX(-18deg);
-}
-
-.nuam-ambient-glow {
-  animation: nuamAmbientBreath 9s ease-in-out infinite;
+  left: 140%;
+  transition: left 0.75s ease-in-out;
 }
 
 .nuam-hero-grid {
-  background-image:
-    linear-gradient(to right, rgba(167, 210, 232, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(167, 210, 232, 0.06) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-size: 28px 28px;
+  background-image: 
+    linear-gradient(to right, rgba(231, 223, 211, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(231, 223, 211, 0.45) 1px, transparent 1px);
 }
 
 .nuam-facet-card {
   position: relative;
-  overflow: hidden;
 }
 
 .nuam-facet-card::before {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(231, 223, 211, 0.5), transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    125deg,
-    transparent 20%,
-    rgba(231, 171, 163, 0.14) 48%,
-    rgba(167, 210, 232, 0.16) 58%,
-    transparent 80%
-  );
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nuam-facet-card:hover::before {
-  opacity: 1;
-}
-
-.nuam-flow-dash {
-  stroke-dasharray: 6 6;
-  animation: nuamFlowDash 1.8s linear infinite;
-}
-
-/* Efectos y Animaciones Premium NUAM */
-@keyframes nuamGlowPulse {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(231, 171, 163, 0.2), inset 0 0 15px rgba(167, 210, 232, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(231, 171, 163, 0.4), inset 0 0 25px rgba(167, 210, 232, 0.25);
-  }
-}
-
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-.nuam-card-glow {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nuam-card-glow:hover {
-  transform: translateY(-3px) scale(1.008);
-  box-shadow: 0 20px 35px -10px rgba(7, 38, 50, 0.18), 0 0 20px rgba(231, 171, 163, 0.15);
-}
-
-.dark .nuam-card-glow:hover {
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 25px rgba(244, 207, 201, 0.12);
-}
-
-.nuam-float {
-  animation: floatGentle 5s ease-in-out infinite;
-}
-
-.nuam-interactive-scale {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nuam-interactive-scale:active {
-  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nuam-enter,
   .nuam-fade,
-  .nuam-ambient-glow,
   .nuam-float {
     animation: none !important;
   }

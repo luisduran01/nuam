@@ -166,26 +166,26 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   const renderSidebar = (idPrefix: string) => (
-    <div className="flex flex-col h-full bg-petrol-900 dark:bg-petrol-950 text-white border-r border-petrol-800/90">
+    <div className="flex flex-col h-full bg-[#1C1917] text-[#FBF9F5] border-r border-[#2E2A27]">
       {/* Corporate Brand Lockup */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-petrol-800/90 shrink-0">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-[#2E2A27] shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-300 to-diamond-200 text-petrol-950 font-display font-extrabold text-lg flex items-center justify-center shadow-xs">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-200 to-diamond-100 text-[#1C1917] font-display font-bold text-lg flex items-center justify-center shadow-xs">
             N
           </div>
           <div>
-            <div className="font-display font-extrabold text-sm tracking-tight text-white leading-none">
+            <div className="font-display font-bold text-base tracking-tight text-[#FBF9F5] leading-none">
               NUAM
             </div>
-            <div className="text-[10px] font-semibold tracking-[0.14em] text-rosegold-300 mt-1 leading-none">
-              MERCADO INTEGRADO
+            <div className="text-[10px] font-semibold tracking-[0.14em] text-rosegold-300 mt-1 leading-none uppercase">
+              Mercado Integrado
             </div>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-2 rounded-lg text-diamond-200 hover:bg-petrol-800 cursor-pointer"
+          className="lg:hidden p-2 rounded-lg text-diamond-200 hover:bg-[#2E2A27] cursor-pointer"
           aria-label="Cerrar menú"
         >
           <X className="w-4 h-4" />
@@ -194,7 +194,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Navigation Links */}
       <div className="flex-1 overflow-y-auto px-3 py-6">
-        <div className="px-3 mb-2.5 text-[11px] font-semibold tracking-wide text-diamond-300/80">
+        <div className="px-3 mb-2.5 text-[11px] font-semibold tracking-wider text-[#A8A29E] uppercase">
           Módulos Corporativos
         </div>
         <nav className="space-y-1" aria-label="Navegación principal">
@@ -208,20 +208,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={() => handleNavClick(item.id)}
                 className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'text-petrol-950 font-semibold'
-                    : 'text-petrol-100 hover:bg-petrol-800/80 hover:text-white'
+                    ? 'text-[#1C1917] font-semibold'
+                    : 'text-[#D6D3D1] hover:bg-[#2E2A27] hover:text-[#FFFFFF]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId={`${idPrefix}-sidebar-active`}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-rosegold-300 via-peach-200 to-diamond-100 shadow-xs"
+                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#F4EFE6] to-[#EDE5D8] shadow-xs"
                   />
                 )}
                 <Icon
                   className={`relative z-10 w-4 h-4 shrink-0 ${
-                    active ? 'text-petrol-950' : 'text-rosegold-300'
+                    active ? 'text-[#1C1917]' : 'text-rosegold-300'
                   }`}
                 />
                 <span className="relative z-10 truncate">{item.label}</span>
@@ -232,11 +232,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       </div>
 
       {/* Sidebar Bottom Controls */}
-      <div className="p-3.5 border-t border-petrol-800/90 space-y-2.5">
+      <div className="p-3.5 border-t border-[#2E2A27] space-y-2.5">
         <button
           type="button"
           onClick={onToggleDarkMode}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-petrol-700/80 bg-petrol-800/70 hover:bg-petrol-800 text-xs font-medium text-petrol-100 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-[#3E3834] bg-[#26221C] hover:bg-[#2E2A27] text-xs font-medium text-[#E7E5E4] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2">
             {darkMode ? (
@@ -244,18 +244,18 @@ export const AppShell: React.FC<AppShellProps> = ({
             ) : (
               <Moon className="w-3.5 h-3.5 text-diamond-300" />
             )}
-            <span>{darkMode ? 'Tema Claro' : 'Modo Oscuro'}</span>
+            <span>{darkMode ? 'Tema Claro' : 'Modo Cálido'}</span>
           </span>
           <span
             className={`w-8 h-4 rounded-full transition-colors p-0.5 flex items-center ${
-              darkMode ? 'bg-rosegold-300 justify-end' : 'bg-petrol-700 justify-start'
+              darkMode ? 'bg-rosegold-300 justify-end' : 'bg-[#3E3834] justify-start'
             }`}
           >
-            <span className={`w-3 h-3 rounded-full ${darkMode ? 'bg-petrol-950' : 'bg-white'}`} />
+            <span className={`w-3 h-3 rounded-full ${darkMode ? 'bg-[#1C1917]' : 'bg-white'}`} />
           </span>
         </button>
 
-        <div className="px-3 py-2 rounded-lg border border-petrol-800/90 bg-petrol-950/50 flex items-center justify-between text-xs text-diamond-200">
+        <div className="px-3 py-2 rounded-lg border border-[#2E2A27] bg-[#141210] flex items-center justify-between text-xs text-[#A8A29E]">
           <span className="flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-rosegold-300" />
             <span>Sesión JWT</span>
@@ -306,7 +306,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex bg-[#F6F9FB] dark:bg-petrol-950 text-petrol-950 dark:text-slate-100">
+      <div className="min-h-screen flex bg-[#FBF9F5] text-[#1C1917]">
         {/* Desktop Fixed Sidebar */}
         <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
           {renderSidebar('desktop')}
@@ -321,7 +321,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 bg-petrol-950/60 backdrop-blur-xs"
+                className="fixed inset-0 bg-[#1C1917]/70 backdrop-blur-xs"
                 onClick={() => setMobileMenuOpen(false)}
               />
               <motion.aside
@@ -338,9 +338,9 @@ export const AppShell: React.FC<AppShellProps> = ({
         </AnimatePresence>
 
         {/* Main Column */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#FBF9F5]">
           {/* Enterprise Top Bar */}
-          <header className="h-16 sticky top-0 z-30 bg-white/95 dark:bg-petrol-900/95 backdrop-blur-xs border-b border-diamond-200/80 dark:border-petrol-800/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+          <header className="h-16 sticky top-0 z-30 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E7DFD3] px-4 sm:px-8 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 type="button"

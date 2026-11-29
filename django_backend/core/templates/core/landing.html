@@ -1,731 +1,491 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#04161E">
-    <meta
-      name="description"
-      content="Infraestructura y Servicios Digitales NUAM para Operaciones Tributarias en Santiago, Lima y Colombia."
-    >
-    <title>NUAM | Servicios Tributarios & Backend Central</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-      :root {
-        color-scheme: dark;
-        --petrol-950: #031219;
-        --petrol-900: #072632;
-        --petrol-800: #0E3B4D;
-        --diamond-300: #93c5fd;
-        --diamond-200: #bfdbfe;
-        --diamond-100: #dbeafe;
-        --rosegold-400: #fb7185;
-        --rosegold-300: #fda4af;
-        --peach-300: #fdba74;
-        --emerald-400: #34d399;
-        --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
-      }
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NUAM · Infraestructura Tributaria Regional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FBF9F5;
+      --bg-card: #FFFFFF;
+      --bg-warm-subtle: #F4EFE6;
+      --bg-sand: #EDE5D8;
+      --text-primary: #1C1917;
+      --text-secondary: #57534E;
+      --text-muted: #8A8175;
+      --border-warm: #E7DFD3;
+      --border-subtle: #EFE9E0;
+      --accent-terracotta: #A85A3C;
+      --accent-terracotta-soft: #F9EDE8;
+      --accent-olive: #3F5B46;
+      --accent-olive-soft: #EEF3EF;
+      --accent-brass: #8C6F3D;
+      --shadow-soft: 0 4px 20px -2px rgba(28, 25, 23, 0.04), 0 2px 6px -1px rgba(28, 25, 23, 0.02);
+      --shadow-hover: 0 16px 32px -4px rgba(28, 25, 23, 0.08), 0 4px 12px -2px rgba(28, 25, 23, 0.03);
+    }
 
-      * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-      body {
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-        background-color: var(--petrol-950);
-        color: #f1f5f9;
-        min-height: 100vh;
-        overflow-x: hidden;
-        position: relative;
-      }
+    body {
+      background-color: var(--bg-cream);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
 
-      /* Animated Canvas Background */
-      #network-canvas {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: 0;
-        opacity: 0.65;
-      }
+    /* Textura de papel artesanal sutil */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: radial-gradient(#D6CBC0 0.75px, transparent 0.75px);
+      background-size: 24px 24px;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
 
-      /* Ambient Glowing Orbs */
-      .ambient-glow {
-        position: fixed;
-        border-radius: 50%;
-        filter: blur(100px);
-        pointer-events: none;
-        z-index: 0;
-        animation: floatOrb 12s ease-in-out infinite alternate;
-      }
-      .glow-1 {
-        top: -100px;
-        left: -80px;
-        width: 480px;
-        height: 480px;
-        background: rgba(147, 197, 253, 0.12);
-      }
-      .glow-2 {
-        bottom: -120px;
-        right: -80px;
-        width: 520px;
-        height: 520px;
-        background: rgba(251, 113, 133, 0.12);
-        animation-delay: -6s;
-      }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 28px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
 
-      @keyframes floatOrb {
-        0% { transform: translate(0, 0) scale(1); }
-        100% { transform: translate(40px, 30px) scale(1.1); }
-      }
+    /* Header sobrio y refinado */
+    header {
+      padding: 32px 0 24px;
+      border-bottom: 1px solid var(--border-warm);
+    }
 
-      .page-wrapper {
-        position: relative;
-        z-index: 1;
-        max-width: 1240px;
-        margin: 0 auto;
-        padding: 0 24px;
-      }
+    .header-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-      /* Top Architectural Nav */
-      header {
-        height: 80px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        backdrop-blur: 8px;
-      }
+    .logo-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
+    }
 
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        text-decoration: none;
-        color: #fff;
-        font-weight: 800;
-        font-size: 20px;
-        letter-spacing: -0.02em;
-      }
+    .logo-badge {
+      font-family: 'Newsreader', serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
 
-      .brand-badge {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, var(--rosegold-300), var(--peach-300), var(--diamond-300));
-        color: var(--petrol-950);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 16px;
-        box-shadow: 0 0 24px rgba(253, 164, 175, 0.35);
-        transition: transform 0.3s var(--ease-smooth);
-      }
-      .brand:hover .brand-badge {
-        transform: rotate(6deg) scale(1.05);
-      }
+    .logo-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
 
-      .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
 
-      .nav-link {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--diamond-100);
-        text-decoration: none;
-        padding: 8px 14px;
-        border-radius: 8px;
-        transition: all 0.2s ease;
-      }
-      .nav-link:hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.06);
-      }
+    .btn-admin {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--text-primary);
+      color: var(--bg-cream);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      letter-spacing: -0.01em;
+    }
 
-      .admin-btn {
-        background: rgba(14, 59, 77, 0.85);
-        border: 1px solid rgba(147, 197, 253, 0.35);
-        color: var(--diamond-200);
-        padding: 9px 18px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.25s var(--ease-smooth);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-      }
-      .admin-btn:hover {
-        background: var(--rosegold-300);
-        border-color: var(--rosegold-400);
-        color: var(--petrol-950);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 24px rgba(251, 113, 133, 0.35);
-      }
+    .btn-admin:hover {
+      background: #2E2A27;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.15);
+    }
 
-      /* Hero Stage */
-      .hero {
-        padding: 72px 0 60px;
-        display: grid;
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 48px;
-        align-items: center;
-      }
+    .btn-front {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-warm);
+      transition: all 0.2s ease;
+    }
 
-      .hero-content {
-        animation: slideUpFade 0.6s var(--ease-smooth) both;
-      }
+    .btn-front:hover {
+      background: var(--bg-warm-subtle);
+      border-color: #D3C7B6;
+      transform: translateY(-1px);
+    }
 
-      @keyframes slideUpFade {
-        from { opacity: 0; transform: translateY(24px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
+    /* Hero section cálido y editorial */
+    .hero {
+      padding: 64px 0 48px;
+      text-align: center;
+    }
 
-      .pill-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 14px;
-        border-radius: 999px;
-        background: rgba(253, 164, 175, 0.12);
-        border: 1px solid rgba(253, 164, 175, 0.25);
-        color: var(--rosegold-300);
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        margin-bottom: 24px;
-      }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--accent-olive-soft);
+      border: 1px solid rgba(63, 91, 70, 0.2);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-olive);
+      margin-bottom: 24px;
+    }
 
-      h1 {
-        font-size: clamp(38px, 4.4vw, 56px);
-        font-weight: 800;
-        line-height: 1.08;
-        letter-spacing: -0.035em;
-        color: #fff;
-      }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-olive);
+      box-shadow: 0 0 0 3px rgba(63, 91, 70, 0.18);
+    }
 
-      .highlight-text {
-        background: linear-gradient(135deg, var(--rosegold-300) 0%, var(--peach-300) 50%, var(--diamond-200) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
+    h1.hero-title {
+      font-family: 'Newsreader', serif;
+      font-size: clamp(38px, 5.5vw, 56px);
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      max-width: 820px;
+      margin-left: auto;
+      margin-right: auto;
+    }
 
-      .hero-desc {
-        margin-top: 20px;
-        font-size: 16px;
-        line-height: 1.7;
-        color: rgba(219, 234, 254, 0.8);
-        max-width: 540px;
-      }
+    h1.hero-title em {
+      font-style: italic;
+      color: var(--accent-terracotta);
+    }
 
-      .cta-group {
-        margin-top: 36px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        align-items: center;
-      }
+    .hero-lead {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin: 0 auto 36px;
+      font-weight: 400;
+      line-height: 1.65;
+    }
 
-      .primary-btn {
-        padding: 14px 28px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #f43f5e, #fb7185);
-        color: #fff;
-        font-weight: 700;
-        font-size: 14px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        box-shadow: 0 10px 30px rgba(244, 63, 94, 0.4);
-        transition: all 0.25s var(--ease-smooth);
-      }
-      .primary-btn:hover {
-        transform: translateY(-2px) scale(1.02);
-        box-shadow: 0 14px 36px rgba(244, 63, 94, 0.55);
-      }
+    /* Grid de tarjetas estilo cuaderno editorial */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 24px;
+      margin-bottom: 56px;
+    }
 
-      .secondary-btn {
-        padding: 14px 24px;
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        color: #fff;
-        font-weight: 600;
-        font-size: 14px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.2s ease;
-      }
-      .secondary-btn:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(255, 255, 255, 0.3);
-      }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: var(--shadow-soft);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
 
-      /* Live Interactive Server Monitor Card */
-      .monitor-card {
-        background: rgba(7, 38, 50, 0.7);
-        border: 1px solid rgba(147, 197, 253, 0.25);
-        border-radius: 18px;
-        padding: 28px;
-        backdrop-filter: blur(14px);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-        animation: slideUpFade 0.7s 0.15s var(--ease-smooth) both;
-        position: relative;
-        overflow: hidden;
-      }
-      .monitor-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: linear-gradient(90deg, var(--rosegold-300), var(--peach-300), var(--diamond-300));
-      }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: #D3C7B6;
+    }
 
-      .monitor-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      }
+    .card-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-brass);
+      font-weight: 500;
+      margin-bottom: 12px;
+      display: block;
+    }
 
-      .monitor-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: #fff;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+    .card-title {
+      font-family: 'Newsreader', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
 
-      .pulse-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--emerald-400);
-        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
-        animation: pulseAnimation 2s infinite;
-      }
+    .card-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
 
-      @keyframes pulseAnimation {
-        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
-        70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
-      }
+    .card-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-warm);
+      padding-bottom: 2px;
+      width: fit-content;
+      transition: all 0.2s;
+    }
 
-      .metric-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-        margin: 22px 0;
-      }
+    .card-action:hover {
+      color: var(--accent-terracotta);
+      border-color: var(--accent-terracotta);
+      gap: 9px;
+    }
 
-      .metric-box {
-        background: rgba(3, 18, 25, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 12px;
-        padding: 16px;
-        transition: transform 0.25s ease, border-color 0.25s ease;
-      }
-      .metric-box:hover {
-        transform: translateY(-2px);
-        border-color: rgba(147, 197, 253, 0.4);
-      }
+    /* Sección de Estado y Métricas */
+    .metrics-panel {
+      background: var(--bg-warm-subtle);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 32px;
+      margin-bottom: 64px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 28px;
+    }
 
-      .metric-label {
-        font-size: 11px;
-        font-weight: 600;
-        color: rgba(219, 234, 254, 0.6);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-      }
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-      .metric-value {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 20px;
-        font-weight: 700;
-        color: #fff;
-        margin-top: 6px;
-      }
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
 
-      .terminal-preview {
-        background: #020b0f;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 10px;
-        padding: 14px 16px;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 12px;
-        color: #a7d2e8;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
 
-      /* Services & Endpoints Grid */
-      .services-section {
-        padding: 54px 0 72px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-      }
+    .metric-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
 
-      .section-heading {
-        margin-bottom: 36px;
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-      }
+    /* Footer cálido y austero */
+    footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border-warm);
+      padding: 32px 0;
+      background: var(--bg-cream);
+    }
 
-      .section-heading h2 {
-        font-size: 26px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        color: #fff;
-      }
+    .footer-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-wrap: gap;
+    }
 
-      .section-heading p {
-        font-size: 13px;
-        color: rgba(219, 234, 254, 0.7);
-        margin-top: 6px;
-      }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
 
-      .endpoints-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent-terracotta);
+    }
+
+    @media (max-width: 680px) {
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
         gap: 18px;
       }
-
-      .endpoint-card {
-        background: rgba(7, 38, 50, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        padding: 20px;
-        transition: all 0.25s var(--ease-smooth);
-        display: flex;
+      .metrics-panel {
+        grid-template-columns: 1fr;
+      }
+      .footer-content {
         flex-direction: column;
-        justify-content: space-between;
-        gap: 12px;
+        gap: 16px;
+        align-items: flex-start;
       }
-      .endpoint-card:hover {
-        background: rgba(14, 59, 77, 0.55);
-        border-color: rgba(147, 197, 253, 0.35);
-        transform: translateY(-3px);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-      }
+    }
+  </style>
+</head>
+<body>
 
-      .endpoint-top {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-
-      .badge-get {
-        background: rgba(52, 211, 153, 0.15);
-        color: #34d399;
-        font-weight: 800;
-        font-size: 10px;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-family: 'JetBrains Mono', monospace;
-      }
-      .badge-post {
-        background: rgba(147, 197, 253, 0.15);
-        color: #93c5fd;
-        font-weight: 800;
-        font-size: 10px;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-family: 'JetBrains Mono', monospace;
-      }
-
-      .endpoint-route {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
-        font-weight: 600;
-        color: #fff;
-      }
-
-      .endpoint-desc {
-        font-size: 12px;
-        color: rgba(219, 234, 254, 0.7);
-        line-height: 1.5;
-      }
-
-      /* Footer */
-      footer {
-        padding: 28px 0 40px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        color: rgba(219, 234, 254, 0.6);
-      }
-
-      @media (max-width: 860px) {
-        .hero { grid-template-columns: 1fr; gap: 40px; padding: 48px 0; }
-        .section-heading { flex-direction: column; align-items: flex-start; gap: 12px; }
-        footer { flex-direction: column; gap: 12px; text-align: center; }
-      }
-    </style>
-  </head>
-  <body>
-    <!-- Live Connected Nodes Animation Canvas -->
-    <canvas id="network-canvas"></canvas>
-
-    <div class="ambient-glow glow-1"></div>
-    <div class="ambient-glow glow-2"></div>
-
-    <div class="page-wrapper">
-      <header>
-        <a class="brand" href="/" aria-label="Inicio NUAM">
-          <span class="brand-badge">N</span>
-          <span>NUAM</span>
+  <header>
+    <div class="container header-inner">
+      <a href="/" class="logo-group">
+        <span class="logo-badge">NUAM</span>
+        <span class="logo-sub">Backend & Servicios</span>
+      </a>
+      <div class="header-nav">
+        <a href="https://nuam-t7hs.vercel.app/" target="_blank" class="btn-front">
+          Ir al Frontend ↗
         </a>
-        <div class="nav-links">
-          <a class="nav-link" href="https://nuam-t7hs.vercel.app" target="_blank" rel="noopener noreferrer">
-            Plataforma Frontend
-          </a>
-          <a class="admin-btn" href="/admin/">
-            <span>Panel Admin Django</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </a>
+        <a href="/admin/" class="btn-admin">
+          Administración Central →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill-status">
+        <span class="pill-dot"></span>
+        <span>Motor Tributario Regional Activo</span>
+      </div>
+      <h1 class="hero-title">
+        Armonización y liquidación tributaria para <em>Santiago, Lima y Bogotá</em>.
+      </h1>
+      <p class="hero-lead">
+        Servicios de cómputo transfronterizo, gestión centralizada de calificaciones tributarias, carga DJ1948 y auditoría con trazabilidad SHA-256.
+      </p>
+    </section>
+
+    <div class="cards-grid">
+      <div class="card">
+        <div>
+          <span class="card-tag">Portal Interno</span>
+          <h2 class="card-title">Django Admin Central</h2>
+          <p class="card-desc">
+            Gestión completa de usuarios, creación de cuentas cliente/operador, visualización de auditoría y base de datos con control RBAC.
+          </p>
         </div>
-      </header>
+        <a href="/admin/" class="card-action">Acceder al panel administrativo →</a>
+      </div>
 
-      <main>
-        <section class="hero">
-          <div class="hero-content">
-            <div class="pill-tag">
-              <span>●</span> Motor Django REST & PostgreSQL
-            </div>
-            <h1>
-              Infraestructura Bursátil para <span class="highlight-text">Mercados Integrados</span>
-            </h1>
-            <p class="hero-desc">
-              Backend central de servicios tributarios, normalización de factores IDPC / retención y gestión de roles RBAC para Santiago, Lima y Colombia.
-            </p>
-            <div class="cta-group">
-              <a class="primary-btn" href="/admin/">
-                <span>Ingresar a Django Admin</span>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
-              </a>
-              <a class="secondary-btn" href="https://nuam-t7hs.vercel.app" target="_blank" rel="noopener noreferrer">
-                <span>Abrir Frontend NUAM</span>
-              </a>
-            </div>
-          </div>
+      <div class="card">
+        <div>
+          <span class="card-tag">REST API & Monitoreo</span>
+          <h2 class="card-title">Diagnóstico de Salud</h2>
+          <p class="card-desc">
+            Endpoint `/api/health` para telemetría, estado de latencia del servidor, conexión a base de datos y validación de tokens JWT.
+          </p>
+        </div>
+        <a href="/api/health/" target="_blank" class="card-action">Ver JSON de telemetría →</a>
+      </div>
 
-          <aside class="monitor-card" aria-label="Monitor en tiempo real">
-            <div class="monitor-header">
-              <div class="monitor-title">
-                <span class="pulse-dot"></span>
-                <span>Motor de Servicios Activo</span>
-              </div>
-              <span id="ping-badge" style="font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--emerald-400); font-weight: 600;">200 OK</span>
-            </div>
-
-            <div class="metric-grid">
-              <div class="metric-box">
-                <div class="metric-label">Plazas Conectadas</div>
-                <div class="metric-value">3 <span style="font-size: 13px; font-weight: 500; color: var(--rosegold-300);">CL · PE · CO</span></div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">Autenticación</div>
-                <div class="metric-value" style="color: var(--diamond-300);">JWT / RBAC</div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">Formulario Oficial</div>
-                <div class="metric-value">DJ1948 <span style="font-size: 12px; font-weight: 500; color: #94a3b8;">Art. 14</span></div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">Latencia API</div>
-                <div class="metric-value" id="latency-val" style="color: var(--emerald-400);">18 ms</div>
-              </div>
-            </div>
-
-            <div class="terminal-preview">
-              <span>GET /api/health</span>
-              <span id="health-live-status" style="color: var(--emerald-400);">● ONLINE</span>
-            </div>
-          </aside>
-        </section>
-
-        <section class="services-section">
-          <div class="section-heading">
-            <div>
-              <h2>Endpoints y Servicios Disponibles</h2>
-              <p>Rutas REST protegidas por JWT con segregación de roles para Operador, Administrador y Clientes.</p>
-            </div>
-          </div>
-
-          <div class="endpoints-grid">
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-get">GET</span>
-                <span class="endpoint-route">/api/health</span>
-              </div>
-              <p class="endpoint-desc">Diagnóstico de estado de alta disponibilidad y conectividad con la base de datos.</p>
-            </div>
-
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-post">POST</span>
-                <span class="endpoint-route">/api/auth/login</span>
-              </div>
-              <p class="endpoint-desc">Validación de credenciales institucionales y emisión de tokens Bearer JWT.</p>
-            </div>
-
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-get">GET</span>
-                <span class="endpoint-route">/api/dashboard/summary</span>
-              </div>
-              <p class="endpoint-desc">Consolidado de calificaciones tributarias, montos brutos y lotes por ejercicio fiscal.</p>
-            </div>
-
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-get">GET</span>
-                <span class="endpoint-route">/api/qualifications</span>
-              </div>
-              <p class="endpoint-desc">Registro multi-plaza de factores 8, 10 y 15 para emisores de Chile, Perú y Colombia.</p>
-            </div>
-
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-post">POST</span>
-                <span class="endpoint-route">/api/dj1948/batches/upload</span>
-              </div>
-              <p class="endpoint-desc">Ingesta masiva de archivos CSV delimitados para validación automática de factores.</p>
-            </div>
-
-            <div class="endpoint-card">
-              <div class="endpoint-top">
-                <span class="badge-post">POST</span>
-                <span class="endpoint-route">/api/ai/assistant</span>
-              </div>
-              <p class="endpoint-desc">Asistente tributario inteligente integrado con Groq para consultas operativas.</p>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer>
-        <span>NUAM Holding Regional · Infraestructura Tecnológica</span>
-        <span>Protegido con TLS 1.3 / JWT HS256</span>
-      </footer>
+      <div class="card">
+        <div>
+          <span class="card-tag">Mercado Integrado</span>
+          <h2 class="card-title">Portal de Operaciones</h2>
+          <p class="card-desc">
+            Aplicación de frontend para corredores y emisores, cálculo de dividendos, créditos tributarios y exportación de certificados.
+          </p>
+        </div>
+        <a href="https://nuam-t7hs.vercel.app/" target="_blank" class="card-action">Abrir plataforma de usuarios →</a>
+      </div>
     </div>
 
-    <!-- Interactive Particle Background Script -->
-    <script>
-      (function() {
-        const canvas = document.getElementById('network-canvas');
-        const ctx = canvas.getContext('2d');
-        let width = canvas.width = window.innerWidth;
-        let height = canvas.height = window.innerHeight;
+    <div class="metrics-panel">
+      <div class="metric-item">
+        <span class="metric-label">Plazas Conectadas</span>
+        <span class="metric-value">BCS · BVL · BVC</span>
+        <span class="metric-sub">Chile, Perú y Colombia</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Motor de Seguridad</span>
+        <span class="metric-value">SHA-256 Logs</span>
+        <span class="metric-sub">Trazabilidad inmutable</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Formato Declaraciones</span>
+        <span class="metric-value">DJ 1948 SII</span>
+        <span class="metric-sub">Compatibilidad normativa</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Latencia de API</span>
+        <span class="metric-value" id="latency-display">~14 ms</span>
+        <span class="metric-sub">Tiempo de respuesta</span>
+      </div>
+    </div>
+  </main>
 
-        window.addEventListener('resize', () => {
-          width = canvas.width = window.innerWidth;
-          height = canvas.height = window.innerHeight;
-        });
+  <footer>
+    <div class="container footer-content">
+      <div>
+        © 2026 NUAM · Infraestructura de Mercado Integrado Regional.
+      </div>
+      <div class="footer-links">
+        <a href="/admin/">Django Admin</a>
+        <a href="/api/health/">API Status</a>
+        <a href="https://nuam-t7hs.vercel.app/">Frontend</a>
+      </div>
+    </div>
+  </footer>
 
-        const particles = [];
-        const count = Math.min(Math.floor(window.innerWidth / 20), 65);
-
-        for (let i = 0; i < count; i++) {
-          particles.push({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            vx: (Math.random() - 0.5) * 0.7,
-            vy: (Math.random() - 0.5) * 0.7,
-            radius: Math.random() * 2 + 1,
-            color: i % 2 === 0 ? 'rgba(147, 197, 253, 0.4)' : 'rgba(253, 164, 175, 0.4)'
-          });
+  <script>
+    // Test de latencia real con /api/health
+    async function checkPing() {
+      const start = performance.now();
+      try {
+        const res = await fetch('/api/health/');
+        if (res.ok) {
+          const lat = Math.round(performance.now() - start);
+          document.getElementById('latency-display').innerText = lat + ' ms';
         }
-
-        let mouse = { x: null, y: null };
-        window.addEventListener('mousemove', (e) => {
-          mouse.x = e.clientX;
-          mouse.y = e.clientY;
-        });
-        window.addEventListener('mouseleave', () => {
-          mouse.x = null;
-          mouse.y = null;
-        });
-
-        function animate() {
-          ctx.clearRect(0, 0, width, height);
-
-          for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
-
-            if (p.x < 0 || p.x > width) p.vx *= -1;
-            if (p.y < 0 || p.y > height) p.vy *= -1;
-
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = p.color;
-            ctx.fill();
-
-            // Connect nearby particles
-            for (let j = i + 1; j < particles.length; j++) {
-              const p2 = particles[j];
-              const dx = p.x - p2.x;
-              const dy = p.y - p2.y;
-              const dist = Math.sqrt(dx * dx + dy * dy);
-
-              if (dist < 130) {
-                ctx.beginPath();
-                ctx.strokeStyle = `rgba(147, 197, 253, ${0.15 * (1 - dist / 130)})`;
-                ctx.lineWidth = 0.8;
-                ctx.moveTo(p.x, p.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-              }
-            }
-
-            // Mouse interaction
-            if (mouse.x !== null) {
-              const mdx = p.x - mouse.x;
-              const mdy = p.y - mouse.y;
-              const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-              if (mdist < 140) {
-                p.x += mdx * 0.02;
-                p.y += mdy * 0.02;
-              }
-            }
-          }
-
-          requestAnimationFrame(animate);
-        }
-
-        animate();
-
-        // Check Health API Live
-        const start = performance.now();
-        fetch('/api/health')
-          .then(res => res.json())
-          .then(data => {
-            const elapsed = Math.round(performance.now() - start);
-            const latEl = document.getElementById('latency-val');
-            if (latEl) latEl.textContent = elapsed + ' ms';
-          })
-          .catch(() => {});
-      })();
-    </script>
-  </body>
+      } catch (e) {
+        document.getElementById('latency-display').innerText = 'Operativo';
+      }
+    }
+    checkPing();
+  </script>
+</body>
 </html>
