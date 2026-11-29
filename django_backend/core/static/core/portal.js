@@ -1003,6 +1003,31 @@
       placeholder: 'Consulta sobre calificaciones vigentes, borradores o DJ1948...'
     });
 
+    function buildLocalAssistantReply(queryText) {
+      var lower = String(queryText || '').toLowerCase();
+      var quals = state.qualifications || [];
+      var batches = state.batches || [];
+      if (lower.indexOf('borrador') !== -1) {
+        var drafts = quals.filter(function (q) { return q.estado === 'BORRADOR'; });
+        return 'Existen ' + drafts.length + ' calificaciones en estado BORRADOR en el sistema:\n' +
+          (drafts.length
+            ? drafts.slice(0, 6).map(function (q) { return '- ' + q.emisor + ' (' + q.mercado + ' ' + q.ejercicio + '): ' + formatMoney(q.montoBruto); }).join('\n')
+            : 'Sin borradores pendientes.');
+      }
+      if (lower.indexOf('1948') !== -1 || lower.indexOf('lote') !== -1 || lower.indexOf('carga') !== -1) {
+        return 'Lotes DJ1948 registrados (' + batches.length + '):\n' +
+          (batches.length
+            ? batches.slice(0, 5).map(function (b) { return '- #' + b.displayId + ' ' + b.fileName + ': ' + b.successCount + '/' + b.processedCount + ' (' + b.estado + ')'; }).join('\n')
+            : 'No hay lotes cargados aún.');
+      }
+      var s = state.summary || {};
+      return 'Resumen operativo local (sin API externa de pago):\n' +
+        '• Total calificaciones: ' + (s.totalCalificaciones || quals.length) +
+        ' (' + (s.vigentes || 0) + ' vigentes, ' + (s.borrador || 0) + ' en borrador, ' + (s.presentadas || 0) + ' presentadas)\n' +
+        '• Monto bruto consolidado: ' + formatMoney(s.totalMontoBruto || 0) + '\n' +
+        '• Lotes DJ1948: ' + batches.length;
+    }
+
     async function sendPrompt(text) {
       var trimmed = (text || '').trim();
       if (!trimmed) return;
@@ -1018,7 +1043,7 @@
       } catch (err) {
         state.chatMessages.push({
           sender: 'assistant',
-          text: 'Nota del servidor: ' + (err.message || 'Asistente no disponible.')
+          text: buildLocalAssistantReply(trimmed)
         });
       }
       repaintMessages();
