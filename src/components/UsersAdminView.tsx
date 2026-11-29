@@ -158,6 +158,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
     admin: 'Administrador',
     operador: 'Operador',
     consultor: 'Consultor',
+    cliente: 'Cliente',
   };
 
   const showSkeleton = loading && users.length === 0;
@@ -202,7 +203,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
           return (
             <div
               key={r.role}
-              className={`rounded-xl border p-5 shadow-xs transition-all duration-200 hover:shadow-sm ${
+              className={`nuam-card-glow rounded-xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md cursor-default ${
                 r.role === 'admin'
                   ? 'border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 hover:border-rosegold-300'
                   : r.role === 'operador'
@@ -284,8 +285,8 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
           />
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-diamond-50 dark:bg-petrol-950 border border-diamond-200/80 dark:border-petrol-800 self-start sm:self-auto">
-          {(['ALL', 'admin', 'operador', 'consultor'] as const).map((rf) => (
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-diamond-50 dark:bg-petrol-950 border border-diamond-200/80 dark:border-petrol-800 self-start sm:self-auto overflow-x-auto max-w-full">
+          {(['ALL', 'admin', 'operador', 'consultor', 'cliente'] as const).map((rf) => (
             <button
               key={rf}
               type="button"
@@ -508,6 +509,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                     <option value="admin">Administrador</option>
                     <option value="operador">Operador</option>
                     <option value="consultor">Consultor</option>
+                    <option value="cliente">Cliente</option>
                   </select>
                 </div>
 

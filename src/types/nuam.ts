@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'operador' | 'consultor';
+export type UserRole = 'admin' | 'operador' | 'consultor' | 'cliente';
 export type MarketCode = 'CL' | 'PE' | 'CO' | 'REGIONAL';
 export type QualificationMarket = 'CL' | 'PE' | 'CO';
 export type QualificationStatus = 'VIGENTE' | 'BORRADOR' | 'PRESENTADO';

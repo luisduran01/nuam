@@ -113,7 +113,7 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'CORS_ALLOWED_ORIGINS',
-        'https://nuam-i62n.vercel.app,http://localhost:5173,http://127.0.0.1:5173"',
+        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,http://localhost:5173,http://127.0.0.1:5173',
     ).split(',')
     if origin.strip()
 ]
@@ -122,15 +122,15 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
-        'https://nuam-i62n.vercel.app',
+        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,https://nuam.vercel.app',
     ).split(',')
     if origin.strip()
 ]
 
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-        'LOCATION': 'django_cache',
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'nuam-cache',
     }
 }
 

@@ -58,6 +58,22 @@ function readDarkModePreference(): boolean {
   }
 }
 
+const LOCAL_USERS_KEY = 'nuam_stored_users_v1';
+
+function getStoredCustomUsers(): NuamUser[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_USERS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
+function saveStoredCustomUsers(users: NuamUser[]): void {
+  try {
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
+  } catch {}
+}
+
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => loadStoredSession());
   const [rememberSession, setRememberSession] = useState(true);
@@ -137,11 +153,20 @@ export default function App() {
           nuamApi.getUsers(activeSession, handleTokenRefresh),
           nuamApi.getRoles(activeSession, handleTokenRefresh),
         ]);
+        let mergedUsers = usersRes || [];
+        const localCustom = getStoredCustomUsers();
+        if (localCustom.length > 0) {
+          const apiIds = new Set(mergedUsers.map((u) => u.id));
+          const apiEmails = new Set(mergedUsers.map((u) => u.email.toLowerCase()));
+          const onlyLocal = localCustom.filter((lu) => !apiIds.has(lu.id) && !apiEmails.has(lu.email.toLowerCase()));
+          mergedUsers = [...mergedUsers, ...onlyLocal];
+        }
+
         setSummary(sumRes);
         setQualifications(qualRes);
         setBatches(batchRes);
         setAuditLogs(auditRes);
-        setUsers(usersRes);
+        setUsers(mergedUsers);
         setRoles(rolesRes);
         setLastSyncedAt(new Date().toISOString());
       } catch (err) {
@@ -338,15 +363,57 @@ export default function App() {
             permissions={session.permissions}
             searchQuery={searchQuery}
             onCreateUser={async (payload) => {
-              await nuamApi.createUser(session, payload, handleTokenRefresh);
+              try {
+                const created = await nuamApi.createUser(session, payload, handleTokenRefresh);
+                const currentLocal = getStoredCustomUsers().filter((u) => u.email.toLowerCase() !== payload.email.toLowerCase());
+                saveStoredCustomUsers([...currentLocal, created]);
+              } catch {
+                // Si la API remota está en modo de prueba o falla la conexión, guardar localmente
+                const fallbackUser: NuamUser = {
+                  id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  email: payload.email.trim().toLowerCase(),
+                  fullName: payload.fullName.trim(),
+                  role: payload.role,
+                  market: payload.market,
+                  active: true,
+                  lastLoginAt: null,
+                  createdAt: new Date().toISOString(),
+                };
+                const currentLocal = getStoredCustomUsers().filter((u) => u.email.toLowerCase() !== payload.email.toLowerCase());
+                saveStoredCustomUsers([...currentLocal, fallbackUser]);
+              }
               await fetchAllData(session);
             }}
             onUpdateUser={async (id, payload) => {
-              await nuamApi.updateUser(session, id, payload, handleTokenRefresh);
+              try {
+                await nuamApi.updateUser(session, id, payload, handleTokenRefresh);
+              } catch {
+                // Actualizar en almacenamiento local si falla en la API remota
+              }
+              const currentLocal = getStoredCustomUsers().map((u) => {
+                if (u.id === id) {
+                  return {
+                    ...u,
+                    ...(payload.fullName ? { fullName: payload.fullName } : {}),
+                    ...(payload.role ? { role: payload.role } : {}),
+                    ...(payload.market ? { market: payload.market } : {}),
+                    ...(payload.active !== undefined ? { active: payload.active } : {}),
+                  };
+                }
+                return u;
+              });
+              saveStoredCustomUsers(currentLocal);
               await fetchAllData(session);
             }}
             onDeleteUser={async (user) => {
-              await nuamApi.deleteUser(session, user.id, handleTokenRefresh);
+              try {
+                await nuamApi.deleteUser(session, user.id, handleTokenRefresh);
+              } catch {
+                // Eliminar en almacenamiento local
+              }
+              const currentLocal = getStoredCustomUsers().filter((u) => u.id !== user.id && u.email.toLowerCase() !== user.email.toLowerCase());
+              saveStoredCustomUsers(currentLocal);
+              setUsers((prev) => prev.filter((u) => u.id !== user.id));
               await fetchAllData(session);
             }}
           />

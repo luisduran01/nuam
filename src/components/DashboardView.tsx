@@ -358,7 +358,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   <div
                     style={{ animationDelay: '0ms' }}
-                    className="nuam-enter nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-sm"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold tracking-wider text-diamond-700 dark:text-diamond-300">
@@ -382,7 +382,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '40ms' }}
-                    className="nuam-enter nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-diamond-50/50 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-sm"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-diamond-50/50 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-300">
@@ -402,7 +402,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '80ms' }}
-                    className="nuam-enter nuam-facet-card rounded-xl border border-rosegold-200/90 dark:border-rosegold-400/35 bg-rosegold-50/65 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-rosegold-300 dark:hover:border-rosegold-400/60 hover:shadow-sm"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-rosegold-200/90 dark:border-rosegold-400/35 bg-rosegold-50/65 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-rosegold-300 dark:hover:border-rosegold-400/60 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300">
@@ -422,7 +422,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '120ms' }}
-                    className="nuam-enter nuam-facet-card rounded-xl border border-peach-200/85 dark:border-petrol-800/80 bg-peach-50/45 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-peach-300 dark:hover:border-petrol-700 hover:shadow-sm"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-peach-200/85 dark:border-petrol-800/80 bg-peach-50/45 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-peach-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold tracking-wider text-peach-700 dark:text-peach-300">

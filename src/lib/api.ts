@@ -69,6 +69,22 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
       manageUsers: false,
     },
   },
+  cliente: {
+    role: 'cliente',
+    label: 'Cliente',
+    description:
+      'Portal para clientes y emisores con visualización de estado de cuentas y calificaciones.',
+    permissions: {
+      viewDashboard: true,
+      createQualification: false,
+      editQualification: false,
+      deleteQualification: false,
+      uploadDj1948: false,
+      presentDj1948: false,
+      exportReports: false,
+      manageUsers: false,
+    },
+  },
 };
 
 export function loadStoredSession(): AuthSession | null {

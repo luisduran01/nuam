@@ -18,7 +18,16 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
-from supabase_auth.errors import AuthApiError, AuthInvalidJwtError, AuthRetryableError
+try:
+    from supabase_auth.errors import AuthApiError, AuthInvalidJwtError, AuthRetryableError
+except ImportError:
+    # supabase_auth optional – define fallback exceptions so code still runs
+    class AuthApiError(Exception):
+        pass
+    class AuthInvalidJwtError(Exception):
+        pass
+    class AuthRetryableError(Exception):
+        pass
 
 from .models import AuditLog, Dj1948Batch, NuamUser, TaxQualification
 from .permissions import IsNuamAdmin, IsNuamOperatorOrAdmin

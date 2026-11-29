@@ -156,7 +156,9 @@ export const AppShell: React.FC<AppShellProps> = ({
       ? 'Administrador'
       : session.user.role === 'operador'
         ? 'Operador'
-        : 'Consultor';
+        : session.user.role === 'cliente'
+          ? 'Cliente'
+          : 'Consultor';
 
   const handleNavClick = (id: NavSection) => {
     onSelectSection(id);
