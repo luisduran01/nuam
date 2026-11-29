@@ -169,10 +169,18 @@ export const AppShell: React.FC<AppShellProps> = ({
     <div className="flex flex-col h-full bg-[#1C1917] text-[#FBF9F5] border-r border-[#2E2A27]">
       {/* Corporate Brand Lockup */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-[#2E2A27] shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-200 to-diamond-100 text-[#1C1917] font-display font-bold text-lg flex items-center justify-center shadow-xs">
+        <motion.div
+          whileHover={{ x: 2 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="flex items-center gap-3 cursor-default"
+        >
+          <motion.div
+            whileHover={{ rotate: -4, scale: 1.05 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-200 to-diamond-100 text-[#1C1917] font-display font-bold text-lg flex items-center justify-center shadow-xs"
+          >
             N
-          </div>
+          </motion.div>
           <div>
             <div className="font-display font-bold text-base tracking-tight text-[#FBF9F5] leading-none">
               NUAM
@@ -181,7 +189,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               Mercado Integrado
             </div>
           </div>
-        </div>
+        </motion.div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
@@ -198,13 +206,18 @@ export const AppShell: React.FC<AppShellProps> = ({
           Módulos Corporativos
         </div>
         <nav className="space-y-1" aria-label="Navegación principal">
-          {navItems.map((item) => {
+          {navItems.map((item, idx) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.24, delay: idx * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                whileHover={active ? undefined : { x: 2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => handleNavClick(item.id)}
                 className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                   active
@@ -215,17 +228,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                 {active && (
                   <motion.span
                     layoutId={`${idPrefix}-sidebar-active`}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#F4EFE6] to-[#EDE5D8] shadow-xs"
                   />
                 )}
                 <Icon
-                  className={`relative z-10 w-4 h-4 shrink-0 ${
-                    active ? 'text-[#1C1917]' : 'text-rosegold-300'
+                  className={`relative z-10 w-4 h-4 shrink-0 transition-transform duration-150 ${
+                    active ? 'text-[#1C1917] scale-105' : 'text-rosegold-300'
                   }`}
                 />
                 <span className="relative z-10 truncate">{item.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </nav>
@@ -233,8 +246,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Sidebar Bottom Controls */}
       <div className="p-3.5 border-t border-[#2E2A27] space-y-2.5">
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.98 }}
           onClick={onToggleDarkMode}
           className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-[#3E3834] bg-[#26221C] hover:bg-[#2E2A27] text-xs font-medium text-[#E7E5E4] transition-colors cursor-pointer"
         >
@@ -251,9 +265,13 @@ export const AppShell: React.FC<AppShellProps> = ({
               darkMode ? 'bg-rosegold-300 justify-end' : 'bg-[#3E3834] justify-start'
             }`}
           >
-            <span className={`w-3 h-3 rounded-full ${darkMode ? 'bg-[#1C1917]' : 'bg-white'}`} />
+            <motion.span
+              layout
+              transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+              className={`w-3 h-3 rounded-full ${darkMode ? 'bg-[#1C1917]' : 'bg-white'}`}
+            />
           </span>
-        </button>
+        </motion.button>
 
         <div className="px-3 py-2 rounded-lg border border-[#2E2A27] bg-[#141210] flex items-center justify-between text-xs text-[#A8A29E]">
           <span className="flex items-center gap-2">
@@ -341,6 +359,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div className="flex-1 flex flex-col min-w-0 bg-[#FBF9F5]">
           {/* Enterprise Top Bar */}
           <header className="h-16 sticky top-0 z-30 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E7DFD3] px-4 sm:px-8 flex items-center justify-between gap-4">
+            {loadingData && (
+              <div
+                aria-hidden="true"
+                className="nuam-sync-bar absolute bottom-0 inset-x-0 h-[2px] bg-diamond-100/60"
+              />
+            )}
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <button
                 type="button"
@@ -357,7 +381,18 @@ export const AppShell: React.FC<AppShellProps> = ({
                   NUAM
                 </span>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                <span className="whitespace-nowrap font-medium">{SECTION_TITLES[activeSection]}</span>
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={activeSection}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="whitespace-nowrap font-medium"
+                  >
+                    {SECTION_TITLES[activeSection]}
+                  </motion.span>
+                </AnimatePresence>
               </div>
 
               <div className="relative flex-1 max-w-md hidden sm:block">
@@ -417,9 +452,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                 >
                   <Bell className="w-4 h-4" />
                   {recentAlerts.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rosegold-300 text-petrol-950 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums">
+                    <motion.span
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rosegold-300 text-petrol-950 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums"
+                    >
                       {Math.min(recentAlerts.length, 9)}
-                    </span>
+                    </motion.span>
                   )}
                 </button>
 
@@ -445,9 +485,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                         </button>
                       </div>
                       <div className="space-y-2 max-h-64 overflow-y-auto">
-                        {recentAlerts.slice(0, 5).map((item) => (
-                          <div
+                        {recentAlerts.slice(0, 5).map((item, idx) => (
+                          <motion.div
                             key={item.id}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.18, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
                             className="p-2.5 rounded-lg border border-diamond-100 dark:border-petrol-800 bg-diamond-50/45 dark:bg-petrol-950/60 text-xs"
                           >
                             <div className="font-mono text-[11px] font-semibold text-petrol-900 dark:text-rosegold-300">
@@ -456,7 +499,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                             <div className="text-slate-600 dark:text-petrol-100/75 mt-0.5 line-clamp-2">
                               {item.detail}
                             </div>
-                          </div>
+                          </motion.div>
                         ))}
                       </div>
                     </motion.div>

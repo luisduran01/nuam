@@ -1,0 +1,1201 @@
+import crypto from 'node:crypto';
+import path from 'node:path';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import type {
+  AuditLog,
+  AuthSession,
+  BatchStatus,
+  DashboardSummary,
+  Dj1948Batch,
+  MarketCode,
+  NuamUser,
+  QualificationMarket,
+  QualificationStatus,
+  RoleDefinition,
+  TaxQualification,
+  UserRole,
+} from './src/types/nuam.ts';
+
+const ROLE_CATALOG: RoleDefinition[] = [
+  {
+    role: 'admin',
+    label: 'Administrador',
+    description:
+      'Control total de usuarios, roles RBAC, calificaciones tributarias y presentación DJ1948.',
+    permissions: {
+      viewDashboard: true,
+      createQualification: true,
+      editQualification: true,
+      deleteQualification: true,
+      uploadDj1948: true,
+      presentDj1948: true,
+      exportReports: true,
+      manageUsers: true,
+    },
+  },
+  {
+    role: 'operador',
+    label: 'Operador',
+    description:
+      'Creación/edición de calificaciones, carga masiva DJ1948 y reportes sin gestión de usuarios.',
+    permissions: {
+      viewDashboard: true,
+      createQualification: true,
+      editQualification: true,
+      deleteQualification: false,
+      uploadDj1948: true,
+      presentDj1948: true,
+      exportReports: true,
+      manageUsers: false,
+    },
+  },
+  {
+    role: 'consultor',
+    label: 'Consultor',
+    description:
+      'Lectura de paneles tributarios, auditoría y exportación de reportes regulatorios.',
+    permissions: {
+      viewDashboard: true,
+      createQualification: false,
+      editQualification: false,
+      deleteQualification: false,
+      uploadDj1948: false,
+      presentDj1948: false,
+      exportReports: true,
+      manageUsers: false,
+    },
+  },
+  {
+    role: 'cliente',
+    label: 'Cliente',
+    description: 'Acceso de consulta para clientes y emisores del mercado.',
+    permissions: {
+      viewDashboard: true,
+      createQualification: false,
+      editQualification: false,
+      deleteQualification: false,
+      uploadDj1948: false,
+      presentDj1948: false,
+      exportReports: false,
+      manageUsers: false,
+    },
+  },
+];
+
+const ROLE_PERMISSIONS_MAP = Object.fromEntries(
+  ROLE_CATALOG.map((item) => [item.role, item.permissions])
+) as Record<UserRole, RoleDefinition['permissions']>;
+
+// In-memory data stores seeded with realistic NUAM regional data
+const usersStore: NuamUser[] = [
+  {
+    id: 'usr-admin-001',
+    email: 'admin@nuam.com',
+    fullName: 'Administrador NUAM',
+    role: 'admin',
+    market: 'REGIONAL',
+    active: true,
+    lastLoginAt: '2026-11-28T15:40:00Z',
+    createdAt: '2026-01-10T09:00:00Z',
+  },
+  {
+    id: 'usr-oper-002',
+    email: 'operador@nuam.com',
+    fullName: 'Operador Bursátil NUAM',
+    role: 'operador',
+    market: 'CL',
+    active: true,
+    lastLoginAt: '2026-11-28T14:22:00Z',
+    createdAt: '2026-01-15T10:30:00Z',
+  },
+  {
+    id: 'usr-cons-003',
+    email: 'consultor@nuam.com',
+    fullName: 'Consultor Tributario NUAM',
+    role: 'consultor',
+    market: 'REGIONAL',
+    active: true,
+    lastLoginAt: '2026-11-27T18:10:00Z',
+    createdAt: '2026-02-01T11:15:00Z',
+  },
+  {
+    id: 'usr-cli-004',
+    email: 'emisor.lima@nuam.com',
+    fullName: 'Custodio Institucional BVL',
+    role: 'cliente',
+    market: 'PE',
+    active: true,
+    lastLoginAt: '2026-11-26T16:05:00Z',
+    createdAt: '2026-03-04T08:45:00Z',
+  },
+];
+
+const userPasswords = new Map<string, string>([
+  ['admin@nuam.com', 'nuam2026'],
+  ['operador@nuam.com', 'nuam2026'],
+  ['consultor@nuam.com', 'nuam2026'],
+  ['emisor.lima@nuam.com', 'nuam2026'],
+]);
+
+const qualificationsStore: TaxQualification[] = [
+  {
+    id: 'qual-cl-001',
+    emisor: 'Banco de Chile S.A.',
+    rutEmisor: '97.004.000-5',
+    mercado: 'CL',
+    ejercicio: 2025,
+    tipoRenta: 'Dividendos Ordinarios DJ1948',
+    montoBruto: 185000000,
+    factor8: 0.273972,
+    factor10: 0.145,
+    factor15: 0.05,
+    estado: 'VIGENTE',
+    ownerId: 'usr-admin-001',
+    createdByName: 'Administrador NUAM',
+    createdAt: '2026-10-12T10:00:00Z',
+    updatedAt: '2026-11-20T14:30:00Z',
+  },
+  {
+    id: 'qual-cl-002',
+    emisor: 'Sociedad Química y Minera (SQM)',
+    rutEmisor: '93.007.000-9',
+    mercado: 'CL',
+    ejercicio: 2024,
+    tipoRenta: 'Dividendos Provisorios Art. 14',
+    montoBruto: 142000000,
+    factor8: 0.265,
+    factor10: 0.125,
+    factor15: 0.04,
+    estado: 'PRESENTADO',
+    ownerId: 'usr-oper-002',
+    createdByName: 'Operador Bursátil NUAM',
+    createdAt: '2026-09-05T09:15:00Z',
+    updatedAt: '2026-11-10T11:20:00Z',
+  },
+  {
+    id: 'qual-cl-003',
+    emisor: 'Cencosud S.A.',
+    rutEmisor: '93.834.000-5',
+    mercado: 'CL',
+    ejercicio: 2026,
+    tipoRenta: 'Dividendos Ordinarios DJ1948',
+    montoBruto: 84500000,
+    factor8: 0.273972,
+    factor10: 0.145,
+    factor15: 0.05,
+    estado: 'BORRADOR',
+    ownerId: 'usr-oper-002',
+    createdByName: 'Operador Bursátil NUAM',
+    createdAt: '2026-11-22T16:40:00Z',
+    updatedAt: '2026-11-25T09:10:00Z',
+  },
+  {
+    id: 'qual-pe-001',
+    emisor: 'Credicorp Ltd.',
+    rutEmisor: '20100047218',
+    mercado: 'PE',
+    ejercicio: 2025,
+    tipoRenta: 'Dividendos Acciones Comunes BVL',
+    montoBruto: 112000000,
+    factor8: 0.05,
+    factor10: 0.295,
+    factor15: 0.0,
+    estado: 'VIGENTE',
+    ownerId: 'usr-admin-001',
+    createdByName: 'Administrador NUAM',
+    createdAt: '2026-10-18T11:00:00Z',
+    updatedAt: '2026-11-18T13:15:00Z',
+  },
+  {
+    id: 'qual-pe-002',
+    emisor: 'Ferreycorp S.A.A.',
+    rutEmisor: '20100028698',
+    mercado: 'PE',
+    ejercicio: 2024,
+    tipoRenta: 'Distribución Societaria SUNAT',
+    montoBruto: 68400000,
+    factor8: 0.05,
+    factor10: 0.295,
+    factor15: 0.0,
+    estado: 'PRESENTADO',
+    ownerId: 'usr-oper-002',
+    createdByName: 'Operador Bursátil NUAM',
+    createdAt: '2026-08-22T15:10:00Z',
+    updatedAt: '2026-11-02T17:45:00Z',
+  },
+  {
+    id: 'qual-co-001',
+    emisor: 'Grupo Energía Bogotá S.A.',
+    rutEmisor: '899.999.082-3',
+    mercado: 'CO',
+    ejercicio: 2025,
+    tipoRenta: 'Utilidades Gravadas DIAN',
+    montoBruto: 96500000,
+    factor8: 0.1,
+    factor10: 0.35,
+    factor15: 0.075,
+    estado: 'VIGENTE',
+    ownerId: 'usr-admin-001',
+    createdByName: 'Administrador NUAM',
+    createdAt: '2026-10-28T12:20:00Z',
+    updatedAt: '2026-11-19T10:05:00Z',
+  },
+  {
+    id: 'qual-co-002',
+    emisor: 'Bancolombia S.A.',
+    rutEmisor: '890.903.938-8',
+    mercado: 'CO',
+    ejercicio: 2023,
+    tipoRenta: 'Dividendos INCRNGO BVC',
+    montoBruto: 74000000,
+    factor8: 0.08,
+    factor10: 0.2,
+    factor15: 0.04,
+    estado: 'PRESENTADO',
+    ownerId: 'usr-admin-001',
+    createdByName: 'Administrador NUAM',
+    createdAt: '2026-06-14T10:30:00Z',
+    updatedAt: '2026-09-30T18:00:00Z',
+  },
+  {
+    id: 'qual-co-003',
+    emisor: 'Ecopetrol S.A.',
+    rutEmisor: '899.999.068-1',
+    mercado: 'CO',
+    ejercicio: 2026,
+    tipoRenta: 'Utilidades Gravadas Estatuto DIAN',
+    montoBruto: 108000000,
+    factor8: 0.1,
+    factor10: 0.35,
+    factor15: 0.075,
+    estado: 'BORRADOR',
+    ownerId: 'usr-oper-002',
+    createdByName: 'Operador Bursátil NUAM',
+    createdAt: '2026-11-24T09:45:00Z',
+    updatedAt: '2026-11-26T12:30:00Z',
+  },
+];
+
+const batchesStore: Dj1948Batch[] = [
+  {
+    id: 'batch-001',
+    displayId: 1,
+    fileName: 'DJ1948_2024_SANTIAGO_CONSOLIDADO.csv',
+    ejercicio: 2024,
+    processType: 'Declaración Jurada 1948 (Retiros y Dividendos Distribuidos)',
+    processedCount: 42,
+    successCount: 42,
+    errorCount: 0,
+    estado: 'EXITOSO',
+    ownerId: 'usr-admin-001',
+    uploadedByName: 'Administrador NUAM',
+    createdAt: '2026-11-12T10:15:00Z',
+  },
+  {
+    id: 'batch-002',
+    displayId: 2,
+    fileName: 'DJ1948_2025_LIMA_BOGOTA_LOTE2.csv',
+    ejercicio: 2025,
+    processType: 'Calificación de Factores Bursátiles NUAM',
+    processedCount: 28,
+    successCount: 27,
+    errorCount: 1,
+    estado: 'CON_ERRORES',
+    ownerId: 'usr-oper-002',
+    uploadedByName: 'Operador Bursátil NUAM',
+    createdAt: '2026-11-21T16:40:00Z',
+  },
+];
+
+const auditLogsStore: AuditLog[] = [
+  {
+    id: 'audit-001',
+    action: 'PRESENTACION_DJ1948',
+    module: 'DJ1948',
+    userName: 'Administrador NUAM',
+    userId: 'usr-admin-001',
+    ipAddress: '190.162.44.18',
+    hashCode: '#A94F21C8',
+    detail: 'Folio DJ1948-2024-884120 emitido (2 registros consolidados).',
+    createdAt: '2026-11-26T17:12:00Z',
+  },
+  {
+    id: 'audit-002',
+    action: 'CARGA_MASIVA',
+    module: 'CARGA_ARCHIVO',
+    userName: 'Operador Bursátil NUAM',
+    userId: 'usr-oper-002',
+    ipAddress: '190.162.44.22',
+    hashCode: '#7B31E904',
+    detail: 'DJ1948_2025_LIMA_BOGOTA_LOTE2.csv (27 exitosos, 1 errores)',
+    createdAt: '2026-11-25T16:40:00Z',
+  },
+  {
+    id: 'audit-003',
+    action: 'CREAR_CALIFICACION',
+    module: 'CALIFICACIONES',
+    userName: 'Operador Bursátil NUAM',
+    userId: 'usr-oper-002',
+    ipAddress: '190.162.44.22',
+    hashCode: '#3C81D2F0',
+    detail: 'Ecopetrol S.A. (CO)',
+    createdAt: '2026-11-24T09:45:00Z',
+  },
+  {
+    id: 'audit-004',
+    action: 'LOGIN',
+    module: 'USUARIO',
+    userName: 'Administrador NUAM',
+    userId: 'usr-admin-001',
+    ipAddress: '190.162.44.18',
+    hashCode: '#E1029B44',
+    detail: 'Inicio de sesión JWT en plataforma regional (ADMIN).',
+    createdAt: '2026-11-24T08:30:00Z',
+  },
+];
+
+// Active issued sessions (accessToken -> NuamUser id)
+const activeSessions = new Map<string, string>();
+const refreshTokens = new Map<string, string>();
+
+interface AuthedRequest extends Request {
+  nuamUser?: NuamUser;
+}
+
+function makeHashCode(seed: string): string {
+  return (
+    '#' +
+    crypto
+      .createHash('sha256')
+      .update(`${seed}:${Date.now()}`)
+      .digest('hex')
+      .slice(0, 8)
+      .toUpperCase()
+  );
+}
+
+function getClientIp(req: Request): string {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
+  }
+  return req.ip || '127.0.0.1';
+}
+
+function appendAudit(
+  req: Request,
+  action: string,
+  moduleName: string,
+  detail: string,
+  actorOverride?: NuamUser
+): AuditLog {
+  const actor = actorOverride ?? (req as AuthedRequest).nuamUser;
+  const entry: AuditLog = {
+    id: `audit-${crypto.randomUUID().slice(0, 8)}`,
+    action,
+    module: moduleName,
+    userName: actor?.fullName || 'Sistema NUAM',
+    userId: actor?.id || 'system',
+    ipAddress: getClientIp(req),
+    hashCode: makeHashCode(`${action}:${moduleName}:${actor?.id || 'sys'}`),
+    detail,
+    createdAt: new Date().toISOString(),
+  };
+  auditLogsStore.unshift(entry);
+  return entry;
+}
+
+function issueSessionForUser(user: NuamUser): AuthSession {
+  const accessToken = `nuam_jwt_${crypto.randomBytes(24).toString('hex')}`;
+  const refreshToken = `nuam_ref_${crypto.randomBytes(24).toString('hex')}`;
+  activeSessions.set(accessToken, user.id);
+  refreshTokens.set(refreshToken, user.id);
+  return {
+    accessToken,
+    refreshToken,
+    expiresIn: 3600,
+    user,
+    permissions: ROLE_PERMISSIONS_MAP[user.role] ?? ROLE_PERMISSIONS_MAP.consultor,
+  };
+}
+
+function resolveUserFromToken(token: string): NuamUser | null {
+  const storedUserId = activeSessions.get(token);
+  if (storedUserId) {
+    return usersStore.find((u) => u.id === storedUserId && u.active) ?? null;
+  }
+
+  // Support demo tokens issued by LoginView when using preconfigured demo credentials
+  if (token.startsWith('demo_jwt_token_')) {
+    const parts = token.split('_');
+    const role = (parts[3] || 'consultor') as UserRole;
+    const matched = usersStore.find((u) => u.role === role && u.active);
+    if (matched) return matched;
+    return {
+      id: `demo-${role}`,
+      email: `${role}@nuam.com`,
+      fullName: `Usuario ${role.toUpperCase()}`,
+      role: ROLE_PERMISSIONS_MAP[role] ? role : 'consultor',
+      market: 'REGIONAL',
+      active: true,
+      lastLoginAt: new Date().toISOString(),
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+  }
+
+  return null;
+}
+
+function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    return res.status(401).json({ error: 'Token JWT requerido.' });
+  }
+  const user = resolveUserFromToken(match[1].trim());
+  if (!user) {
+    return res.status(401).json({ error: 'Sesión expirada o token inválido.' });
+  }
+  req.nuamUser = user;
+  return next();
+}
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!req.nuamUser || req.nuamUser.role !== 'admin') {
+    return res.status(403).json({ error: 'Acción reservada para rol Administrador.' });
+  }
+  return next();
+}
+
+function requireOperatorOrAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!req.nuamUser || (req.nuamUser.role !== 'admin' && req.nuamUser.role !== 'operador')) {
+    return res.status(403).json({ error: 'Acción reservada para Operador o Administrador.' });
+  }
+  return next();
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const segments = token.split('.');
+    if (segments.length < 2) return null;
+    const json = Buffer.from(segments[1], 'base64url').toString('utf8');
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function buildDashboardSummary(): DashboardSummary {
+  const totalCalificaciones = qualificationsStore.length;
+  const vigentes = qualificationsStore.filter((q) => q.estado === 'VIGENTE').length;
+  const borrador = qualificationsStore.filter((q) => q.estado === 'BORRADOR').length;
+  const presentadas = qualificationsStore.filter((q) => q.estado === 'PRESENTADO').length;
+  const cargasDj1948 = batchesStore.length;
+  const totalMontoBruto = qualificationsStore.reduce((acc, q) => acc + q.montoBruto, 0);
+
+  const marketMeta: Array<{ market: QualificationMarket; label: string }> = [
+    { market: 'CL', label: 'Santiago (CL)' },
+    { market: 'PE', label: 'Lima (PE)' },
+    { market: 'CO', label: 'Colombia (CO)' },
+  ];
+
+  const byMarket = marketMeta.map(({ market, label }) => {
+    const items = qualificationsStore.filter((q) => q.mercado === market);
+    return {
+      market,
+      label,
+      count: items.length,
+      montoTotal: items.reduce((sum, q) => sum + q.montoBruto, 0),
+    };
+  });
+
+  const byYear = [2023, 2024, 2025, 2026].map((year) => {
+    const items = qualificationsStore.filter((q) => q.ejercicio === year);
+    return {
+      year,
+      vigentes: items.filter((q) => q.estado === 'VIGENTE').length,
+      borrador: items.filter((q) => q.estado === 'BORRADOR').length,
+      presentadas: items.filter((q) => q.estado === 'PRESENTADO').length,
+    };
+  });
+
+  return {
+    totalCalificaciones,
+    vigentes,
+    borrador,
+    presentadas,
+    cargasDj1948,
+    yoyGrowthPct: 20,
+    totalMontoBruto,
+    byMarket,
+    byYear,
+  };
+}
+
+function buildFallbackAssistantReply(
+  message: string,
+  market: MarketCode,
+  scopedQualifications: TaxQualification[],
+  scopedBatches: Dj1948Batch[]
+): string {
+  const lower = message.toLowerCase();
+  const total = scopedQualifications.length;
+  const vigentes = scopedQualifications.filter((q) => q.estado === 'VIGENTE').length;
+  const borrador = scopedQualifications.filter((q) => q.estado === 'BORRADOR').length;
+  const presentadas = scopedQualifications.filter((q) => q.estado === 'PRESENTADO').length;
+  const montoTotal = scopedQualifications.reduce((acc, q) => acc + q.montoBruto, 0);
+
+  if (lower.includes('borrador')) {
+    const drafts = scopedQualifications
+      .filter((q) => q.estado === 'BORRADOR')
+      .map((q) => `- ${q.emisor} (${q.mercado} · ${q.ejercicio}): $${q.montoBruto.toLocaleString('es-CL')}`)
+      .join('\n');
+    return [
+      `Actualmente existen ${borrador} calificaciones en estado BORRADOR dentro del alcance autorizado (${market}).`,
+      drafts ? `\nDetalle:\n${drafts}` : '',
+      '\nNota: Toda aprobación hacia VIGENTE o presentación DJ1948 requiere validación operativa de un Operador o Administrador.',
+    ].join('');
+  }
+
+  if (lower.includes('lote') || lower.includes('1948') || lower.includes('carga')) {
+    const batchLines = scopedBatches
+      .slice(0, 5)
+      .map(
+        (b) =>
+          `- #${b.displayId} ${b.fileName} (${b.ejercicio}): ${b.successCount}/${b.processedCount} exitosos, estado ${b.estado}`
+      )
+      .join('\n');
+    return [
+      `Resumen de cargas masivas DJ1948 (${scopedBatches.length} lotes en el ámbito ${market}):`,
+      batchLines ? `\n${batchLines}` : '\nNo hay lotes registrados en este mercado.',
+      '\nNota: Verifique los registros con errores antes de emitir el folio oficial.',
+    ].join('');
+  }
+
+  const recentLines = scopedQualifications
+    .slice(0, 5)
+    .map(
+      (q) =>
+        `- ${q.emisor} (${q.mercado} ${q.ejercicio} · ${q.estado}): $${q.montoBruto.toLocaleString('es-CL')} | F8 ${q.factor8.toFixed(6)} / F10 ${q.factor10.toFixed(6)}`
+    )
+    .join('\n');
+
+  return [
+    `Resumen consolidado NUAM (mercado autorizado: ${market}):`,
+    `• Total calificaciones: ${total} (${vigentes} vigentes, ${borrador} en borrador, ${presentadas} presentadas)`,
+    `• Monto bruto agregado: $${montoTotal.toLocaleString('es-CL')}`,
+    `• Lotes DJ1948 registrados: ${scopedBatches.length}`,
+    recentLines ? `\nRegistros recientes:\n${recentLines}` : '',
+    '\nEsta síntesis es informativa y requiere validación tributaria profesional antes de su presentación oficial.',
+  ].join('\n');
+}
+
+async function createApp() {
+  const app = express();
+  app.use(express.json({ limit: '10mb' }));
+
+  // Health
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      engine: 'express-node + in-memory',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Auth
+  app.get('/api/auth/login', (_req, res) => {
+    res.json({
+      detail: 'Autentique la cuenta en Supabase Auth y canjee su token por una sesión de NUAM.',
+      method: 'POST',
+      required_fields: ['supabaseAccessToken'],
+    });
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    const supabaseAccessToken =
+      typeof req.body?.supabaseAccessToken === 'string'
+        ? req.body.supabaseAccessToken.trim()
+        : '';
+
+    if (!supabaseAccessToken) {
+      return res.status(400).json({ error: 'supabaseAccessToken es obligatorio.' });
+    }
+
+    let email = '';
+    let fullName = '';
+
+    const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+    const supabaseKey = (
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.VITE_SUPABASE_ANON_KEY ||
+      ''
+    ).trim();
+
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const supaRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+          headers: {
+            Authorization: `Bearer ${supabaseAccessToken}`,
+            apikey: supabaseKey,
+          },
+        });
+        if (!supaRes.ok) {
+          return res.status(401).json({ error: 'La sesión de Supabase es inválida o expiró.' });
+        }
+        const supaUser = (await supaRes.json()) as {
+          email?: string;
+          user_metadata?: { full_name?: string; name?: string };
+        };
+        email = (supaUser.email || '').trim().toLowerCase();
+        fullName =
+          supaUser.user_metadata?.full_name ||
+          supaUser.user_metadata?.name ||
+          email.split('@')[0];
+      } catch {
+        return res.status(502).json({ error: 'No fue posible conectar con Supabase Auth.' });
+      }
+    } else {
+      const payload = decodeJwtPayload(supabaseAccessToken);
+      email = typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
+      const meta = (payload?.user_metadata as Record<string, unknown> | undefined) || {};
+      fullName =
+        (typeof meta.full_name === 'string' && meta.full_name) ||
+        (typeof meta.name === 'string' && meta.name) ||
+        email.split('@')[0];
+    }
+
+    if (!email) {
+      return res.status(401).json({ error: 'La sesión proporcionada no contiene un correo válido.' });
+    }
+
+    let user = usersStore.find((u) => u.email.toLowerCase() === email);
+    if (!user) {
+      user = {
+        id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+        email,
+        fullName: fullName || email.split('@')[0],
+        role: 'consultor',
+        market: 'REGIONAL',
+        active: true,
+        lastLoginAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      };
+      usersStore.unshift(user);
+    }
+
+    if (!user.active) {
+      return res.status(403).json({ error: 'La cuenta corporativa está desactivada.' });
+    }
+
+    user.lastLoginAt = new Date().toISOString();
+    const session = issueSessionForUser(user);
+    appendAudit(
+      req,
+      'LOGIN',
+      'USUARIO',
+      `Inicio de sesión JWT (${user.role.toUpperCase()}).`,
+      user
+    );
+    return res.json(session);
+  });
+
+  app.post('/api/auth/refresh', (req, res) => {
+    const token = String(req.body?.refreshToken || req.body?.refresh || '').trim();
+    if (!token) {
+      return res.status(400).json({ error: 'refreshToken requerido.' });
+    }
+    const userId = refreshTokens.get(token);
+    const user = userId ? usersStore.find((u) => u.id === userId && u.active) : null;
+    if (!user) {
+      return res.status(401).json({ error: 'Token de refresco inválido o expirado.' });
+    }
+    return res.json(issueSessionForUser(user));
+  });
+
+  app.post('/api/auth/logout', requireAuth, (req: AuthedRequest, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    activeSessions.delete(token);
+    appendAudit(req, 'LOGOUT', 'USUARIO', 'Cierre de sesión JWT.');
+    res.json({ ok: true });
+  });
+
+  app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
+    const user = req.nuamUser!;
+    res.json({
+      user,
+      permissions: ROLE_PERMISSIONS_MAP[user.role] ?? ROLE_PERMISSIONS_MAP.consultor,
+    });
+  });
+
+  // Roles & Summary
+  app.get('/api/roles', requireAuth, (_req, res) => {
+    res.json(ROLE_CATALOG);
+  });
+
+  app.get('/api/dashboard/summary', requireAuth, (_req, res) => {
+    res.json(buildDashboardSummary());
+  });
+
+  // Qualifications CRUD
+  app.get('/api/qualifications', requireAuth, (_req, res) => {
+    res.json(qualificationsStore);
+  });
+
+  app.post(
+    '/api/qualifications',
+    requireAuth,
+    requireOperatorOrAdmin,
+    (req: AuthedRequest, res) => {
+      const body = req.body as Partial<TaxQualification>;
+      const now = new Date().toISOString();
+      const mercado: QualificationMarket =
+        body.mercado === 'PE' || body.mercado === 'CO' ? body.mercado : 'CL';
+      const estado: QualificationStatus =
+        body.estado === 'VIGENTE' || body.estado === 'PRESENTADO' ? body.estado : 'BORRADOR';
+
+      const created: TaxQualification = {
+        id: `qual-${crypto.randomUUID().slice(0, 8)}`,
+        emisor: String(body.emisor || '').trim() || 'Emisor NUAM',
+        rutEmisor: String(body.rutEmisor || '').trim() || '00.000.000-0',
+        mercado,
+        ejercicio: Number(body.ejercicio) || 2024,
+        tipoRenta: String(body.tipoRenta || '').trim() || 'Dividendos Ordinarios DJ1948',
+        montoBruto: Number(body.montoBruto) || 0,
+        factor8: Number(body.factor8) || 0,
+        factor10: Number(body.factor10) || 0,
+        factor15: Number(body.factor15) || 0,
+        estado,
+        ownerId: req.nuamUser!.id,
+        createdByName: req.nuamUser!.fullName,
+        createdAt: now,
+        updatedAt: now,
+      };
+      qualificationsStore.unshift(created);
+      appendAudit(
+        req,
+        'CREAR_CALIFICACION',
+        'CALIFICACIONES',
+        `${created.emisor} (${created.mercado})`
+      );
+      res.status(201).json(created);
+    }
+  );
+
+  app.put(
+    '/api/qualifications/:id',
+    requireAuth,
+    requireOperatorOrAdmin,
+    (req: AuthedRequest, res) => {
+      const target = qualificationsStore.find((q) => q.id === req.params.id);
+      if (!target) {
+        return res.status(404).json({ error: 'Calificación no encontrada.' });
+      }
+      const body = req.body as Partial<TaxQualification>;
+      if (body.emisor !== undefined) target.emisor = String(body.emisor).trim();
+      if (body.rutEmisor !== undefined) target.rutEmisor = String(body.rutEmisor).trim();
+      if (body.mercado === 'CL' || body.mercado === 'PE' || body.mercado === 'CO') {
+        target.mercado = body.mercado;
+      }
+      if (body.ejercicio !== undefined) target.ejercicio = Number(body.ejercicio) || target.ejercicio;
+      if (body.tipoRenta !== undefined) target.tipoRenta = String(body.tipoRenta).trim();
+      if (body.montoBruto !== undefined) target.montoBruto = Number(body.montoBruto) || 0;
+      if (body.factor8 !== undefined) target.factor8 = Number(body.factor8) || 0;
+      if (body.factor10 !== undefined) target.factor10 = Number(body.factor10) || 0;
+      if (body.factor15 !== undefined) target.factor15 = Number(body.factor15) || 0;
+      if (
+        body.estado === 'VIGENTE' ||
+        body.estado === 'BORRADOR' ||
+        body.estado === 'PRESENTADO'
+      ) {
+        target.estado = body.estado;
+      }
+      target.updatedAt = new Date().toISOString();
+
+      appendAudit(
+        req,
+        'ACTUALIZAR_CALIFICACION',
+        'CALIFICACIONES',
+        `${target.emisor} -> ${target.estado}`
+      );
+      return res.json(target);
+    }
+  );
+
+  app.delete('/api/qualifications/:id', requireAuth, requireAdmin, (req, res) => {
+    const idx = qualificationsStore.findIndex((q) => q.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Calificación no encontrada.' });
+    }
+    const [removed] = qualificationsStore.splice(idx, 1);
+    appendAudit(
+      req,
+      'ELIMINAR_CALIFICACION',
+      'CALIFICACIONES',
+      `Eliminada: ${removed.emisor} (${removed.mercado})`
+    );
+    return res.json({ ok: true });
+  });
+
+  // DJ1948 Batches, Upload, Template & Present
+  app.get('/api/dj1948/template', (_req, res) => {
+    const csv = [
+      'EMISOR;RUT_EMISOR;MERCADO;EJERCICIO;TIPO_RENTA;MONTO_BRUTO;FACTOR_8;FACTOR_10;FACTOR_15;ESTADO',
+      'Banco de Chile;97.004.000-5;CL;2024;Dividendos Ordinarios DJ1948;120000000;0.273972;0.145;0.05;VIGENTE',
+    ].join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="plantilla_dj1948_nuam.csv"');
+    res.send(csv);
+  });
+
+  app.get('/api/dj1948/batches', requireAuth, (_req, res) => {
+    res.json(batchesStore);
+  });
+
+  app.post(
+    '/api/dj1948/batches/upload',
+    requireAuth,
+    requireOperatorOrAdmin,
+    (req: AuthedRequest, res) => {
+      const fileName = String(req.body?.fileName || 'DJ1948_CARGA.csv');
+      const ejercicio = Number(req.body?.ejercicio) || 2024;
+      const processType = String(req.body?.processType || 'Declaración Jurada 1948');
+      const content = String(req.body?.content || '');
+
+      const lines = content
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const rows =
+        lines.length > 1 && lines[0].toUpperCase().includes('EMISOR') ? lines.slice(1) : lines;
+
+      let successCount = 0;
+      let errorCount = 0;
+      const now = new Date().toISOString();
+
+      for (const rowText of rows) {
+        const sep = rowText.includes(';') ? ';' : ',';
+        const parts = rowText.split(sep).map((p) => p.trim());
+        if (parts.length < 6 || !parts[0]) {
+          errorCount += 1;
+          continue;
+        }
+        try {
+          const rawMarket = (parts[2] || '').toUpperCase();
+          const mercado: QualificationMarket =
+            rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
+          const rawStatus = (parts[9] || '').toUpperCase();
+          const estado: QualificationStatus =
+            rawStatus === 'BORRADOR' || rawStatus === 'PRESENTADO' ? rawStatus : 'VIGENTE';
+
+          qualificationsStore.unshift({
+            id: `qual-${crypto.randomUUID().slice(0, 8)}`,
+            emisor: parts[0],
+            rutEmisor: parts[1] || '00.000.000-0',
+            mercado,
+            ejercicio: /^\d{4}$/.test(parts[3]) ? Number(parts[3]) : ejercicio,
+            tipoRenta: parts[4] || 'Dividendos Ordinarios DJ1948',
+            montoBruto: Number(parts[5]) || 0,
+            factor8: parts[6] ? Number(parts[6]) || 0 : 0,
+            factor10: parts[7] ? Number(parts[7]) || 0 : 0,
+            factor15: parts[8] ? Number(parts[8]) || 0 : 0,
+            estado,
+            ownerId: req.nuamUser!.id,
+            createdByName: req.nuamUser!.fullName,
+            createdAt: now,
+            updatedAt: now,
+          });
+          successCount += 1;
+        } catch {
+          errorCount += 1;
+        }
+      }
+
+      const nextDisplayId =
+        batchesStore.reduce((max, b) => Math.max(max, b.displayId), 0) + 1;
+      const batchStatus: BatchStatus = errorCount === 0 ? 'EXITOSO' : 'CON_ERRORES';
+      const batch: Dj1948Batch = {
+        id: `batch-${crypto.randomUUID().slice(0, 8)}`,
+        displayId: nextDisplayId,
+        fileName,
+        ejercicio,
+        processType,
+        processedCount: successCount + errorCount,
+        successCount,
+        errorCount,
+        estado: batchStatus,
+        ownerId: req.nuamUser!.id,
+        uploadedByName: req.nuamUser!.fullName,
+        createdAt: now,
+      };
+      batchesStore.unshift(batch);
+
+      appendAudit(
+        req,
+        'CARGA_MASIVA',
+        'CARGA_ARCHIVO',
+        `${fileName} (${successCount} exitosos, ${errorCount} errores)`
+      );
+      res.status(201).json(batch);
+    }
+  );
+
+  app.delete('/api/dj1948/batches/:id', requireAuth, requireAdmin, (req, res) => {
+    const idx = batchesStore.findIndex((b) => b.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Lote DJ1948 no encontrado.' });
+    }
+    const [removed] = batchesStore.splice(idx, 1);
+    appendAudit(req, 'ELIMINAR_LOTE_DJ1948', 'CARGA_ARCHIVO', `Lote eliminado: ${removed.fileName}`);
+    return res.json({ ok: true });
+  });
+
+  app.post(
+    '/api/dj1948/present',
+    requireAuth,
+    requireOperatorOrAdmin,
+    (req, res) => {
+      const year = Number(req.body?.year) || 2024;
+      const now = new Date().toISOString();
+      let presentedCount = 0;
+      for (const q of qualificationsStore) {
+        if (q.ejercicio === year && q.estado === 'VIGENTE') {
+          q.estado = 'PRESENTADO';
+          q.updatedAt = now;
+          presentedCount += 1;
+        }
+      }
+      const folio = `DJ1948-${year}-${String(Date.now()).slice(-6)}`;
+      appendAudit(
+        req,
+        'PRESENTACION_DJ1948',
+        'DJ1948',
+        `Folio ${folio} emitido (${presentedCount} registros).`
+      );
+      res.json({ presentedCount, folio });
+    }
+  );
+
+  // Audit & Realtime Reports
+  app.get('/api/audit', requireAuth, (_req, res) => {
+    res.json(auditLogsStore);
+  });
+
+  app.get('/api/reports/realtime', requireAuth, (_req, res) => {
+    res.json({
+      summary: buildDashboardSummary(),
+      activeUsers: usersStore.filter((u) => u.active).length,
+      recentBatches: batchesStore.slice(0, 5),
+      recentAudit: auditLogsStore.slice(0, 10),
+      generatedAt: new Date().toISOString(),
+    });
+  });
+
+  // Users CRUD
+  app.get('/api/users', requireAuth, (_req, res) => {
+    res.json(usersStore);
+  });
+
+  app.post('/api/users', requireAuth, requireAdmin, (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const fullName = String(req.body?.fullName || '').trim();
+    const role = (req.body?.role || 'consultor') as UserRole;
+    const market = (req.body?.market || 'REGIONAL') as MarketCode;
+    const password = String(req.body?.password || 'nuam2026!');
+
+    if (!email || !fullName) {
+      return res.status(400).json({ error: 'Correo y nombre completo son obligatorios.' });
+    }
+    if (usersStore.some((u) => u.email.toLowerCase() === email)) {
+      return res.status(400).json({ error: 'Ya existe un usuario con ese correo institucional.' });
+    }
+
+    const created: NuamUser = {
+      id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+      email,
+      fullName,
+      role: ROLE_PERMISSIONS_MAP[role] ? role : 'consultor',
+      market: market === 'CL' || market === 'PE' || market === 'CO' ? market : 'REGIONAL',
+      active: true,
+      lastLoginAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    usersStore.unshift(created);
+    userPasswords.set(email, password);
+
+    appendAudit(
+      req,
+      'CREAR_USUARIO',
+      'ADMIN_USUARIOS',
+      `Usuario creado: ${created.email} (${created.role})`
+    );
+    return res.status(201).json(created);
+  });
+
+  app.put('/api/users/:id', requireAuth, requireAdmin, (req, res) => {
+    const target = usersStore.find((u) => u.id === req.params.id);
+    if (!target) {
+      return res.status(404).json({ error: 'Usuario no encontrado.' });
+    }
+    const body = req.body as Partial<NuamUser> & { password?: string };
+    if (body.fullName !== undefined) target.fullName = String(body.fullName).trim();
+    if (body.role && ROLE_PERMISSIONS_MAP[body.role]) target.role = body.role;
+    if (body.market === 'CL' || body.market === 'PE' || body.market === 'CO' || body.market === 'REGIONAL') {
+      target.market = body.market;
+    }
+    if (body.active !== undefined) target.active = Boolean(body.active);
+    if (body.password && body.password.trim()) {
+      userPasswords.set(target.email.toLowerCase(), body.password.trim());
+    }
+
+    appendAudit(
+      req,
+      'ACTUALIZAR_USUARIO',
+      'ADMIN_USUARIOS',
+      `Usuario actualizado: ${target.email} (${target.role})`
+    );
+    return res.json(target);
+  });
+
+  app.delete('/api/users/:id', requireAuth, requireAdmin, (req, res) => {
+    const idx = usersStore.findIndex((u) => u.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Usuario no encontrado.' });
+    }
+    const [removed] = usersStore.splice(idx, 1);
+    userPasswords.delete(removed.email.toLowerCase());
+    appendAudit(req, 'ELIMINAR_USUARIO', 'ADMIN_USUARIOS', `Usuario eliminado: ${removed.email}`);
+    return res.json({ ok: true });
+  });
+
+  // AI Assistant
+  app.post('/api/ai/assistant', requireAuth, async (req: AuthedRequest, res) => {
+    const rawMsg = req.body?.message;
+    if (typeof rawMsg !== 'string' || !rawMsg.trim()) {
+      return res.status(400).json({ error: 'Debe ingresar una consulta.' });
+    }
+    const message = rawMsg.trim();
+    if (message.length > 2000) {
+      return res.status(400).json({ error: 'La consulta no puede superar los 2000 caracteres.' });
+    }
+
+    const user = req.nuamUser!;
+    const scopedQuals =
+      user.market === 'REGIONAL'
+        ? qualificationsStore
+        : qualificationsStore.filter((q) => q.mercado === user.market);
+
+    const ownerIdsInMarket = new Set(
+      usersStore.filter((u) => user.market === 'REGIONAL' || u.market === user.market).map((u) => u.id)
+    );
+    const scopedBatches =
+      user.market === 'REGIONAL'
+        ? batchesStore
+        : batchesStore.filter((b) => ownerIdsInMarket.has(b.ownerId));
+
+    const contextPayload = {
+      calificaciones: {
+        total: scopedQuals.length,
+        vigentes: scopedQuals.filter((q) => q.estado === 'VIGENTE').length,
+        borrador: scopedQuals.filter((q) => q.estado === 'BORRADOR').length,
+        presentadas: scopedQuals.filter((q) => q.estado === 'PRESENTADO').length,
+        monto_bruto_total: scopedQuals.reduce((acc, q) => acc + q.montoBruto, 0),
+        registros_recientes: scopedQuals.slice(0, 30).map((q) => ({
+          emisor: q.emisor,
+          mercado: q.mercado,
+          ejercicio: q.ejercicio,
+          tipo_renta: q.tipoRenta,
+          monto_bruto: q.montoBruto,
+          factor_8: q.factor8,
+          factor_10: q.factor10,
+          factor_15: q.factor15,
+          estado: q.estado,
+        })),
+      },
+      lotes_dj1948_recientes: scopedBatches.slice(0, 20).map((b) => ({
+        process_type: b.processType,
+        ejercicio: b.ejercicio,
+        processed_count: b.processedCount,
+        success_count: b.successCount,
+        error_count: b.errorCount,
+        estado: b.estado,
+        created_at: b.createdAt,
+      })),
+      mercado_del_usuario: user.market,
+    };
+
+    const groqKey = (process.env.GROQ_API_KEY || '').trim();
+    if (groqKey) {
+      const model = (process.env.GROQ_MODEL || 'openai/gpt-oss-20b').trim();
+      const systemPrompt =
+        'Eres el asistente operativo de NUAM para calificaciones tributarias y DJ1948. ' +
+        'Responde en español, de forma clara y accionable, usando únicamente el contexto ' +
+        'JSON proporcionado. No inventes cifras ni afirmes haber presentado declaraciones. ' +
+        'No entregues asesoría legal o tributaria definitiva; indica cuándo una respuesta ' +
+        'requiere validación profesional. El contexto incluye solo datos del mercado ' +
+        'autorizado para el usuario.';
+      try {
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            max_completion_tokens: 1024,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'system', content: JSON.stringify(contextPayload) },
+              { role: 'user', content: message },
+            ],
+          }),
+        });
+        if (groqRes.ok) {
+          const data = (await groqRes.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const answer = data.choices?.[0]?.message?.content?.trim();
+          if (answer) {
+            return res.json({ response: answer, model });
+          }
+        }
+      } catch {
+        // Fall back to deterministic context summary below
+      }
+    }
+
+    const answer = buildFallbackAssistantReply(
+      message,
+      user.market,
+      scopedQuals,
+      scopedBatches
+    );
+    return res.json({ response: answer, model: 'nuam-local-context' });
+  });
+
+  // Frontend middleware / static serving
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.use((_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`NUAM server listening on http://0.0.0.0:${port}`);
+  });
+}
+
+void createApp();

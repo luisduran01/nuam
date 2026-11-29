@@ -144,7 +144,13 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
 
       {/* Live Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="nuam-facet-card rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white p-5 shadow-sm">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          className="nuam-facet-card nuam-card-glow rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white p-5 shadow-sm"
+        >
           <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-diamond-300">
             <span>VOLUMEN BRUTO CONSOLIDADO</span>
             <TrendingUp className="w-4 h-4 text-rosegold-300" />
@@ -155,9 +161,15 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
           <div className="text-xs text-diamond-200/75 mt-1">
             Suma total en plazas CL · PE · CO
           </div>
-        </div>
+        </motion.div>
 
-        <div className="nuam-facet-card rounded-xl border border-rosegold-200/85 dark:border-rosegold-400/35 bg-rosegold-50/55 dark:bg-petrol-900 p-5 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          className="nuam-facet-card nuam-card-glow rounded-xl border border-rosegold-200/85 dark:border-rosegold-400/35 bg-rosegold-50/55 dark:bg-petrol-900 p-5 shadow-xs"
+        >
           <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300">
             <span>REGISTROS PROCESADOS DJ1948</span>
             <Activity className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300" />
@@ -168,9 +180,15 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
           <div className="text-xs text-slate-600 dark:text-petrol-200/75 mt-1 tabular-nums">
             En {batches.length} lotes ejecutados
           </div>
-        </div>
+        </motion.div>
 
-        <div className="nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-diamond-50/45 dark:bg-petrol-900 p-5 shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          className="nuam-facet-card nuam-card-glow rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-diamond-50/45 dark:bg-petrol-900 p-5 shadow-xs"
+        >
           <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-300">
             <span>CUENTAS ACTIVAS CON JWT / RBAC</span>
             <Users className="w-4 h-4 text-petrol-700 dark:text-diamond-300" />
@@ -181,7 +199,7 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
           <div className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1">
             Gobernadas por Django + Supabase PostgreSQL
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Market Breakdown + Live Event Stream */}
@@ -216,10 +234,13 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
                   fill="none"
                   stroke="#0e475c"
                   strokeWidth={hoveredMarket === 'CL' ? '15' : '12'}
-                  strokeDasharray={`${clShare} ${donutC}`}
                   strokeDashoffset={0}
-                  animate={{ opacity: hoveredMarket && hoveredMarket !== 'CL' ? 0.35 : 1 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ strokeDasharray: `0 ${donutC}` }}
+                  animate={{
+                    strokeDasharray: `${clShare} ${donutC}`,
+                    opacity: hoveredMarket && hoveredMarket !== 'CL' ? 0.35 : 1,
+                  }}
+                  transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => setHoveredMarket('CL')}
                   onMouseLeave={() => setHoveredMarket(null)}
                   className="cursor-pointer transition-all"
@@ -231,10 +252,13 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
                   fill="none"
                   stroke="#d4897f"
                   strokeWidth={hoveredMarket === 'PE' ? '15' : '12'}
-                  strokeDasharray={`${peShare} ${donutC}`}
                   strokeDashoffset={-clShare}
-                  animate={{ opacity: hoveredMarket && hoveredMarket !== 'PE' ? 0.35 : 1 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ strokeDasharray: `0 ${donutC}` }}
+                  animate={{
+                    strokeDasharray: `${peShare} ${donutC}`,
+                    opacity: hoveredMarket && hoveredMarket !== 'PE' ? 0.35 : 1,
+                  }}
+                  transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => setHoveredMarket('PE')}
                   onMouseLeave={() => setHoveredMarket(null)}
                   className="cursor-pointer transition-all"
@@ -246,10 +270,13 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
                   fill="none"
                   stroke="#4b96c0"
                   strokeWidth={hoveredMarket === 'CO' ? '15' : '12'}
-                  strokeDasharray={`${coShare} ${donutC}`}
                   strokeDashoffset={-(clShare + peShare)}
-                  animate={{ opacity: hoveredMarket && hoveredMarket !== 'CO' ? 0.35 : 1 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ strokeDasharray: `0 ${donutC}` }}
+                  animate={{
+                    strokeDasharray: `${coShare} ${donutC}`,
+                    opacity: hoveredMarket && hoveredMarket !== 'CO' ? 0.35 : 1,
+                  }}
+                  transition={{ duration: 0.55, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
                   onMouseEnter={() => setHoveredMarket('CO')}
                   onMouseLeave={() => setHoveredMarket(null)}
                   className="cursor-pointer transition-all"
@@ -339,9 +366,16 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
           </p>
 
           <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-            {auditLogs.slice(0, 8).map((ev) => (
-              <div
+            {auditLogs.slice(0, 8).map((ev, idx) => (
+              <motion.div
                 key={ev.id}
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(idx * 0.035, 0.25),
+                  ease: [0.16, 1, 0.3, 1],
+                }}
                 className="pb-3 border-b border-diamond-100/80 dark:border-petrol-800 last:border-b-0 last:pb-0 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -356,7 +390,7 @@ export const RealtimeReportsView: React.FC<RealtimeReportsViewProps> = ({
                 <div className="text-[11px] font-mono tabular-nums text-diamond-700 dark:text-diamond-300 mt-0.5">
                   {ev.userName} · {ev.hashCode}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>

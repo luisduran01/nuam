@@ -468,13 +468,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           fill="none"
                           stroke="#0e475c"
                           strokeWidth={hoveredSlice === 'vigentes' ? '13' : '10'}
-                          strokeDasharray={`${vigArc} ${donutC}`}
                           strokeDashoffset={0}
-                          initial={{ opacity: 0 }}
+                          initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
                           animate={{
+                            strokeDasharray: `${vigArc} ${donutC}`,
                             opacity: hoveredSlice && hoveredSlice !== 'vigentes' ? 0.35 : 1,
                           }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                           onMouseEnter={() => setHoveredSlice('vigentes')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className="cursor-pointer transition-all"
@@ -486,13 +486,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           fill="none"
                           stroke="#4b96c0"
                           strokeWidth={hoveredSlice === 'presentadas' ? '13' : '10'}
-                          strokeDasharray={`${presArc} ${donutC}`}
                           strokeDashoffset={-vigArc}
-                          initial={{ opacity: 0 }}
+                          initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
                           animate={{
+                            strokeDasharray: `${presArc} ${donutC}`,
                             opacity: hoveredSlice && hoveredSlice !== 'presentadas' ? 0.35 : 1,
                           }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
                           onMouseEnter={() => setHoveredSlice('presentadas')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className="cursor-pointer transition-all"
@@ -504,13 +504,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           fill="none"
                           stroke="#d4897f"
                           strokeWidth={hoveredSlice === 'borrador' ? '13' : '10'}
-                          strokeDasharray={`${borrArc} ${donutC}`}
                           strokeDashoffset={-(vigArc + presArc)}
-                          initial={{ opacity: 0 }}
+                          initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
                           animate={{
+                            strokeDasharray: `${borrArc} ${donutC}`,
                             opacity: hoveredSlice && hoveredSlice !== 'borrador' ? 0.35 : 1,
                           }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
                           onMouseEnter={() => setHoveredSlice('borrador')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className="cursor-pointer transition-all"
@@ -749,10 +749,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-diamond-100/70 dark:divide-petrol-800 text-xs">
-                        {filteredLogs.slice(0, 10).map((log) => (
-                          <tr
+                        {filteredLogs.slice(0, 10).map((log, idx) => (
+                          <motion.tr
                             key={log.id}
                             tabIndex={0}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              delay: Math.min(idx * 0.03, 0.25),
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
                             onClick={() => setSelectedLog(log)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter' || e.key === ' ') {
@@ -782,10 +789,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                     {log.hashCode}
                                   </span>
                                 </div>
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                               </div>
                             </td>
-                          </tr>
+                          </motion.tr>
                         ))}
                         {filteredLogs.length === 0 && (
                           <tr>
@@ -808,10 +815,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 ) : (
                   <div key="audit-timeline" className="p-5 space-y-3 nuam-fade">
-                    {filteredLogs.slice(0, 8).map((log) => (
-                      <button
+                    {filteredLogs.slice(0, 8).map((log, idx) => (
+                      <motion.button
                         key={log.id}
                         type="button"
+                        initial={{ opacity: 0, x: -6 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{
+                          duration: 0.22,
+                          delay: Math.min(idx * 0.035, 0.25),
+                          ease: [0.16, 1, 0.3, 1],
+                        }}
+                        whileHover={{ x: 2 }}
                         onClick={() => setSelectedLog(log)}
                         className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-diamond-100 dark:border-petrol-800/80 hover:bg-diamond-50/55 dark:hover:bg-petrol-800/45 transition-colors cursor-pointer"
                       >
@@ -832,7 +847,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <span>{formatDate(log.createdAt)}</span>
                           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                         </div>
-                      </button>
+                      </motion.button>
                     ))}
                     {filteredLogs.length === 0 && (
                       <div className="py-8 text-center text-xs text-slate-500 dark:text-petrol-200/75">
@@ -866,7 +881,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             >
               {/* Comparative Summary Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="nuam-facet-card rounded-xl border border-diamond-200/80 dark:border-petrol-800 bg-white dark:bg-petrol-900 p-5 shadow-xs">
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ y: -2 }}
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-diamond-200/80 dark:border-petrol-800 bg-white dark:bg-petrol-900 p-5 shadow-xs"
+                >
                   <div className="text-[11px] font-semibold tracking-wider text-diamond-700 dark:text-diamond-300">
                     TICKET PROMEDIO REGIONAL
                   </div>
@@ -876,8 +897,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1">
                     Por calificación registrada
                   </div>
-                </div>
-                <div className="nuam-facet-card rounded-xl border border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 p-5 shadow-xs">
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ y: -2 }}
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 p-5 shadow-xs"
+                >
                   <div className="text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300">
                     TASA DE VIGENCIA NORMATIVA
                   </div>
@@ -887,8 +914,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="text-xs text-slate-600 dark:text-petrol-200/75 mt-1">
                     Sobre el total consolidado
                   </div>
-                </div>
-                <div className="nuam-facet-card rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white p-5 shadow-xs">
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ y: -2 }}
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white p-5 shadow-xs"
+                >
                   <div className="text-[11px] font-semibold tracking-wider text-rosegold-300">
                     PLAZA LÍDER EN CAPITAL
                   </div>
@@ -898,7 +931,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="font-mono text-xs text-diamond-200 tabular-nums mt-1">
                     ${(topMarket?.montoTotal ?? 0).toLocaleString('es-CL')} declarados
                   </div>
-                </div>
+                </motion.div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

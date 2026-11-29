@@ -11,6 +11,7 @@ import {
   UserX,
   X,
 } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type {
   AuthSession,
   MarketCode,
@@ -164,8 +165,9 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
   const showSkeleton = loading && users.length === 0;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <MotionConfig reducedMotion="user">
+      <div className="space-y-6">
+        {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
@@ -198,11 +200,15 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
 
       {/* Role Matrix Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {roles.map((r) => {
+        {roles.map((r, idx) => {
           const count = users.filter((u) => u.role === r.role).length;
           return (
-            <div
+            <motion.div
               key={r.role}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, delay: idx * 0.045, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -2 }}
               className={`nuam-card-glow rounded-xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md cursor-default ${
                 r.role === 'admin'
                   ? 'border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 hover:border-rosegold-300'
@@ -267,7 +273,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                   Admin Usuarios
                 </span>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -286,20 +292,30 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
         </div>
 
         <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-diamond-50 dark:bg-petrol-950 border border-diamond-200/80 dark:border-petrol-800 self-start sm:self-auto overflow-x-auto max-w-full">
-          {(['ALL', 'admin', 'operador', 'consultor', 'cliente'] as const).map((rf) => (
-            <button
-              key={rf}
-              type="button"
-              onClick={() => setRoleFilter(rf)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
-                roleFilter === rf
-                  ? 'bg-petrol-800 dark:bg-rosegold-300 text-white dark:text-petrol-950 shadow-xs'
-                  : 'text-petrol-700 dark:text-diamond-300 hover:text-petrol-950 dark:hover:text-white'
-              }`}
-            >
-              {rf === 'ALL' ? 'Todos' : roleLabels[rf]}
-            </button>
-          ))}
+          {(['ALL', 'admin', 'operador', 'consultor', 'cliente'] as const).map((rf) => {
+            const active = roleFilter === rf;
+            return (
+              <button
+                key={rf}
+                type="button"
+                onClick={() => setRoleFilter(rf)}
+                className={`relative px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                  active
+                    ? 'text-white dark:text-petrol-950'
+                    : 'text-petrol-700 dark:text-diamond-300 hover:text-petrol-950 dark:hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="usersRoleFilter"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-md bg-petrol-800 dark:bg-rosegold-300 shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{rf === 'ALL' ? 'Todos' : roleLabels[rf]}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -342,9 +358,16 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                       </td>
                     </tr>
                   ))
-                : filteredUsers.map((u) => (
-                    <tr
+                : filteredUsers.map((u, idx) => (
+                    <motion.tr
                       key={u.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        delay: Math.min(idx * 0.03, 0.24),
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       className="hover:bg-diamond-50/55 dark:hover:bg-petrol-800/40 transition-colors"
                     >
                       <td className="py-3.5 px-5">
@@ -413,7 +436,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))}
               {!showSkeleton && filteredUsers.length === 0 && (
                 <tr>
@@ -428,13 +451,26 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
       </div>
 
       {/* Create / Edit User Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4 nuam-fade"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-xl nuam-enter">
+      <AnimatePresence>
+        {modalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-xl"
+            >
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-diamond-100 dark:border-petrol-800">
               <h3 className="font-display font-bold text-base text-petrol-950 dark:text-white tracking-[-0.015em]">
                 {editingUser ? 'Editar Usuario y Rol' : 'Registrar Nuevo Usuario Corporativo'}
@@ -547,9 +583,11 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-    </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 };

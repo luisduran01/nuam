@@ -463,12 +463,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
             {/* Zone 1: Single-line Brand Wordmark */}
             <a
               href="#top"
-              className="font-display font-semibold text-xl tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 flex items-center gap-2.5"
+              className="font-display font-semibold text-xl tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 flex items-center gap-2.5 group"
             >
-              <span className="w-8 h-8 rounded-lg bg-[#1C1917] text-[#FBF9F5] font-display font-bold text-base flex items-center justify-center shadow-xs">
+              <motion.span
+                whileHover={{ rotate: -4, scale: 1.06 }}
+                whileTap={{ scale: 0.96 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="w-8 h-8 rounded-lg bg-[#1C1917] text-[#FBF9F5] font-display font-bold text-base flex items-center justify-center shadow-xs"
+              >
                 N
-              </span>
-              <span>NUAM</span>
+              </motion.span>
+              <span className="transition-colors group-hover:text-[#A85A3C]">NUAM</span>
             </a>
 
             {/* Zone 2: Navigation Links */}
@@ -518,8 +523,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
         {/* Flagship Warm Cream & Paper Stage */}
         <main id="top" className="flex-1 bg-[#FBF9F5]">
           <section className="relative overflow-hidden bg-[#FBF9F5] text-[#1C1917] border-b border-[#E7DFD3]">
-            {/* Subtle Architectural Paper Grid */}
+            {/* Subtle Architectural Paper Grid + Warm Ambient Drift */}
             <div className="absolute inset-0 nuam-hero-grid pointer-events-none opacity-40" aria-hidden="true" />
+            <div
+              className="nuam-hero-aurora absolute -top-24 -left-24 w-96 h-96 rounded-full bg-rosegold-200/40 blur-3xl pointer-events-none"
+              aria-hidden="true"
+            />
+            <div
+              className="nuam-hero-aurora absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-peach-200/35 blur-3xl pointer-events-none"
+              style={{ animationDelay: '-4s' }}
+              aria-hidden="true"
+            />
 
             <div className="relative max-w-[1360px] mx-auto px-4 sm:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               {/* Left Architectural Showcase & Headline */}
@@ -594,7 +608,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   transition={{ duration: 0.45, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
                   className="grid grid-cols-1 sm:grid-cols-3 border border-[#E7DFD3] rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-[#E7DFD3] overflow-hidden bg-[#FFFFFF] shadow-sm"
                 >
-                  <div className="p-4">
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="p-4 transition-colors hover:bg-diamond-50/40"
+                  >
                     <div className="font-mono text-xs font-semibold text-[#8C6F3D] tabular-nums">
                       3 Plazas
                     </div>
@@ -604,8 +622,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     <div className="text-xs text-[#57534E] mt-0.5">
                       SII · SUNAT · DIAN homologados
                     </div>
-                  </div>
-                  <div className="p-4">
+                  </motion.div>
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="p-4 transition-colors hover:bg-rosegold-50/35"
+                  >
                     <div className="font-mono text-xs font-semibold text-[#A85A3C] tabular-nums">
                       DJ1948 / Art. 14
                     </div>
@@ -615,8 +637,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     <div className="text-xs text-[#57534E] mt-0.5">
                       Factores 8, 10 y 15 de 6 decimales
                     </div>
-                  </div>
-                  <div className="p-4">
+                  </motion.div>
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="p-4 transition-colors hover:bg-diamond-50/40"
+                  >
                     <div className="font-mono text-xs font-semibold text-[#3F5B46] tabular-nums">
                       JWT + RBAC
                     </div>
@@ -626,7 +652,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     <div className="text-xs text-[#57534E] mt-0.5">
                       Django REST + PostgreSQL
                     </div>
-                  </div>
+                  </motion.div>
                 </motion.div>
               </motion.div>
 
@@ -1128,20 +1154,27 @@ export const LoginView: React.FC<LoginViewProps> = ({
                       placeholder="Ej: 97.004.000-5"
                       className="w-full h-10 px-3.5 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 font-mono tabular-nums text-petrol-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-rosegold-400"
                     />
-                    <div
-                      className={`mt-1.5 flex items-center gap-1.5 font-medium ${
-                        taxIdDiagnostic.valid
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-peach-700 dark:text-peach-300'
-                      }`}
-                    >
-                      {taxIdDiagnostic.valid ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span>{taxIdDiagnostic.label}</span>
-                    </div>
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={`${taxIdDiagnostic.valid}-${taxIdDiagnostic.label}`}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -3 }}
+                        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                        className={`mt-1.5 flex items-center gap-1.5 font-medium ${
+                          taxIdDiagnostic.valid
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-peach-700 dark:text-peach-300'
+                        }`}
+                      >
+                        {taxIdDiagnostic.valid ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{taxIdDiagnostic.label}</span>
+                      </motion.div>
+                    </AnimatePresence>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5 sm:col-span-2">
@@ -1282,26 +1315,48 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
                     {/* Flow Curves */}
                     <path
-                      d="M 90 42 C 160 42, 185 105, 250 105"
+                      id="nuam-path-cl"
+                      d="M 126 42 C 175 42, 195 105, 250 105"
                       fill="none"
                       stroke={activeJurisdiction === 'CL' ? 'url(#nuamLineGrad)' : 'rgba(167,210,232,0.22)'}
                       strokeWidth={activeJurisdiction === 'CL' ? '2.5' : '1.25'}
                       className={activeJurisdiction === 'CL' ? 'nuam-flow-dash' : ''}
                     />
                     <path
-                      d="M 90 105 L 250 105"
+                      id="nuam-path-pe"
+                      d="M 126 105 L 250 105"
                       fill="none"
                       stroke={activeJurisdiction === 'PE' ? 'url(#nuamLineGrad)' : 'rgba(167,210,232,0.22)'}
                       strokeWidth={activeJurisdiction === 'PE' ? '2.5' : '1.25'}
                       className={activeJurisdiction === 'PE' ? 'nuam-flow-dash' : ''}
                     />
                     <path
-                      d="M 90 168 C 160 168, 185 105, 250 105"
+                      id="nuam-path-co"
+                      d="M 126 168 C 175 168, 195 105, 250 105"
                       fill="none"
                       stroke={activeJurisdiction === 'CO' ? 'url(#nuamLineGrad)' : 'rgba(167,210,232,0.22)'}
                       strokeWidth={activeJurisdiction === 'CO' ? '2.5' : '1.25'}
                       className={activeJurisdiction === 'CO' ? 'nuam-flow-dash' : ''}
                     />
+
+                    {/* Traveling Data Packet Along Active Jurisdiction Path */}
+                    <circle r="4" fill="#e7aba3">
+                      <animateMotion
+                        key={`packet-${activeJurisdiction}`}
+                        dur="1.7s"
+                        repeatCount="indefinite"
+                      >
+                        <mpath
+                          href={
+                            activeJurisdiction === 'CL'
+                              ? '#nuam-path-cl'
+                              : activeJurisdiction === 'PE'
+                                ? '#nuam-path-pe'
+                                : '#nuam-path-co'
+                          }
+                        />
+                      </animateMotion>
+                    </circle>
 
                     {/* Market Nodes */}
                     {(
@@ -1343,47 +1398,55 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     })}
 
                     {/* Central NUAM Hub Node */}
-                    <rect
-                      x="250"
-                      y="68"
-                      width="118"
-                      height="74"
-                      rx="14"
-                      fill="#0a3646"
-                      stroke="#a7d2e8"
-                      strokeWidth="1.4"
-                    />
-                    <text
-                      x="309"
-                      y="98"
-                      textAnchor="middle"
-                      fill="#e7aba3"
-                      fontSize="12"
-                      fontWeight="800"
-                      fontFamily="Manrope, sans-serif"
+                    <motion.g
+                      key={`hub-${activeJurisdiction}`}
+                      initial={{ scale: 0.96, opacity: 0.85 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ transformOrigin: '309px 105px' }}
                     >
-                      NUAM HUB
-                    </text>
-                    <text
-                      x="309"
-                      y="116"
-                      textAnchor="middle"
-                      fill="#e6f2f8"
-                      fontSize="9.5"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      DJ1948 · JWT
-                    </text>
-                    <text
-                      x="309"
-                      y="130"
-                      textAnchor="middle"
-                      fill="#a7d2e8"
-                      fontSize="9"
-                      fontFamily="JetBrains Mono, monospace"
-                    >
-                      PostgreSQL
-                    </text>
+                      <rect
+                        x="250"
+                        y="68"
+                        width="118"
+                        height="74"
+                        rx="14"
+                        fill="#0a3646"
+                        stroke="#a7d2e8"
+                        strokeWidth="1.4"
+                      />
+                      <text
+                        x="309"
+                        y="98"
+                        textAnchor="middle"
+                        fill="#e7aba3"
+                        fontSize="12"
+                        fontWeight="800"
+                        fontFamily="Manrope, sans-serif"
+                      >
+                        NUAM HUB
+                      </text>
+                      <text
+                        x="309"
+                        y="116"
+                        textAnchor="middle"
+                        fill="#e6f2f8"
+                        fontSize="9.5"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        DJ1948 · JWT
+                      </text>
+                      <text
+                        x="309"
+                        y="130"
+                        textAnchor="middle"
+                        fill="#a7d2e8"
+                        fontSize="9"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        PostgreSQL
+                      </text>
+                    </motion.g>
                   </svg>
                 </div>
 

@@ -26,6 +26,7 @@ router.register(r'audit', AuditLogViewSet, basename='audit')
 
 urlpatterns = [
     path('health', health_view, name='health'),
+    path('health/', health_view, name='health-slash'),
     path('ai/assistant', assistant_view, name='ai-assistant'),
     path('auth/login', login_view, name='auth-login'),
     path('auth/refresh', refresh_view, name='auth-refresh'),

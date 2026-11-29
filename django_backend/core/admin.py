@@ -40,6 +40,8 @@ class NuamUserAdmin(UserAdmin):
     search_fields = ('email', 'full_name')
     ordering = ('email',)
 
+    readonly_fields = ('last_login', 'date_joined', 'last_login_at')
+
     fieldsets = (
         ('Identificación', {'fields': ('email', 'password', 'full_name')}),
         ('Rol y Mercado', {'fields': ('role', 'market', 'active')}),
@@ -60,9 +62,10 @@ class NuamUserAdmin(UserAdmin):
 
     def save_model(self, request, obj, form, change):
         if obj.email:
-            obj.username = obj.email
+            obj.username = obj.email.lower()
         if obj.role == 'admin':
             obj.is_staff = True
+        obj.is_active = bool(obj.active)
         super().save_model(request, obj, form, change)
 
 

@@ -23,14 +23,52 @@
       --accent-olive: #3F5B46;
       --accent-olive-soft: #EEF3EF;
       --accent-brass: #8C6F3D;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
       --shadow-soft: 0 4px 20px -2px rgba(28, 25, 23, 0.04), 0 2px 6px -1px rgba(28, 25, 23, 0.02);
-      --shadow-hover: 0 16px 32px -4px rgba(28, 25, 23, 0.08), 0 4px 12px -2px rgba(28, 25, 23, 0.03);
+      --shadow-hover: 0 18px 36px -6px rgba(28, 25, 23, 0.09), 0 4px 14px -2px rgba(28, 25, 23, 0.04);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    @keyframes nuamRevealUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes nuamDashFlow {
+      to {
+        stroke-dashoffset: -40;
+      }
+    }
+
+    @keyframes nuamNodeGlow {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.92;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+    }
+
+    @keyframes nuamHeaderShine {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(320%);
+      }
     }
 
     body {
@@ -46,11 +84,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Textura de papel artesanal sutil */
     body::before {
       content: "";
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
+      inset: 0;
       background-image: radial-gradient(#D6CBC0 0.75px, transparent 0.75px);
       background-size: 24px 24px;
       opacity: 0.35;
@@ -58,8 +95,29 @@
       z-index: 0;
     }
 
+    .top-hairline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #1C1917 0%, #A85A3C 55%, #8C6F3D 100%);
+      z-index: 50;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .top-hairline::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 32%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      animation: nuamHeaderShine 4.2s var(--ease-out-expo) infinite;
+    }
+
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 0 28px;
       width: 100%;
@@ -67,10 +125,15 @@
       z-index: 1;
     }
 
-    /* Header sobrio y refinado */
     header {
-      padding: 32px 0 24px;
+      padding: 26px 0 22px;
       border-bottom: 1px solid var(--border-warm);
+      background: rgba(251, 249, 245, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      animation: nuamRevealUp 360ms var(--ease-out-expo) both;
     }
 
     .header-inner {
@@ -95,53 +158,48 @@
     }
 
     .logo-sub {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-muted);
-      font-weight: 500;
-      letter-spacing: 0.04em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
     }
 
     .header-nav {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
     }
 
-    .btn-admin {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 18px;
-      background: var(--text-primary);
-      color: var(--bg-cream);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      border-radius: 8px;
-      transition: all 0.2s ease;
-      letter-spacing: -0.01em;
-    }
-
-    .btn-admin:hover {
-      background: #2E2A27;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(28, 25, 23, 0.15);
-    }
-
+    .btn-admin,
     .btn-front {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 10px 18px;
-      background: var(--bg-card);
-      color: var(--text-primary);
       text-decoration: none;
       font-size: 13px;
       font-weight: 600;
       border-radius: 8px;
+      transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, box-shadow 200ms ease, border-color 180ms ease;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-admin {
+      background: var(--text-primary);
+      color: var(--bg-cream);
+    }
+
+    .btn-admin:hover {
+      background: #2E2A27;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(28, 25, 23, 0.16);
+    }
+
+    .btn-front {
+      background: var(--bg-card);
+      color: var(--text-primary);
       border: 1px solid var(--border-warm);
-      transition: all 0.2s ease;
     }
 
     .btn-front:hover {
@@ -150,45 +208,37 @@
       transform: translateY(-1px);
     }
 
-    /* Hero section cálido y editorial */
+    .btn-admin:active,
+    .btn-front:active {
+      transform: scale(0.98);
+    }
+
     .hero {
-      padding: 64px 0 48px;
+      padding: 60px 0 44px;
       text-align: center;
     }
 
-    .pill-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      background: var(--accent-olive-soft);
-      border: 1px solid rgba(63, 91, 70, 0.2);
-      border-radius: 100px;
+    .hero-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       font-weight: 600;
-      color: var(--accent-olive);
-      margin-bottom: 24px;
-    }
-
-    .pill-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent-olive);
-      box-shadow: 0 0 0 3px rgba(63, 91, 70, 0.18);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-terracotta);
+      margin-bottom: 14px;
+      animation: nuamRevealUp 420ms var(--ease-out-expo) 60ms both;
     }
 
     h1.hero-title {
       font-family: 'Newsreader', serif;
-      font-size: clamp(38px, 5.5vw, 56px);
+      font-size: clamp(36px, 5.2vw, 54px);
       font-weight: 500;
       color: var(--text-primary);
       letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin-bottom: 20px;
+      line-height: 1.13;
+      margin: 0 auto 18px;
       max-width: 820px;
-      margin-left: auto;
-      margin-right: auto;
+      animation: nuamRevealUp 460ms var(--ease-out-expo) 120ms both;
     }
 
     h1.hero-title em {
@@ -197,20 +247,89 @@
     }
 
     .hero-lead {
-      font-size: 17px;
+      font-size: 16px;
       color: var(--text-secondary);
-      max-width: 620px;
-      margin: 0 auto 36px;
-      font-weight: 400;
+      max-width: 660px;
+      margin: 0 auto 28px;
       line-height: 1.65;
+      animation: nuamRevealUp 480ms var(--ease-out-expo) 180ms both;
     }
 
-    /* Grid de tarjetas estilo cuaderno editorial */
+    .network-banner {
+      background: #1C1917;
+      color: #FBF9F5;
+      border: 1px solid #352F2B;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 44px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.3fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: 0 20px 44px rgba(28, 25, 23, 0.14);
+      animation: nuamRevealUp 520ms var(--ease-out-expo) 220ms both;
+    }
+
+    .network-copy h2 {
+      font-family: 'Newsreader', serif;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .network-copy p {
+      font-size: 13.5px;
+      color: #D6D3D1;
+      line-height: 1.6;
+    }
+
+    .network-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #DC9F83;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .svg-flow-dash {
+      stroke-dasharray: 6 6;
+      animation: nuamDashFlow 1.8s linear infinite;
+    }
+
+    .svg-hub-pulse {
+      transform-origin: 295px 78px;
+      animation: nuamNodeGlow 3.2s ease-in-out infinite;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-heading h2 {
+      font-family: 'Newsreader', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .section-heading span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 24px;
-      margin-bottom: 56px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+      margin-bottom: 48px;
     }
 
     .card {
@@ -219,15 +338,21 @@
       border-radius: 14px;
       padding: 28px;
       box-shadow: var(--shadow-soft);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 240ms var(--ease-out-expo), box-shadow 240ms var(--ease-out-expo), border-color 220ms ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: relative;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    .card.is-visible {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px);
       box-shadow: var(--shadow-hover);
       border-color: #D3C7B6;
     }
@@ -239,7 +364,7 @@
       letter-spacing: 0.08em;
       color: var(--accent-brass);
       font-weight: 500;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: block;
     }
 
@@ -270,25 +395,32 @@
       border-bottom: 1px solid var(--border-warm);
       padding-bottom: 2px;
       width: fit-content;
-      transition: all 0.2s;
+      transition: color 180ms ease, border-color 180ms ease, gap 200ms var(--ease-out-expo);
     }
 
     .card-action:hover {
       color: var(--accent-terracotta);
       border-color: var(--accent-terracotta);
-      gap: 9px;
+      gap: 10px;
     }
 
-    /* Sección de Estado y Métricas */
     .metrics-panel {
       background: var(--bg-warm-subtle);
       border: 1px solid var(--border-warm);
       border-radius: 14px;
-      padding: 32px;
-      margin-bottom: 64px;
+      padding: 30px;
+      margin-bottom: 56px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 28px;
+      gap: 24px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 420ms var(--ease-out-expo), transform 420ms var(--ease-out-expo);
+    }
+
+    .metrics-panel.is-visible {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .metric-item {
@@ -298,10 +430,10 @@
     }
 
     .metric-label {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--text-muted);
     }
 
@@ -310,6 +442,7 @@
       font-size: 20px;
       font-weight: 600;
       color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
     }
 
     .metric-sub {
@@ -317,11 +450,10 @@
       color: var(--text-secondary);
     }
 
-    /* Footer cálido y austero */
     footer {
       margin-top: auto;
       border-top: 1px solid var(--border-warm);
-      padding: 32px 0;
+      padding: 28px 0;
       background: var(--bg-cream);
     }
 
@@ -331,7 +463,8 @@
       align-items: center;
       font-size: 13px;
       color: var(--text-muted);
-      flex-wrap: gap;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
     .footer-links {
@@ -342,31 +475,49 @@
     .footer-links a {
       color: var(--text-secondary);
       text-decoration: none;
-      transition: color 0.2s;
+      transition: color 180ms ease;
     }
 
     .footer-links a:hover {
       color: var(--accent-terracotta);
     }
 
+    @media (max-width: 860px) {
+      .network-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 680px) {
       .header-inner {
         flex-direction: column;
         align-items: flex-start;
-        gap: 18px;
+        gap: 16px;
       }
       .metrics-panel {
         grid-template-columns: 1fr;
       }
       .footer-content {
         flex-direction: column;
-        gap: 16px;
         align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .card,
+      .metrics-panel {
+        opacity: 1 !important;
+        transform: none !important;
       }
     }
   </style>
 </head>
 <body>
+  <div class="top-hairline" aria-hidden="true"></div>
 
   <header>
     <div class="container header-inner">
@@ -375,7 +526,7 @@
         <span class="logo-sub">Backend & Servicios</span>
       </a>
       <div class="header-nav">
-        <a href="https://nuam-t7hs.vercel.app/" target="_blank" class="btn-front">
+        <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn-front">
           Ir al Frontend ↗
         </a>
         <a href="/admin/" class="btn-admin">
@@ -387,23 +538,63 @@
 
   <main class="container">
     <section class="hero">
-      <div class="pill-status">
-        <span class="pill-dot"></span>
-        <span>Motor Tributario Regional Activo</span>
-      </div>
+      <div class="hero-eyebrow">Motor Tributario Regional · Santiago · Lima · Bogotá</div>
       <h1 class="hero-title">
-        Armonización y liquidación tributaria para <em>Santiago, Lima y Bogotá</em>.
+        Operaciones claras. <em>Decisiones con respaldo.</em>
       </h1>
       <p class="hero-lead">
-        Servicios de cómputo transfronterizo, gestión centralizada de calificaciones tributarias, carga DJ1948 y auditoría con trazabilidad SHA-256.
+        Armonización y liquidación tributaria transfronteriza para Santiago, Lima y Bogotá con gestión centralizada de calificaciones, carga DJ1948 y auditoría SHA-256.
       </p>
     </section>
 
+    <section class="network-banner" aria-label="Flujo de consolidación regional">
+      <div class="network-copy">
+        <div class="network-kicker">Topología Multi-Plaza · Django + PostgreSQL</div>
+        <h2>Consolidación en vivo entre BCS, BVL y BVC</h2>
+        <p>
+          Cada registro tributario y evento administrativo se valida en servidor bajo control RBAC y se sella criptográficamente para trazabilidad institucional continua.
+        </p>
+      </div>
+      <div>
+        <svg viewBox="0 0 380 156" width="100%" height="auto" role="img" aria-label="Flujo de plazas Santiago, Lima y Bogotá hacia NUAM Hub">
+          <defs>
+            <linearGradient id="nuamWarmFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#DC9F83" />
+              <stop offset="100%" stop-color="#F5DDD1" />
+            </linearGradient>
+          </defs>
+          <path d="M 116 28 C 175 28, 190 78, 240 78" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
+          <path d="M 116 78 L 240 78" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
+          <path d="M 116 128 C 175 128, 190 78, 240 78" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
+
+          <rect x="8" y="12" width="108" height="32" rx="8" fill="#2A2521" stroke="#A85A3C" stroke-width="1.2" />
+          <text x="62" y="32" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Santiago · SII</text>
+
+          <rect x="8" y="62" width="108" height="32" rx="8" fill="#2A2521" stroke="#8C6F3D" stroke-width="1.2" />
+          <text x="62" y="82" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Lima · SUNAT</text>
+
+          <rect x="8" y="112" width="108" height="32" rx="8" fill="#2A2521" stroke="#A85A3C" stroke-width="1.2" />
+          <text x="62" y="132" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Bogotá · DIAN</text>
+
+          <g class="svg-hub-pulse">
+            <rect x="240" y="42" width="130" height="72" rx="12" fill="#29221E" stroke="#DC9F83" stroke-width="1.5" />
+            <text x="305" y="71" text-anchor="middle" fill="#F5DDD1" font-size="12.5" font-weight="700" font-family="Newsreader, serif">NUAM HUB</text>
+            <text x="305" y="90" text-anchor="middle" fill="#D6D3D1" font-size="9.5" font-family="JetBrains Mono, monospace">RBAC · DJ1948 · API</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <h2>Servicios disponibles</h2>
+      <span>REST API · Django Admin</span>
+    </div>
+
     <div class="cards-grid">
-      <div class="card">
+      <div class="card" data-reveal>
         <div>
           <span class="card-tag">Portal Interno</span>
-          <h2 class="card-title">Django Admin Central</h2>
+          <h3 class="card-title">Django Admin Central</h3>
           <p class="card-desc">
             Gestión completa de usuarios, creación de cuentas cliente/operador, visualización de auditoría y base de datos con control RBAC.
           </p>
@@ -411,30 +602,30 @@
         <a href="/admin/" class="card-action">Acceder al panel administrativo →</a>
       </div>
 
-      <div class="card">
+      <div class="card" data-reveal>
         <div>
           <span class="card-tag">REST API & Monitoreo</span>
-          <h2 class="card-title">Diagnóstico de Salud</h2>
+          <h3 class="card-title">Diagnóstico de Salud</h3>
           <p class="card-desc">
-            Endpoint `/api/health` para telemetría, estado de latencia del servidor, conexión a base de datos y validación de tokens JWT.
+            Endpoint /api/health para telemetría, estado de latencia del servidor, conexión a base de datos y validación de tokens JWT.
           </p>
         </div>
-        <a href="/api/health/" target="_blank" class="card-action">Ver JSON de telemetría →</a>
+        <a href="/api/health" target="_blank" rel="noopener noreferrer" class="card-action">Ver JSON de telemetría →</a>
       </div>
 
-      <div class="card">
+      <div class="card" data-reveal>
         <div>
           <span class="card-tag">Mercado Integrado</span>
-          <h2 class="card-title">Portal de Operaciones</h2>
+          <h3 class="card-title">Portal de Operaciones</h3>
           <p class="card-desc">
             Aplicación de frontend para corredores y emisores, cálculo de dividendos, créditos tributarios y exportación de certificados.
           </p>
         </div>
-        <a href="https://nuam-t7hs.vercel.app/" target="_blank" class="card-action">Abrir plataforma de usuarios →</a>
+        <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="card-action">Abrir plataforma de usuarios →</a>
       </div>
     </div>
 
-    <div class="metrics-panel">
+    <div class="metrics-panel" data-reveal>
       <div class="metric-item">
         <span class="metric-label">Plazas Conectadas</span>
         <span class="metric-value">BCS · BVL · BVC</span>
@@ -452,8 +643,8 @@
       </div>
       <div class="metric-item">
         <span class="metric-label">Latencia de API</span>
-        <span class="metric-value" id="latency-display">~14 ms</span>
-        <span class="metric-sub">Tiempo de respuesta</span>
+        <span class="metric-value" id="latency-display">Midiendo...</span>
+        <span class="metric-sub">Estado en tiempo real</span>
       </div>
     </div>
   </main>
@@ -465,27 +656,55 @@
       </div>
       <div class="footer-links">
         <a href="/admin/">Django Admin</a>
-        <a href="/api/health/">API Status</a>
+        <a href="/api/health">API Status</a>
         <a href="https://nuam-t7hs.vercel.app/">Frontend</a>
       </div>
     </div>
   </footer>
 
   <script>
-    // Test de latencia real con /api/health
-    async function checkPing() {
-      const start = performance.now();
-      try {
-        const res = await fetch('/api/health/');
-        if (res.ok) {
-          const lat = Math.round(performance.now() - start);
-          document.getElementById('latency-display').innerText = lat + ' ms';
-        }
-      } catch (e) {
-        document.getElementById('latency-display').innerText = 'Operativo';
+    (function () {
+      var targets = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              var delay = Array.prototype.indexOf.call(targets, entry.target) * 70;
+              entry.target.style.transitionDelay = Math.min(delay, 280) + 'ms';
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12 });
+        targets.forEach(function (el) { io.observe(el); });
+      } else {
+        targets.forEach(function (el) { el.classList.add('is-visible'); });
       }
-    }
-    checkPing();
+
+      async function checkPing() {
+        var display = document.getElementById('latency-display');
+        if (!display) return;
+        var start = performance.now();
+        try {
+          var res = await fetch('/api/health');
+          if (res.ok) {
+            var targetMs = Math.max(1, Math.round(performance.now() - start));
+            var cur = 0;
+            var step = Math.max(1, Math.ceil(targetMs / 14));
+            var timer = setInterval(function () {
+              cur = Math.min(targetMs, cur + step);
+              display.innerText = cur + ' ms · OK';
+              if (cur >= targetMs) clearInterval(timer);
+            }, 18);
+          } else {
+            display.innerText = 'Operativo';
+          }
+        } catch (e) {
+          display.innerText = 'Operativo';
+        }
+      }
+      checkPing();
+    })();
   </script>
 </body>
 </html>

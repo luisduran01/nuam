@@ -1,4 +1,4 @@
-/* NUAM Django Admin Theme - White & Warm Cream Editorial */
+/* NUAM Django Admin Theme - Warm Cream & Editorial Motion */
 @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
@@ -37,19 +37,100 @@
   --object-tools-fg: #1C1917;
   --object-tools-bg: #FFFFFF;
   --object-tools-hover-bg: #F4EFE6;
+  --nuam-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nuamAdminSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nuamAdminLoginReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nuamAdminRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes nuamAdminAccentSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes nuamAdminNoticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
   background-color: var(--body-bg) !important;
   color: var(--body-fg) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.nuam-top-accent {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  background: linear-gradient(90deg, #1C1917 0%, #A85A3C 50%, #8C6F3D 100%);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nuam-top-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: nuamAdminAccentSweep 3.4s var(--nuam-ease) infinite;
 }
 
 #header {
-  background: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-color) !important;
   color: var(--body-fg) !important;
   padding: 16px 32px !important;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  animation: nuamAdminSlideUp 320ms var(--nuam-ease) both;
 }
 
 #branding h1 {
@@ -62,6 +143,11 @@ body {
 
 #branding h1 a:link, #branding h1 a:visited {
   color: #1C1917 !important;
+  transition: color 180ms var(--nuam-ease);
+}
+
+#branding h1 a:hover {
+  color: var(--secondary) !important;
 }
 
 #user-tools {
@@ -72,6 +158,7 @@ body {
 #user-tools a {
   color: var(--link-fg) !important;
   border-bottom: 1px solid transparent;
+  transition: color 160ms ease, border-color 160ms ease;
 }
 
 #user-tools a:hover {
@@ -84,15 +171,37 @@ div.breadcrumbs {
   font-size: 13px !important;
   padding: 10px 32px !important;
   color: var(--breadcrumbs-fg) !important;
+  animation: nuamAdminNoticeIn 320ms var(--nuam-ease) 40ms both;
+}
+
+#content {
+  animation: nuamAdminSlideUp 380ms var(--nuam-ease) 60ms both;
+}
+
+.messagelist li {
+  border-radius: 8px !important;
+  margin-bottom: 10px !important;
+  animation: nuamAdminNoticeIn 280ms var(--nuam-ease) both;
 }
 
 .module {
   background: #FFFFFF !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 10px !important;
-  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.03) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.035) !important;
   overflow: hidden !important;
   margin-bottom: 24px !important;
+  transition: transform 220ms var(--nuam-ease), box-shadow 220ms var(--nuam-ease), border-color 220ms ease;
+  animation: nuamAdminSlideUp 420ms var(--nuam-ease) both;
+}
+
+.module:hover {
+  box-shadow: 0 10px 26px rgba(28, 25, 23, 0.065) !important;
+  border-color: #D7CBB9 !important;
+}
+
+#content-related .module {
+  animation-delay: 140ms;
 }
 
 .module caption, .module h2 {
@@ -103,6 +212,19 @@ div.breadcrumbs {
   color: #1C1917 !important;
   border-bottom: 1px solid var(--border-color) !important;
   padding: 12px 18px !important;
+}
+
+.module table tbody tr {
+  transition: background-color 150ms ease, transform 160ms var(--nuam-ease);
+}
+
+.module table tbody tr:hover {
+  background-color: var(--selected-row) !important;
+}
+
+.module table tbody tr th a,
+.module table tbody tr td a {
+  transition: color 150ms ease, transform 160ms var(--nuam-ease);
 }
 
 #changelist table thead th {
@@ -116,6 +238,20 @@ div.breadcrumbs {
   border-bottom: 1px solid var(--border-color) !important;
 }
 
+#changelist table tbody tr {
+  animation: nuamAdminRowIn 320ms var(--nuam-ease) both;
+  transition: background-color 150ms ease;
+}
+
+#changelist table tbody tr:nth-child(1) { animation-delay: 20ms; }
+#changelist table tbody tr:nth-child(2) { animation-delay: 45ms; }
+#changelist table tbody tr:nth-child(3) { animation-delay: 70ms; }
+#changelist table tbody tr:nth-child(4) { animation-delay: 95ms; }
+#changelist table tbody tr:nth-child(5) { animation-delay: 120ms; }
+#changelist table tbody tr:nth-child(6) { animation-delay: 145ms; }
+#changelist table tbody tr:nth-child(7) { animation-delay: 170ms; }
+#changelist table tbody tr:nth-child(8) { animation-delay: 195ms; }
+
 #changelist table tbody tr:hover {
   background-color: var(--selected-row) !important;
 }
@@ -124,42 +260,67 @@ div.breadcrumbs {
   background: var(--button-bg) !important;
   color: #FFFFFF !important;
   border: none !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
   font-weight: 600 !important;
   font-size: 13px !important;
   padding: 9px 18px !important;
   cursor: pointer !important;
-  transition: all 0.15s ease !important;
+  transition: transform 160ms var(--nuam-ease), background-color 160ms ease, box-shadow 180ms ease !important;
 }
 
-.button:hover, input[type=submit]:hover, input[type=button]:hover {
+.button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover {
   background: var(--button-hover-bg) !important;
   transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(28, 25, 23, 0.14) !important;
+}
+
+.button:active, input[type=submit]:active, input[type=button]:active, a.button:active {
+  transform: scale(0.98) !important;
 }
 
 .button.default, input[type=submit].default, .submit-row input.default {
   background: var(--default-button-bg) !important;
 }
 
-.button.default:hover, input[type=submit].default:hover {
+.button.default:hover, input[type=submit].default:hover, .submit-row input.default:hover {
   background: var(--default-button-hover-bg) !important;
+  box-shadow: 0 6px 16px rgba(168, 90, 60, 0.25) !important;
 }
 
-/* Pantalla de login limpia */
+/* Pantalla de login limpia y animada */
+.login {
+  background:
+    radial-gradient(circle at 18% 15%, rgba(168, 90, 60, 0.08), transparent 42%),
+    radial-gradient(circle at 82% 85%, rgba(140, 111, 61, 0.08), transparent 42%),
+    var(--body-bg) !important;
+}
+
 .login #header {
   background: transparent !important;
   border-bottom: none !important;
+  backdrop-filter: none;
   text-align: center;
+  position: static;
 }
 
 .login #container {
+  position: relative;
   background: #FFFFFF !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.06) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 18px 42px rgba(28, 25, 23, 0.08) !important;
   max-width: 440px !important;
   margin: 60px auto !important;
   overflow: hidden !important;
+  animation: nuamAdminLoginReveal 460ms var(--nuam-ease) both;
+}
+
+.login #container::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #1C1917 0%, #A85A3C 55%, #8C6F3D 100%);
 }
 
 .login .form-row {
@@ -167,18 +328,53 @@ div.breadcrumbs {
   padding: 12px 24px !important;
 }
 
-.login input[type=text], .login input[type=password] {
+.login input[type=text], .login input[type=password], .login input[type=email] {
   border: 1px solid var(--border-color) !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
   padding: 10px 14px !important;
   width: 100% !important;
   box-sizing: border-box !important;
   font-family: inherit !important;
   background: #FDFCFB !important;
+  transition: border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease !important;
 }
 
-.login input[type=text]:focus, .login input[type=password]:focus {
+.login input[type=text]:focus, .login input[type=password]:focus, .login input[type=email]:focus {
   border-color: var(--secondary) !important;
+  background: #FFFFFF !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(168, 90, 60, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(168, 90, 60, 0.14) !important;
+}
+
+.login .submit-row {
+  padding: 16px 24px 24px !important;
+}
+
+.login .submit-row input {
+  width: 100% !important;
+  padding: 11px 18px !important;
+  background: var(--secondary) !important;
+}
+
+.login .submit-row input:hover {
+  background: var(--default-button-hover-bg) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nuam-top-accent::after,
+  #header,
+  div.breadcrumbs,
+  #content,
+  .messagelist li,
+  .module,
+  #changelist table tbody tr,
+  .login #container {
+    animation: none !important;
+  }
+  .button:hover,
+  input[type=submit]:hover,
+  input[type=button]:hover,
+  a.button:hover {
+    transform: none !important;
+  }
 }

@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -8,11 +9,11 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG_DEFAULT = 'False' if os.environ.get('VERCEL') == '1' else 'True'
+IS_VERCEL = os.environ.get('VERCEL') == '1'
+DEBUG_DEFAULT = 'False' if IS_VERCEL else 'True'
 DEBUG = os.environ.get('DJANGO_DEBUG', DEBUG_DEFAULT).lower() == 'true'
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
 if not SECRET_KEY:
-    # Llave predeterminada segura para evitar Server Error 500 si falta la variable de entorno en Vercel
     SECRET_KEY = 'nuam-production-secret-key-fallback-2026-regional-exchange'
 
 ALLOWED_HOSTS = [
@@ -67,9 +68,29 @@ ROOT_URLCONF = 'nuam_project.urls'
 WSGI_APPLICATION = 'nuam_project.wsgi.application'
 AUTH_USER_MODEL = 'core.NuamUser'
 
-SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
-SUPABASE_SERVICE_ROLE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '')
-SUPABASE_DB_URL = os.environ.get('SUPABASE_DB_URL') or os.environ.get('DATABASE_URL')
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip()
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '').strip()
+RAW_DB_URL = (os.environ.get('SUPABASE_DB_URL') or os.environ.get('DATABASE_URL') or '').strip()
+
+
+def _sanitize_db_url(raw_url: str) -> str:
+    if not raw_url:
+        return ''
+    try:
+        parsed = urlparse(raw_url)
+        if parsed.scheme.startswith('postgres'):
+            qs = parse_qs(parsed.query, keep_blank_values=True)
+            # pgbouncer=true es usado por Prisma/Supabase pooler y rompe psycopg2
+            qs.pop('pgbouncer', None)
+            qs.pop('connection_limit', None)
+            clean_query = urlencode(qs, doseq=True)
+            return urlunparse(parsed._replace(query=clean_query))
+    except Exception:
+        pass
+    return raw_url
+
+
+SUPABASE_DB_URL = _sanitize_db_url(RAW_DB_URL)
 
 if SUPABASE_DB_URL:
     database_options = {'conn_max_age': 0}
@@ -81,14 +102,23 @@ if SUPABASE_DB_URL:
             **database_options,
         )
     }
+    if SUPABASE_DB_URL.lower().startswith(('postgres://', 'postgresql://')):
+        # Requerido para Supabase Transaction Pooler (PgBouncer puerto 6543)
+        DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+        DATABASES['default'].setdefault('OPTIONS', {})
+        DATABASES['default']['OPTIONS'].setdefault('connect_timeout', 10)
 else:
-    # Si no se configuró SUPABASE_DB_URL, usar SQLite local como fallback seguro sin arrojar error 500
+    # En Vercel /var/task es de solo lectura: usar /tmp para SQLite sin fallar en /admin
+    sqlite_path = Path('/tmp/nuam_db.sqlite3') if IS_VERCEL else (BASE_DIR / 'db.sqlite3')
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': sqlite_path,
         }
     }
+    if IS_VERCEL:
+        # Las sesiones en cookies firmadas evitan pérdidas entre instancias serverless y escrituras en FS
+        SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -113,7 +143,7 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'CORS_ALLOWED_ORIGINS',
-        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,http://localhost:5173,http://127.0.0.1:5173',
+        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000',
     ).split(',')
     if origin.strip()
 ]
@@ -122,7 +152,7 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
         'CSRF_TRUSTED_ORIGINS',
-        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,https://nuam.vercel.app',
+        'https://nuam-t7hs.vercel.app,https://nuam-i62n.vercel.app,https://nuam.vercel.app,https://*.vercel.app',
     ).split(',')
     if origin.strip()
 ]
@@ -136,6 +166,15 @@ CACHES = {
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+WHITENOISE_USE_FINDERS = True
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 if not DEBUG:

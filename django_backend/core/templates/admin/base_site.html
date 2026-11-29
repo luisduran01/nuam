@@ -5,3 +5,31 @@
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'admin/css/nuam_admin.css' %}">
 {% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script defer>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!document.querySelector('.nuam-top-accent')) {
+      var bar = document.createElement('div');
+      bar.className = 'nuam-top-accent';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.prepend(bar);
+    }
+    var modules = document.querySelectorAll('#content .module');
+    modules.forEach(function (mod, idx) {
+      mod.style.animationDelay = Math.min(idx * 55, 280) + 'ms';
+    });
+    var forms = document.querySelectorAll('form');
+    forms.forEach(function (form) {
+      form.addEventListener('submit', function () {
+        var btn = form.querySelector('input[type="submit"], button[type="submit"]');
+        if (btn && !btn.dataset.nuamSubmitting) {
+          btn.dataset.nuamSubmitting = '1';
+          btn.style.opacity = '0.78';
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { downloadDj1948TemplateCsv } from '../lib/api.ts';
 import type { AuthSession, Dj1948Batch } from '../types/nuam.ts';
 
@@ -134,46 +135,57 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
-          Procesamiento Normativo SII / BVL / BVC
+    <MotionConfig reducedMotion="user">
+      <div className="space-y-6">
+        <div>
+          <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
+            Procesamiento Normativo SII / BVL / BVC
+          </div>
+          <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-petrol-950 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
+            Módulo de Carga Masiva (DJ1948)
+          </h1>
         </div>
-        <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-petrol-950 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
-          Módulo de Carga Masiva (DJ1948)
-        </h1>
-      </div>
 
-      {/* 3-Step Process Blueprint Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 border border-diamond-200/80 dark:border-petrol-800 rounded-xl divide-y md:divide-y-0 md:divide-x divide-diamond-200/70 dark:divide-petrol-800 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs">
-        <div className="p-4 bg-diamond-50/50 dark:bg-petrol-950/40">
-          <div className="font-mono text-[11px] font-semibold text-diamond-700 dark:text-diamond-300">
-            01. Estructura
+        {/* 3-Step Process Blueprint Strip */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 md:grid-cols-3 border border-diamond-200/80 dark:border-petrol-800 rounded-xl divide-y md:divide-y-0 md:divide-x divide-diamond-200/70 dark:divide-petrol-800 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs"
+        >
+          <div className="p-4 bg-diamond-50/50 dark:bg-petrol-950/40">
+            <div className="font-mono text-[11px] font-semibold text-diamond-700 dark:text-diamond-300">
+              01. Estructura
+            </div>
+            <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
+              Cabecera y delimitador CSV/TXT
+            </div>
           </div>
-          <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
-            Cabecera y delimitador CSV/TXT
+          <div className="p-4 bg-rosegold-50/45 dark:bg-petrol-950/50">
+            <div className="font-mono text-[11px] font-semibold text-rosegold-600 dark:text-rosegold-300">
+              02. Factores 8, 10 y 15
+            </div>
+            <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
+              Verificación decimal y RUT/RUC/NIT
+            </div>
           </div>
-        </div>
-        <div className="p-4 bg-rosegold-50/45 dark:bg-petrol-950/50">
-          <div className="font-mono text-[11px] font-semibold text-rosegold-600 dark:text-rosegold-300">
-            02. Factores 8, 10 y 15
+          <div className="p-4">
+            <div className="font-mono text-[11px] font-semibold text-petrol-700 dark:text-peach-300">
+              03. Persistencia Auditada
+            </div>
+            <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
+              Registro inmediato en PostgreSQL
+            </div>
           </div>
-          <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
-            Verificación decimal y RUT/RUC/NIT
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="font-mono text-[11px] font-semibold text-petrol-700 dark:text-peach-300">
-            03. Persistencia Auditada
-          </div>
-          <div className="text-xs font-semibold text-petrol-950 dark:text-white mt-0.5">
-            Registro inmediato en PostgreSQL
-          </div>
-        </div>
-      </div>
+        </motion.div>
 
-      {/* Main Upload Card */}
-      <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs">
+        {/* Main Upload Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs"
+        >
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
           <div>
             <h2 className="font-display text-lg font-bold text-petrol-950 dark:text-white tracking-[-0.015em]">
@@ -243,7 +255,9 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
         </div>
 
         {/* Drag and Drop Zone */}
-        <div
+        <motion.div
+          animate={{ scale: dragActive ? 1.01 : 1 }}
+          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           onDragOver={(e) => {
             e.preventDefault();
             setDragActive(true);
@@ -278,45 +292,72 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
             }}
           />
 
-          {selectedFile ? (
-            <div className="flex flex-col items-center">
-              <FileText className="w-9 h-9 text-diamond-600 dark:text-rosegold-300 mb-3" />
-              <p className="text-sm font-semibold text-petrol-950 dark:text-white">
-                {selectedFile.name}
-              </p>
-              <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-petrol-200/75 mt-1">
-                {selectedFile.rows} filas detectadas listas para validación
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center">
-              <FolderUp className="w-9 h-9 text-rosegold-600 dark:text-rosegold-300 mb-3" />
-              <p className="text-sm font-semibold text-petrol-950 dark:text-white">
-                Haga clic o arrastre el archivo DJ1948 aquí
-              </p>
-              <p className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1 max-w-prose">
-                Soporta formatos CSV y TXT delimitados por punto y coma (;) o comas (,)
-              </p>
-            </div>
-          )}
-        </div>
-
-        {feedback && (
-          <div
-            className={`mt-4 p-3 rounded-lg border text-xs flex items-center gap-2 ${
-              feedback.type === 'success'
-                ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                : 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
-            }`}
-          >
-            {feedback.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <AnimatePresence mode="wait">
+            {selectedFile ? (
+              <motion.div
+                key={`selected-${selectedFile.name}`}
+                initial={{ opacity: 0, scale: 0.96, y: 6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col items-center"
+              >
+                <FileText className="w-9 h-9 text-diamond-600 dark:text-rosegold-300 mb-3" />
+                <p className="text-sm font-semibold text-petrol-950 dark:text-white">
+                  {selectedFile.name}
+                </p>
+                <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-petrol-200/75 mt-1">
+                  {selectedFile.rows} filas detectadas listas para validación
+                </p>
+              </motion.div>
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <motion.div
+                key="dropzone-empty"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+                className="flex flex-col items-center"
+              >
+                <motion.div
+                  animate={dragActive ? { y: -4, scale: 1.08 } : { y: 0, scale: 1 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <FolderUp className="w-9 h-9 text-rosegold-600 dark:text-rosegold-300 mb-3" />
+                </motion.div>
+                <p className="text-sm font-semibold text-petrol-950 dark:text-white">
+                  Haga clic o arrastre el archivo DJ1948 aquí
+                </p>
+                <p className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1 max-w-prose">
+                  Soporta formatos CSV y TXT delimitados por punto y coma (;) o comas (,)
+                </p>
+              </motion.div>
             )}
-            <span>{feedback.message}</span>
-          </div>
-        )}
+          </AnimatePresence>
+        </motion.div>
+
+        <AnimatePresence>
+          {feedback && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className={`mt-4 p-3 rounded-lg border text-xs flex items-center gap-2 ${
+                feedback.type === 'success'
+                  ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+              }`}
+            >
+              {feedback.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{feedback.message}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {permissions.uploadDj1948 ? (
@@ -344,7 +385,7 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Historial de Procesamiento de Cargas */}
       <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs">
@@ -377,9 +418,16 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-diamond-100/70 dark:divide-petrol-800 text-xs">
-              {batches.map((b) => (
-                <tr
+              {batches.map((b, idx) => (
+                <motion.tr
                   key={b.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.22,
+                    delay: Math.min(idx * 0.035, 0.25),
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                   className="hover:bg-diamond-50/55 dark:hover:bg-petrol-800/40 transition-colors"
                 >
                   <td className="py-3.5 px-5 font-mono tabular-nums text-diamond-700 dark:text-diamond-300">
@@ -431,7 +479,7 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                </tr>
+                </motion.tr>
               ))}
               {batches.length === 0 && (
                 <tr>
@@ -444,6 +492,7 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
           </table>
         </div>
       </div>
-    </div>
+      </div>
+    </MotionConfig>
   );
 };

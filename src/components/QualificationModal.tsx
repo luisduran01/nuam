@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Send, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type {
   QualificationMarket,
   QualificationStatus,
@@ -57,8 +58,6 @@ export const QualificationModal: React.FC<QualificationModalProps> = ({
     }
   }, [editing, open]);
 
-  if (!open) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -82,12 +81,27 @@ export const QualificationModal: React.FC<QualificationModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4 nuam-fade"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="w-full max-w-lg rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-2xl nuam-enter">
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-2xl"
+            >
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-diamond-100 dark:border-petrol-800">
           <h3 className="font-display font-bold text-base text-petrol-950 dark:text-white tracking-[-0.015em]">
             {editing ? 'Editar Calificación Tributaria' : 'Nueva Calificación Tributaria'}
@@ -261,8 +275,11 @@ export const QualificationModal: React.FC<QualificationModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 };
 
@@ -277,8 +294,6 @@ export const PresentDj1948Modal: React.FC<PresentModalProps> = ({ open, onClose,
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ presentedCount: number; folio: string } | null>(null);
 
-  if (!open) return null;
-
   const handleConfirm = async () => {
     setSubmitting(true);
     try {
@@ -290,12 +305,30 @@ export const PresentDj1948Modal: React.FC<PresentModalProps> = ({ open, onClose,
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4 nuam-fade"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-2xl nuam-enter">
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => {
+              setResult(null);
+              onClose();
+            }}
+            className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-2xl"
+            >
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-diamond-100 dark:border-petrol-800">
           <h3 className="font-display font-bold text-base text-petrol-950 dark:text-white flex items-center gap-2 tracking-[-0.015em]">
             <Send className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300" />
@@ -380,7 +413,10 @@ export const PresentDj1948Modal: React.FC<PresentModalProps> = ({ open, onClose,
             </div>
           </div>
         )}
-      </div>
-    </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 };

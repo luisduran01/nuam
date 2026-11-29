@@ -168,7 +168,12 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
       </div>
 
       {/* Live Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 border border-diamond-200/80 dark:border-petrol-800 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-diamond-200/70 dark:divide-petrol-800 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+        className="grid grid-cols-1 sm:grid-cols-3 border border-diamond-200/80 dark:border-petrol-800 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-diamond-200/70 dark:divide-petrol-800 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs"
+      >
         <div className="px-5 py-3.5 bg-diamond-50/50 dark:bg-petrol-950/40 flex items-center justify-between gap-2">
           <span className="text-xs text-slate-600 dark:text-diamond-200/80">Registros en Vista</span>
           <span className="font-mono text-sm font-bold text-petrol-950 dark:text-white tabular-nums">
@@ -189,7 +194,7 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
             <span className="text-rosegold-600 dark:text-rosegold-300">{filteredTotals.borradorCount}</span>
           </span>
         </div>
-      </div>
+      </motion.div>
 
       {/* Filters Toolbar */}
       <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
@@ -318,9 +323,16 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
                       </td>
                     </tr>
                   ))
-                : filtered.map((q) => (
-                    <tr
+                : filtered.map((q, idx) => (
+                    <motion.tr
                       key={q.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.22,
+                        delay: Math.min(idx * 0.028, 0.24),
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       onClick={() => setSelectedQual(q)}
                       className="hover:bg-diamond-50/65 dark:hover:bg-petrol-800/45 transition-colors cursor-pointer"
                     >
@@ -392,7 +404,7 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
                           )}
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))}
               {!showSkeleton && filtered.length === 0 && (
                 <tr>
@@ -489,9 +501,16 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
                       amount: Math.round(selectedQual.montoBruto * selectedQual.factor15),
                       tone: 'text-diamond-700 dark:text-diamond-300',
                     },
-                  ].map((f) => (
-                    <div
+                  ].map((f, idx) => (
+                    <motion.div
                       key={f.label}
+                      initial={{ opacity: 0, x: 8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.2,
+                        delay: 0.06 + idx * 0.045,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
                       className="p-3.5 rounded-xl border border-diamond-200/80 dark:border-petrol-800 bg-diamond-50/45 dark:bg-petrol-950/60 flex items-center justify-between gap-3"
                     >
                       <div>
@@ -503,7 +522,7 @@ export const QualificationsView: React.FC<QualificationsViewProps> = ({
                       <div className={`font-mono tabular-nums text-sm font-bold ${f.tone}`}>
                         ${f.amount.toLocaleString('es-CL')}
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
 

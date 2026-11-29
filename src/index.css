@@ -73,7 +73,7 @@
 @keyframes nuamFadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -87,6 +87,17 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes nuamRowReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -105,12 +116,23 @@
   }
 }
 
-@keyframes nuamGlowPulse {
+@keyframes nuamAuroraDrift {
   0%, 100% {
-    box-shadow: 0 0 10px rgba(168, 90, 60, 0.08);
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
   }
   50% {
-    box-shadow: 0 0 20px rgba(168, 90, 60, 0.16);
+    transform: translate3d(18px, -12px, 0) scale(1.04);
+    opacity: 0.8;
+  }
+}
+
+@keyframes nuamSyncSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
   }
 }
 
@@ -124,19 +146,43 @@
 }
 
 .nuam-enter {
-  animation: nuamFadeSlideUp 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: nuamFadeSlideUp 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .nuam-fade {
-  animation: nuamFadeIn 220ms ease-out forwards;
+  animation: nuamFadeIn 220ms ease-out both;
+}
+
+.nuam-row-enter {
+  animation: nuamRowReveal 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .nuam-flow-dash {
-  animation: nuamFlowDash 1.6s linear infinite;
+  stroke-dasharray: 6 6;
+  animation: nuamFlowDash 1.5s linear infinite;
+}
+
+.nuam-hero-aurora {
+  animation: nuamAuroraDrift 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nuam-sync-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.nuam-sync-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(168, 90, 60, 0.75), rgba(223, 190, 178, 0.9), transparent);
+  animation: nuamSyncSweep 1.25s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .nuam-card-glow {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
 }
 
 .nuam-card-glow:hover {
@@ -149,7 +195,7 @@
 }
 
 .nuam-interactive-scale {
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nuam-interactive-scale:active {
@@ -228,11 +274,14 @@
 @media (prefers-reduced-motion: reduce) {
   .nuam-enter,
   .nuam-fade,
-  .nuam-float {
+  .nuam-row-enter,
+  .nuam-float,
+  .nuam-hero-aurora {
     animation: none !important;
   }
   .nuam-metallic-bar::after,
-  .nuam-shimmer-btn::after {
+  .nuam-shimmer-btn::after,
+  .nuam-sync-bar::after {
     animation: none !important;
     display: none;
   }
