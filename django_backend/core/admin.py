@@ -1,12 +1,64 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import AuditLog, Dj1948Batch, NuamUser, TaxQualification
 
 
+class NuamUserCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = NuamUser
+        fields = ('email', 'full_name', 'role', 'market', 'active')
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = user.email
+        if user.role == 'admin':
+            user.is_staff = True
+        if commit:
+            user.save()
+        return user
+
+
+class NuamUserChangeForm(UserChangeForm):
+    class Meta(UserChangeForm.Meta):
+        model = NuamUser
+        fields = '__all__'
+
+
 @admin.register(NuamUser)
-class NuamUserAdmin(admin.ModelAdmin):
-    list_display = ('email', 'full_name', 'role', 'market', 'active', 'last_login_at')
-    list_filter = ('role', 'market', 'active')
+class NuamUserAdmin(UserAdmin):
+    add_form = NuamUserCreationForm
+    form = NuamUserChangeForm
+    model = NuamUser
+    list_display = ('email', 'full_name', 'role', 'market', 'active', 'is_staff', 'last_login_at')
+    list_filter = ('role', 'market', 'active', 'is_staff')
     search_fields = ('email', 'full_name')
+    ordering = ('email',)
+
+    fieldsets = (
+        ('Identificación', {'fields': ('email', 'password', 'full_name')}),
+        ('Rol y Mercado', {'fields': ('role', 'market', 'active')}),
+        ('Permisos de Django', {'fields': ('is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Fechas', {'fields': ('last_login', 'date_joined', 'last_login_at')}),
+    )
+
+    add_fieldsets = (
+        (
+            'Crear Usuario o Administrador',
+            {
+                'classes': ('wide',),
+                'fields': ('email', 'full_name', 'role', 'market', 'password1', 'password2'),
+                'description': 'Ingrese los datos para crear un usuario administrador, cliente, operador o consultor.',
+            },
+        ),
+    )
+
+    def save_model(self, request, obj, form, change):
+        if obj.email:
+            obj.username = obj.email
+        if obj.role == 'admin':
+            obj.is_staff = True
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(TaxQualification)

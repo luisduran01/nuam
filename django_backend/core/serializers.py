@@ -33,6 +33,16 @@ ROLE_PERMISSIONS = {
         'exportReports': True,
         'manageUsers': False,
     },
+    'cliente': {
+        'viewDashboard': True,
+        'createQualification': False,
+        'editQualification': False,
+        'deleteQualification': False,
+        'uploadDj1948': False,
+        'presentDj1948': False,
+        'exportReports': False,
+        'manageUsers': False,
+    },
 }
 
 

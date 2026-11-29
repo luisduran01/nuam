@@ -50,6 +50,12 @@ ROLE_CATALOG = [
         'description': 'Lectura de paneles tributarios, auditoría y exportación de reportes regulatorios.',
         'permissions': ROLE_PERMISSIONS['consultor'],
     },
+    {
+        'role': 'cliente',
+        'label': 'Cliente',
+        'description': 'Acceso de consulta para clientes y emisores del mercado.',
+        'permissions': ROLE_PERMISSIONS['cliente'],
+    },
 ]
 
 logger = logging.getLogger(__name__)

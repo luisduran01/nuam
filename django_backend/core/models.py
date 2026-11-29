@@ -29,6 +29,7 @@ class NuamUser(AbstractUser):
         ('admin', 'Administrador'),
         ('operador', 'Operador'),
         ('consultor', 'Consultor'),
+        ('cliente', 'Cliente'),
     )
     MARKET_CHOICES = (
         ('CL', 'Santiago (CL)'),
