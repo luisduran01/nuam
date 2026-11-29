@@ -16,10 +16,3 @@ usa Groq desde el backend. No se envían credenciales de servidor al navegador.
    bun install
    bun run dev
    ```
-
-## Despliegue del frontend
-
-En Vercel, `VITE_API_URL` puede apuntar a `https://nuam.vercel.app`. Si no se
-configura, el frontend de producción usa esa URL del backend por defecto.
-El formulario de acceso autentica contra Django; las cuentas deben existir en
-la base de datos que usa el backend.
