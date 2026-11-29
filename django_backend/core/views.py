@@ -442,6 +442,53 @@ def portal_login_view(request):
     })
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def frontend_access_view(request):
+    email = request.data.get('email')
+    password = request.data.get('password')
+    if not isinstance(email, str) or not isinstance(password, str) or not email.strip() or not password:
+        return Response(
+            {'error': 'Debe ingresar correo y contraseña.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    allowed_email = os.environ.get('NUAM_FRONTEND_ADMIN_EMAIL', 'admin@nuam.com').strip().lower()
+    normalized_email = email.strip().lower()
+    if normalized_email != allowed_email:
+        return Response(
+            {'error': 'Credenciales inválidas. Acceso denegado.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    ensure_database_ready()
+    user = authenticate(request._request, username=normalized_email, password=password)
+    if user is None:
+        return Response(
+            {'error': 'Credenciales inválidas. Acceso denegado.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    if not user.active or not user.is_active:
+        return Response(
+            {'error': 'La cuenta autorizada está desactivada.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    user.last_login_at = timezone.now()
+    user.save(update_fields=['last_login_at'])
+    refresh = RefreshToken.for_user(user)
+    _log_audit(request, 'LOGIN', 'FRONTEND_GATE', 'Acceso autorizado al portal API Frontend.', user)
+
+    return Response({
+        'accessToken': str(refresh.access_token),
+        'refreshToken': str(refresh),
+        'expiresIn': 3600,
+        'user': NuamUserSerializer(user).data,
+        'permissions': ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS['admin']),
+    })
+
+
 @api_view(['GET'])
 @authentication_classes([SessionAuthentication, JWTAuthentication])
 @permission_classes([AllowAny])

@@ -7,7 +7,7 @@
   <title>NUAM · Portal Corporativo y Login Regional</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'core/portal.css' %}">
 </head>
 <body>
@@ -41,11 +41,11 @@
 
         <div class="container">
           <div class="hero-grid">
-            <!-- Left Editorial Showcase -->
+            <!-- Left Exchange Architecture Showcase -->
             <div>
               <div class="eyebrow">Backend Corporativo NUAM · Santiago · Lima · Bogotá</div>
               <h1 class="hero-title">
-                Operaciones claras. <em>Decisiones con respaldo.</em>
+                Operaciones claras. Decisiones con respaldo.
               </h1>
               <p class="hero-lead">
                 Centralice el acceso corporativo, la gestión de calificaciones tributarias, la
@@ -53,73 +53,81 @@
                 PostgreSQL.
               </p>
 
-              <!-- Animated Regional Flow Diagram -->
+              <!-- Animated Regional Exchange Constellation -->
               <div class="network-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                  <span class="font-mono" style="font-size:11px;color:#DC9F83;text-transform:uppercase;letter-spacing:0.06em;">
+                  <span class="font-mono" style="font-size:11px;color:#F59E0B;text-transform:uppercase;letter-spacing:0.06em;">
                     Consolidación Multi-Plaza · BCS · BVL · BVC
                   </span>
-                  <span class="font-mono" style="font-size:11px;color:#D6D3D1;" id="latency-display">Midiendo...</span>
+                  <span class="font-mono" style="font-size:11px;color:#94A3B8;" id="latency-display">Midiendo...</span>
                 </div>
-                <svg viewBox="0 0 380 150" width="100%" height="auto" role="img" aria-label="Topología NUAM Santiago Lima Bogotá">
+                <svg viewBox="0 0 380 156" width="100%" height="auto" role="img" aria-label="Topología NUAM Santiago Lima Bogotá">
                   <defs>
-                    <linearGradient id="nuamWarmFlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#DC9F83" />
-                      <stop offset="100%" stop-color="#F5DDD1" />
+                    <linearGradient id="nuamAmberFlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#B45309" />
+                      <stop offset="55%" stop-color="#F59E0B" />
+                      <stop offset="100%" stop-color="#34D399" />
                     </linearGradient>
-                    <path id="pTop" d="M 116 26 C 175 26, 190 75, 240 75" />
-                    <path id="pMid" d="M 116 75 L 240 75" />
-                    <path id="pBot" d="M 116 124 C 175 124, 190 75, 240 75" />
+                    <path id="pTop" d="M 122 28 C 180 28, 195 78, 240 78" />
+                    <path id="pMid" d="M 122 78 L 240 78" />
+                    <path id="pBot" d="M 122 128 C 180 128, 195 78, 240 78" />
                   </defs>
-                  <use href="#pTop" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
-                  <use href="#pMid" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
-                  <use href="#pBot" fill="none" stroke="url(#nuamWarmFlow)" stroke-width="2" class="svg-flow-dash" />
+                  <use href="#pTop" fill="none" stroke="#1E293B" stroke-width="3" />
+                  <use href="#pMid" fill="none" stroke="#1E293B" stroke-width="3" />
+                  <use href="#pBot" fill="none" stroke="#1E293B" stroke-width="3" />
 
-                  <circle r="3.5" fill="#F5DDD1">
-                    <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#pTop" /></animateMotion>
+                  <use href="#pTop" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
+                  <use href="#pMid" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
+                  <use href="#pBot" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
+
+                  <circle r="3.5" fill="#FBBF24">
+                    <animateMotion dur="2s" repeatCount="indefinite"><mpath href="#pTop" /></animateMotion>
                   </circle>
-                  <circle r="3.5" fill="#DC9F83">
-                    <animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#pMid" /></animateMotion>
+                  <circle r="3.5" fill="#34D399">
+                    <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#pMid" /></animateMotion>
                   </circle>
-                  <circle r="3.5" fill="#F5DDD1">
-                    <animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#pBot" /></animateMotion>
+                  <circle r="3.5" fill="#F59E0B">
+                    <animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#pBot" /></animateMotion>
                   </circle>
 
-                  <rect x="8" y="10" width="108" height="32" rx="8" fill="#2A2521" stroke="#A85A3C" stroke-width="1.2" />
-                  <text x="62" y="30" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Santiago · SII</text>
+                  <rect x="8" y="12" width="114" height="32" rx="8" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.2" />
+                  <circle cx="22" cy="28" r="3" fill="#F59E0B" />
+                  <text x="70" y="32" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Santiago · SII</text>
 
-                  <rect x="8" y="59" width="108" height="32" rx="8" fill="#2A2521" stroke="#8C6F3D" stroke-width="1.2" />
-                  <text x="62" y="79" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Lima · SUNAT</text>
+                  <rect x="8" y="62" width="114" height="32" rx="8" fill="#0F172A" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.2" />
+                  <circle cx="22" cy="78" r="3" fill="#34D399" />
+                  <text x="70" y="82" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Lima · SUNAT</text>
 
-                  <rect x="8" y="108" width="108" height="32" rx="8" fill="#2A2521" stroke="#A85A3C" stroke-width="1.2" />
-                  <text x="62" y="128" text-anchor="middle" fill="#FBF9F5" font-size="10.5" font-family="JetBrains Mono, monospace">Bogotá · DIAN</text>
+                  <rect x="8" y="112" width="114" height="32" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.2" />
+                  <circle cx="22" cy="128" r="3" fill="#38BDF8" />
+                  <text x="70" y="132" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Bogotá · DIAN</text>
 
-                  <rect x="240" y="39" width="130" height="72" rx="12" fill="#29221E" stroke="#DC9F83" stroke-width="1.5" />
-                  <text x="305" y="68" text-anchor="middle" fill="#F5DDD1" font-size="12.5" font-weight="700" font-family="Newsreader, serif">NUAM HUB</text>
-                  <text x="305" y="87" text-anchor="middle" fill="#D6D3D1" font-size="9.5" font-family="JetBrains Mono, monospace">LOGIN · DJ1948 · RBAC</text>
+                  <rect x="240" y="40" width="132" height="76" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-width="1.5" />
+                  <text x="306" y="70" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="800" font-family="Manrope, sans-serif">NUAM CORE</text>
+                  <text x="306" y="88" text-anchor="middle" fill="#FBBF24" font-size="9" font-family="JetBrains Mono, monospace">LOGIN · DJ1948 · RBAC</text>
                 </svg>
               </div>
 
               <div class="metric-strip">
                 <div class="metric-cell">
-                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--brass);">3 Plazas</div>
-                  <div class="font-display" style="font-size:15px;font-weight:600;margin-top:4px;">Santiago, Lima y Bogotá</div>
+                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--accent);">3 Plazas</div>
+                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Santiago, Lima y Bogotá</div>
                   <div style="font-size:11.5px;color:var(--text-soft);">SII · SUNAT · DIAN homologados</div>
                 </div>
                 <div class="metric-cell">
-                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--accent);">DJ1948 / Art. 14</div>
-                  <div class="font-display" style="font-size:15px;font-weight:600;margin-top:4px;">Carga Masiva Validada</div>
+                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--brass);">DJ1948 / Art. 14</div>
+                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Carga Masiva Validada</div>
                   <div style="font-size:11.5px;color:var(--text-soft);">Factores 8, 10 y 15 de 6 decimales</div>
                 </div>
                 <div class="metric-cell">
                   <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--olive);">JWT + Session</div>
-                  <div class="font-display" style="font-size:15px;font-weight:600;margin-top:4px;">Auditoría Inmutable</div>
+                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Auditoría Inmutable</div>
                   <div style="font-size:11.5px;color:var(--text-soft);">Django Auth + SHA-256</div>
                 </div>
               </div>
             </div>
 
-            <!-- Right Corporate Login Card -->
+            <!-- Right Corporate Login Card (Strictly Zero Shortcuts or Exposed Credentials) -->
             <div class="login-card" id="acceso-corporativo">
               <div>
                 <div class="login-bar"></div>
@@ -128,7 +136,7 @@
                     <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;">
                       Portal de Autenticación
                     </div>
-                    <h2 class="font-display" style="font-size:26px;font-weight:600;margin-top:4px;">
+                    <h2 class="font-display" style="font-size:25px;font-weight:800;margin-top:4px;">
                       Acceso Corporativo
                     </h2>
                     <p style="font-size:12.5px;color:var(--text-soft);margin-top:4px;">
@@ -154,7 +162,7 @@
                     </div>
                   </div>
 
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:12px;color:var(--text-soft);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:12px;color:var(--text-soft);">
                     <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
                       <input id="login-remember" type="checkbox" checked>
                       <span>Mantener sesión activa</span>
@@ -178,7 +186,7 @@
           <div class="section-header" id="jurisdicciones">
             <div>
               <div class="eyebrow">Arquitectura Operativa Multi-Plaza</div>
-              <h2 class="font-display" style="font-size:28px;font-weight:600;">
+              <h2 class="font-display" style="font-size:28px;font-weight:800;">
                 Factores Tributarios y Tubería DJ1948
               </h2>
             </div>
@@ -191,11 +199,11 @@
 
           <div class="bento-grid">
             <article class="card card-hover" data-reveal style="grid-column:span 7;">
-              <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">01. Registro Normativo</div>
-              <h3 id="jur-issuer" class="font-display" style="font-size:21px;font-weight:600;margin-top:6px;">Banco de Chile S.A.</h3>
+              <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">01. Registro Normativo</div>
+              <h3 id="jur-issuer" class="font-display" style="font-size:21px;font-weight:700;margin-top:6px;">Banco de Chile S.A.</h3>
               <p id="jur-meta" class="font-mono" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;"></p>
 
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0;">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 12px;">
                 <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
                   <div style="font-size:11px;color:var(--text-muted);">Factor 8 (IDPC)</div>
                   <div id="jur-f8" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;margin-top:4px;">0.273972</div>
@@ -206,15 +214,29 @@
                 </div>
                 <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
                   <div style="font-size:11px;color:var(--text-muted);">Factor 15 (Créd.)</div>
-                  <div id="jur-f15" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;margin-top:4px;">0.050000</div>
+                  <div id="jur-f15" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;color:var(--olive);margin-top:4px;">0.050000</div>
                 </div>
               </div>
+
+              <!-- Innovative Visual Factor Weight Bar -->
+              <div class="factor-bar-wrap">
+                <div class="factor-bar-head">
+                  <span class="font-mono">Proporción Acumulada vs. Tope DJ1948</span>
+                  <span id="jur-sum" class="font-mono tabular-nums" style="font-weight:600;color:var(--text);">0.468972 / 1.000000</span>
+                </div>
+                <div class="factor-track" aria-hidden="true">
+                  <div id="jur-bar-8" class="factor-seg factor-seg-8" style="width:27.4%;"></div>
+                  <div id="jur-bar-10" class="factor-seg factor-seg-10" style="width:14.5%;"></div>
+                  <div id="jur-bar-15" class="factor-seg factor-seg-15" style="width:5%;"></div>
+                </div>
+              </div>
+
               <p id="jur-rule" style="font-size:13px;color:var(--text-soft);"></p>
             </article>
 
             <article class="card card-hover" data-reveal style="grid-column:span 5;" id="validador">
               <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">02. Verificador en Vivo</div>
-              <h3 class="font-display" style="font-size:21px;font-weight:600;margin-top:6px;">RUT / RUC / NIT y Factores</h3>
+              <h3 class="font-display" style="font-size:21px;font-weight:700;margin-top:6px;">RUT / RUC / NIT y Factores</h3>
 
               <div style="display:grid;grid-template-columns:110px 1fr;gap:10px;margin-top:14px;">
                 <select id="val-market" class="form-select">
@@ -235,10 +257,13 @@
             </article>
 
             <article class="card" data-reveal style="grid-column:span 12;">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
                 <div>
-                  <div class="font-mono" style="font-size:11px;color:var(--olive);text-transform:uppercase;">Flujo DJ1948</div>
-                  <h3 id="pipe-title" class="font-display" style="font-size:20px;font-weight:600;margin-top:4px;">01. Ingesta CSV / TXT</h3>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span class="font-mono" style="font-size:11px;color:var(--olive);text-transform:uppercase;">Flujo DJ1948</span>
+                    <span id="pipe-step-badge" class="font-mono" style="font-size:11px;color:var(--text-muted);">Paso 01 / 04</span>
+                  </div>
+                  <h3 id="pipe-title" class="font-display" style="font-size:20px;font-weight:700;margin-top:4px;">01. Ingesta CSV / TXT</h3>
                 </div>
                 <div class="segmented">
                   <button type="button" class="seg-btn active" data-pipeline-step="0">01. Ingesta</button>
@@ -246,6 +271,9 @@
                   <button type="button" class="seg-btn" data-pipeline-step="2">03. RBAC</button>
                   <button type="button" class="seg-btn" data-pipeline-step="3">04. Folio SHA-256</button>
                 </div>
+              </div>
+              <div class="pipeline-track" aria-hidden="true">
+                <div id="pipe-progress-fill" class="pipeline-fill" style="width:25%;"></div>
               </div>
               <p id="pipe-summary" style="font-size:13.5px;color:var(--text-soft);"></p>
               <p id="pipe-rule" class="font-mono" style="font-size:12px;color:var(--accent);margin-top:8px;"></p>
@@ -259,7 +287,7 @@
         <div class="container">
           <div class="section-header">
             <div>
-              <h2 class="font-display" style="font-size:26px;font-weight:600;">Servicios disponibles</h2>
+              <h2 class="font-display" style="font-size:26px;font-weight:800;">Servicios disponibles</h2>
               <p style="font-size:13px;color:var(--text-soft);margin-top:4px;">
                 Integración entre el portal de acceso Django, operaciones tributarias y consola de APIs REST en el frontend.
               </p>
@@ -270,8 +298,8 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
             <div class="card card-hover" data-reveal>
               <div>
-                <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">Operación Masiva</div>
-                <h3 class="font-display" style="font-size:20px;font-weight:600;margin:8px 0;">Plantilla Oficial DJ1948</h3>
+                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">Operación Masiva</div>
+                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Plantilla Oficial DJ1948</h3>
                 <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
                   Descarga directa del formato CSV delimitado por punto y coma validado para Santiago, Lima y Bogotá.
                 </p>
@@ -281,8 +309,8 @@
 
             <div class="card card-hover" data-reveal>
               <div>
-                <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">REST API &amp; Monitoreo</div>
-                <h3 class="font-display" style="font-size:20px;font-weight:600;margin:8px 0;">Diagnóstico de Salud</h3>
+                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">REST API &amp; Monitoreo</div>
+                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Diagnóstico de Salud</h3>
                 <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
                   Endpoint /api/health para verificación de motor Django REST Framework, latencia y disponibilidad de base de datos.
                 </p>
@@ -292,8 +320,8 @@
 
             <div class="card card-hover" data-reveal>
               <div>
-                <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">Frontend API Gateway</div>
-                <h3 class="font-display" style="font-size:20px;font-weight:600;margin:8px 0;">Consola de APIs REST</h3>
+                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">Frontend API Gateway</div>
+                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Consola de APIs REST</h3>
                 <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
                   Explorador interactivo de endpoints REST, esquemas JSON y pruebas de peticiones en vivo alojado en el frontend.
                 </p>
@@ -316,15 +344,15 @@
     </footer>
   </div>
 
-  <!-- STAGE 2: AUTHENTICATED BACKEND WORKSPACE (TODO LO OTRO) -->
+  <!-- STAGE 2: AUTHENTICATED BACKEND WORKSPACE -->
   <div id="workspace-stage" class="app-shell hidden">
     <aside id="ws-sidebar" class="sidebar" aria-label="Menú operativo NUAM">
       <div>
         <div style="display:flex;align-items:center;gap:10px;padding:4px 8px;">
-          <span class="brand-mark" style="background:#A85A3C;color:#FFFFFF;">N</span>
+          <span class="brand-mark" style="background:linear-gradient(135deg,#B45309,#F59E0B);color:#FFFFFF;">N</span>
           <div>
-            <div class="font-display" style="font-size:18px;font-weight:600;color:#FBF9F5;">NUAM</div>
-            <div class="font-mono" style="font-size:10px;color:#DC9F83;">PORTAL BACKEND</div>
+            <div class="font-display" style="font-size:18px;font-weight:800;color:#F8FAFC;">NUAM</div>
+            <div class="font-mono" style="font-size:10px;color:#F59E0B;">PORTAL BACKEND</div>
           </div>
         </div>
 
@@ -338,10 +366,10 @@
         </nav>
       </div>
 
-      <div style="border-top:1px solid #2E2924;padding-top:14px;">
-        <div id="ws-user-name" style="font-size:13px;font-weight:600;color:#FBF9F5;">Usuario NUAM</div>
-        <div id="ws-user-role" class="font-mono" style="font-size:11px;color:#DC9F83;margin-top:2px;">ROL</div>
-        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;background:#26221C;color:#FBF9F5;border-color:#3A3229;">
+      <div style="border-top:1px solid #1E293B;padding-top:14px;">
+        <div id="ws-user-name" style="font-size:13px;font-weight:600;color:#F8FAFC;">Usuario NUAM</div>
+        <div id="ws-user-role" class="font-mono" style="font-size:11px;color:#F59E0B;margin-top:2px;">ROL</div>
+        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;background:#0F172A;color:#F8FAFC;border-color:#1E293B;">
           Cerrar Sesión
         </button>
       </div>
@@ -351,7 +379,7 @@
       <header class="workspace-topbar">
         <div style="display:flex;align-items:center;gap:12px;">
           <button id="ws-mobile-menu" type="button" class="btn btn-outline btn-sm">Menú</button>
-          <h1 id="ws-section-title" class="font-display" style="font-size:20px;font-weight:600;">Resumen Ejecutivo NUAM</h1>
+          <h1 id="ws-section-title" class="font-display" style="font-size:20px;font-weight:700;">Resumen Ejecutivo NUAM</h1>
         </div>
 
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">

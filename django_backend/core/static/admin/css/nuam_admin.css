@@ -1,42 +1,42 @@
-/* NUAM Django Admin Theme - Warm Cream & Editorial Motion */
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+/* NUAM Django Admin Theme - Nordic Exchange Slate & Copper-Amber */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-  --primary: #1C1917;
-  --secondary: #A85A3C;
-  --accent: #8C6F3D;
+  --primary: #0F172A;
+  --secondary: #B45309;
+  --accent: #F59E0B;
   --primary-fg: #FFFFFF;
-  --body-fg: #1C1917;
-  --body-bg: #FBF9F5;
-  --body-quiet-color: #57534E;
-  --body-loud-color: #000000;
-  --header-color: #F4EFE6;
-  --header-branding-color: #1C1917;
+  --body-fg: #0F172A;
+  --body-bg: #F8FAFC;
+  --body-quiet-color: #475569;
+  --body-loud-color: #020617;
+  --header-color: #F1F5F9;
+  --header-branding-color: #0F172A;
   --header-bg: #FFFFFF;
-  --header-link-color: #1C1917;
-  --breadcrumbs-fg: #57534E;
-  --breadcrumbs-link-fg: #A85A3C;
-  --breadcrumbs-bg: #F4EFE6;
-  --link-fg: #A85A3C;
-  --link-hover-color: #7E3D24;
-  --link-selected-fg: #7E3D24;
-  --hairline-color: #E7DFD3;
-  --border-color: #E7DFD3;
-  --darkened-bg: #EDE5D8;
-  --selected-bg: #F4EFE6;
-  --selected-row: #F7F3EB;
+  --header-link-color: #0F172A;
+  --breadcrumbs-fg: #475569;
+  --breadcrumbs-link-fg: #B45309;
+  --breadcrumbs-bg: #F1F5F9;
+  --link-fg: #B45309;
+  --link-hover-color: #92400E;
+  --link-selected-fg: #92400E;
+  --hairline-color: #E2E8F0;
+  --border-color: #E2E8F0;
+  --darkened-bg: #E2E8F0;
+  --selected-bg: #F1F5F9;
+  --selected-row: #FEF3C7;
   --button-fg: #FFFFFF;
-  --button-bg: #1C1917;
-  --button-hover-bg: #2E2A27;
-  --default-button-bg: #A85A3C;
-  --default-button-hover-bg: #8C472E;
-  --close-button-bg: #888;
-  --close-button-hover-bg: #555;
-  --delete-button-bg: #BA3C2A;
-  --delete-button-hover-bg: #962F20;
-  --object-tools-fg: #1C1917;
+  --button-bg: #0F172A;
+  --button-hover-bg: #1E293B;
+  --default-button-bg: #B45309;
+  --default-button-hover-bg: #92400E;
+  --close-button-bg: #64748B;
+  --close-button-hover-bg: #475569;
+  --delete-button-bg: #DC2626;
+  --delete-button-hover-bg: #B91C1C;
+  --object-tools-fg: #0F172A;
   --object-tools-bg: #FFFFFF;
-  --object-tools-hover-bg: #F4EFE6;
+  --object-tools-hover-bg: #F1F5F9;
   --nuam-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -107,7 +107,7 @@ body {
   right: 0;
   height: 3px;
   z-index: 9999;
-  background: linear-gradient(90deg, #1C1917 0%, #A85A3C 50%, #8C6F3D 100%);
+  background: linear-gradient(90deg, #0F172A 0%, #B45309 50%, #F59E0B 100%);
   overflow: hidden;
   pointer-events: none;
 }
@@ -123,7 +123,7 @@ body {
 
 #header {
   background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color) !important;
   color: var(--body-fg) !important;
   padding: 16px 32px !important;
@@ -134,15 +134,15 @@ body {
 }
 
 #branding h1 {
-  font-family: 'Newsreader', serif !important;
-  font-size: 22px !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
-  color: #1C1917 !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  color: #0F172A !important;
 }
 
 #branding h1 a:link, #branding h1 a:visited {
-  color: #1C1917 !important;
+  color: #0F172A !important;
   transition: color 180ms var(--nuam-ease);
 }
 
@@ -179,7 +179,7 @@ div.breadcrumbs {
 }
 
 .messagelist li {
-  border-radius: 8px !important;
+  border-radius: 9px !important;
   margin-bottom: 10px !important;
   animation: nuamAdminNoticeIn 280ms var(--nuam-ease) both;
 }
@@ -187,8 +187,8 @@ div.breadcrumbs {
 .module {
   background: #FFFFFF !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.035) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
   overflow: hidden !important;
   margin-bottom: 24px !important;
   transition: transform 220ms var(--nuam-ease), box-shadow 220ms var(--nuam-ease), border-color 220ms ease;
@@ -196,8 +196,8 @@ div.breadcrumbs {
 }
 
 .module:hover {
-  box-shadow: 0 10px 26px rgba(28, 25, 23, 0.065) !important;
-  border-color: #D7CBB9 !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07) !important;
+  border-color: #CBD5E1 !important;
 }
 
 #content-related .module {
@@ -205,11 +205,12 @@ div.breadcrumbs {
 }
 
 .module caption, .module h2 {
-  font-family: 'Newsreader', serif !important;
-  font-size: 17px !important;
-  font-weight: 600 !important;
-  background: #F4EFE6 !important;
-  color: #1C1917 !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
   border-bottom: 1px solid var(--border-color) !important;
   padding: 12px 18px !important;
 }
@@ -219,7 +220,7 @@ div.breadcrumbs {
 }
 
 .module table tbody tr:hover {
-  background-color: var(--selected-row) !important;
+  background-color: #F8FAFC !important;
 }
 
 .module table tbody tr th a,
@@ -228,13 +229,13 @@ div.breadcrumbs {
 }
 
 #changelist table thead th {
-  background: #F4EFE6 !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 12px !important;
+  background: #F1F5F9 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.04em !important;
-  color: #57534E !important;
+  color: #475569 !important;
   border-bottom: 1px solid var(--border-color) !important;
 }
 
@@ -253,14 +254,14 @@ div.breadcrumbs {
 #changelist table tbody tr:nth-child(8) { animation-delay: 195ms; }
 
 #changelist table tbody tr:hover {
-  background-color: var(--selected-row) !important;
+  background-color: #FEF3C7 !important;
 }
 
 .button, input[type=submit], input[type=button], .submit-row input, a.button {
   background: var(--button-bg) !important;
   color: #FFFFFF !important;
   border: none !important;
-  border-radius: 8px !important;
+  border-radius: 9px !important;
   font-weight: 600 !important;
   font-size: 13px !important;
   padding: 9px 18px !important;
@@ -271,7 +272,7 @@ div.breadcrumbs {
 .button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover {
   background: var(--button-hover-bg) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(28, 25, 23, 0.14) !important;
+  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.16) !important;
 }
 
 .button:active, input[type=submit]:active, input[type=button]:active, a.button:active {
@@ -284,14 +285,14 @@ div.breadcrumbs {
 
 .button.default:hover, input[type=submit].default:hover, .submit-row input.default:hover {
   background: var(--default-button-hover-bg) !important;
-  box-shadow: 0 6px 16px rgba(168, 90, 60, 0.25) !important;
+  box-shadow: 0 8px 18px rgba(180, 83, 9, 0.25) !important;
 }
 
 /* Pantalla de login limpia y animada */
 .login {
   background:
-    radial-gradient(circle at 18% 15%, rgba(168, 90, 60, 0.08), transparent 42%),
-    radial-gradient(circle at 82% 85%, rgba(140, 111, 61, 0.08), transparent 42%),
+    radial-gradient(circle at 18% 15%, rgba(245, 158, 11, 0.10), transparent 42%),
+    radial-gradient(circle at 82% 85%, rgba(16, 185, 129, 0.07), transparent 42%),
     var(--body-bg) !important;
 }
 
@@ -307,8 +308,8 @@ div.breadcrumbs {
   position: relative;
   background: #FFFFFF !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 18px 42px rgba(28, 25, 23, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 22px 46px rgba(15, 23, 42, 0.09) !important;
   max-width: 440px !important;
   margin: 60px auto !important;
   overflow: hidden !important;
@@ -320,7 +321,7 @@ div.breadcrumbs {
   display: block;
   height: 4px;
   width: 100%;
-  background: linear-gradient(90deg, #1C1917 0%, #A85A3C 55%, #8C6F3D 100%);
+  background: linear-gradient(90deg, #0F172A 0%, #B45309 55%, #F59E0B 100%);
 }
 
 .login .form-row {
@@ -330,12 +331,12 @@ div.breadcrumbs {
 
 .login input[type=text], .login input[type=password], .login input[type=email] {
   border: 1px solid var(--border-color) !important;
-  border-radius: 8px !important;
+  border-radius: 9px !important;
   padding: 10px 14px !important;
   width: 100% !important;
   box-sizing: border-box !important;
   font-family: inherit !important;
-  background: #FDFCFB !important;
+  background: #F8FAFC !important;
   transition: border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease !important;
 }
 
@@ -343,7 +344,7 @@ div.breadcrumbs {
   border-color: var(--secondary) !important;
   background: #FFFFFF !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(168, 90, 60, 0.14) !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16) !important;
 }
 
 .login .submit-row {
@@ -353,11 +354,11 @@ div.breadcrumbs {
 .login .submit-row input {
   width: 100% !important;
   padding: 11px 18px !important;
-  background: var(--secondary) !important;
+  background: var(--primary) !important;
 }
 
 .login .submit-row input:hover {
-  background: var(--default-button-hover-bg) !important;
+  background: var(--secondary) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

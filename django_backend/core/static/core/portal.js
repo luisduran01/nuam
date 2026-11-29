@@ -289,12 +289,23 @@
       var f8El = document.getElementById('jur-f8');
       var f10El = document.getElementById('jur-f10');
       var f15El = document.getElementById('jur-f15');
+      var sumEl = document.getElementById('jur-sum');
+      var bar8El = document.getElementById('jur-bar-8');
+      var bar10El = document.getElementById('jur-bar-10');
+      var bar15El = document.getElementById('jur-bar-15');
       var ruleEl = document.getElementById('jur-rule');
       if (issuerEl) issuerEl.textContent = spec.sampleIssuer + ' (' + spec.currency + ')';
       if (metaEl) metaEl.textContent = spec.sampleRut + ' · ' + spec.exchange + ' · ' + spec.authority;
       if (f8El) f8El.textContent = spec.factor8;
       if (f10El) f10El.textContent = spec.factor10;
       if (f15El) f15El.textContent = spec.factor15;
+      var v8 = parseFloat(spec.factor8) || 0;
+      var v10 = parseFloat(spec.factor10) || 0;
+      var v15 = parseFloat(spec.factor15) || 0;
+      if (sumEl) sumEl.textContent = (v8 + v10 + v15).toFixed(6) + ' / 1.000000';
+      if (bar8El) bar8El.style.width = Math.max(2, v8 * 100) + '%';
+      if (bar10El) bar10El.style.width = Math.max(2, v10 * 100) + '%';
+      if (bar15El) bar15El.style.width = (v15 > 0 ? Math.max(2, v15 * 100) : 0) + '%';
       if (ruleEl) ruleEl.textContent = spec.rule;
     }
     jButtons.forEach(function (btn) {
@@ -314,9 +325,13 @@
       var titleEl = document.getElementById('pipe-title');
       var sumEl = document.getElementById('pipe-summary');
       var ruleEl = document.getElementById('pipe-rule');
+      var badgeEl = document.getElementById('pipe-step-badge');
+      var fillEl = document.getElementById('pipe-progress-fill');
       if (titleEl) titleEl.textContent = item.step + '. ' + item.title;
       if (sumEl) sumEl.textContent = item.summary;
       if (ruleEl) ruleEl.textContent = item.rule;
+      if (badgeEl) badgeEl.textContent = 'Paso ' + item.step + ' / 04';
+      if (fillEl) fillEl.style.width = (((idx + 1) / PIPELINE_STEPS.length) * 100) + '%';
     }
     pButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -557,7 +572,7 @@
 
     var byMarket = s.byMarket || [];
     var totalM = byMarket.reduce(function (acc, m) { return acc + (m.count || 0); }, 0) || 1;
-    var colors = { CL: '#A85A3C', PE: '#8C6F3D', CO: '#3F5B46' };
+    var colors = { CL: '#B45309', PE: '#F59E0B', CO: '#059669' };
     var circumference = 2 * Math.PI * 54;
     var offsetAcc = 0;
 
@@ -582,7 +597,7 @@
       seg.setAttribute('cy', '70');
       seg.setAttribute('r', '54');
       seg.setAttribute('fill', 'none');
-      seg.setAttribute('stroke', colors[m.market] || '#A85A3C');
+      seg.setAttribute('stroke', colors[m.market] || '#B45309');
       seg.setAttribute('stroke-width', '16');
       seg.setAttribute('stroke-dasharray', dash + ' ' + circumference);
       seg.setAttribute('stroke-dashoffset', String(-offsetAcc));
@@ -595,7 +610,7 @@
     var legendList = el('div', { style: 'flex:1;display:flex;flex-direction:column;gap:10px;' }, byMarket.map(function (m) {
       return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:12.5px;' }, [
         el('span', { style: 'display:inline-flex;align-items:center;gap:8px;' }, [
-          el('span', { style: 'width:10px;height:10px;border-radius:3px;background:' + (colors[m.market] || '#A85A3C') }),
+          el('span', { style: 'width:10px;height:10px;border-radius:3px;background:' + (colors[m.market] || '#B45309') }),
           m.label
         ]),
         el('span', { className: 'font-mono tabular-nums', textContent: m.count + ' · ' + formatMoney(m.montoTotal) })

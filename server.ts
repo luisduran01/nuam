@@ -146,12 +146,16 @@ function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 const seedPassphrase = process.env.NUAM_SEED_PASSWORD || 'nuam2026';
+const allowedFrontendEmail = (process.env.NUAM_FRONTEND_ADMIN_EMAIL || 'admin@nuam.com').trim().toLowerCase();
 const userPasswordHashes = new Map<string, string>([
   ['admin@nuam.com', hashPassword(seedPassphrase)],
   ['operador@nuam.com', hashPassword(seedPassphrase)],
   ['consultor@nuam.com', hashPassword(seedPassphrase)],
   ['emisor.lima@nuam.com', hashPassword(seedPassphrase)],
 ]);
+if (!userPasswordHashes.has(allowedFrontendEmail)) {
+  userPasswordHashes.set(allowedFrontendEmail, hashPassword(seedPassphrase));
+}
 
 const qualificationsStore: TaxQualification[] = [
   {
