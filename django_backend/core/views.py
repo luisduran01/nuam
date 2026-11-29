@@ -42,7 +42,12 @@ from .serializers import (
     NuamUserSerializer,
     TaxQualificationSerializer,
 )
-from .supabase_client import get_supabase_client, sync_audit_to_supabase
+from .supabase_client import (
+    get_supabase_client,
+    hydrate_from_supabase,
+    sync_audit_to_supabase,
+    sync_queryset_to_supabase,
+)
 
 ROLE_CATALOG = [
     {
@@ -110,6 +115,7 @@ def _log_audit(request, action_name: str, module: str, detail: str, user_overrid
         detail=detail,
     )
     sync_audit_to_supabase({
+        'id': str(log.id),
         'action': action_name,
         'module': module,
         'user_name': user_name,
@@ -117,6 +123,7 @@ def _log_audit(request, action_name: str, module: str, detail: str, user_overrid
         'ip_address': ip_addr,
         'hash_code': hash_code,
         'detail': detail,
+        'created_at': log.created_at.isoformat() if log.created_at else timezone.now().isoformat(),
     })
     return log
 
@@ -410,6 +417,7 @@ def portal_login_view(request):
         )
 
     ensure_database_ready()
+    hydrate_from_supabase()
     normalized_email = email.strip().lower()
     user = authenticate(request._request, username=normalized_email, password=password)
     if user is None:
@@ -462,6 +470,7 @@ def frontend_access_view(request):
         )
 
     ensure_database_ready()
+    hydrate_from_supabase()
     user = authenticate(request._request, username=normalized_email, password=password)
     if user is None:
         return Response(
@@ -565,6 +574,7 @@ def roles_view(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_summary_view(request):
+    hydrate_from_supabase()
     quals = TaxQualification.objects.all()
     total = quals.count()
     vigentes = quals.filter(estado='VIGENTE').count()
@@ -629,8 +639,11 @@ def dj1948_template_view(request):
 def dj1948_present_view(request):
     year = int(request.data.get('year') or 2024)
     qs = TaxQualification.objects.filter(ejercicio=year, estado='VIGENTE')
-    count = qs.count()
-    qs.update(estado='PRESENTADO', updated_at=timezone.now())
+    target_ids = list(qs.values_list('id', flat=True))
+    count = len(target_ids)
+    if count:
+        qs.update(estado='PRESENTADO', updated_at=timezone.now())
+        sync_queryset_to_supabase(TaxQualification.objects.filter(id__in=target_ids))
     folio = f'DJ1948-{year}-{str(timezone.now().timestamp()).replace(".", "")[-6:]}'
     _log_audit(request, 'PRESENTACION_DJ1948', 'DJ1948', f'Folio {folio} emitido ({count} registros).')
     return Response({'presentedCount': count, 'folio': folio})
@@ -659,6 +672,14 @@ class UserViewSet(viewsets.ModelViewSet):
             return [IsNuamAdmin()]
         return [IsAuthenticated()]
 
+    def list(self, request, *args, **kwargs):
+        hydrate_from_supabase()
+        return super().list(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        return super().update(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         user = serializer.save()
         _log_audit(self.request, 'CREAR_USUARIO', 'ADMIN_USUARIOS', f'Usuario creado: {user.email} ({user.role})')
@@ -683,6 +704,14 @@ class TaxQualificationViewSet(viewsets.ModelViewSet):
             return [IsNuamAdmin()]
         return [IsNuamOperatorOrAdmin()]
 
+    def list(self, request, *args, **kwargs):
+        hydrate_from_supabase()
+        return super().list(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        return super().update(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         obj = serializer.save(owner=self.request.user, created_by_name=self.request.user.full_name)
         _log_audit(self.request, 'CREAR_CALIFICACION', 'CALIFICACIONES', f'{obj.emisor} ({obj.mercado})')
@@ -706,6 +735,14 @@ class Dj1948BatchViewSet(viewsets.ModelViewSet):
         if self.action == 'destroy':
             return [IsNuamAdmin()]
         return [IsNuamOperatorOrAdmin()]
+
+    def list(self, request, *args, **kwargs):
+        hydrate_from_supabase()
+        return super().list(request, *args, **kwargs)
+
+    def update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        return super().update(request, *args, **kwargs)
 
     @action(detail=False, methods=['post'], url_path='upload')
     def upload(self, request):
@@ -772,3 +809,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all()
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated]
+
+    def list(self, request, *args, **kwargs):
+        hydrate_from_supabase()
+        return super().list(request, *args, **kwargs)

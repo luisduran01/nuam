@@ -289,3 +289,115 @@ class AssistantApiTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 429)
+
+
+class UserAndQualificationPersistenceTests(TestCase):
+    def setUp(self):
+        self.admin = NuamUser.objects.create_superuser(
+            email='admin@nuam.com',
+            password='admin-password-123',
+            full_name='Admin Principal',
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+
+    def test_create_user_and_partial_put_persist_in_database(self):
+        create_res = self.client.post(
+            '/api/users',
+            {
+                'email': 'Nuevo.Operador@NUAM.com',
+                'fullName': 'Nuevo Operador',
+                'role': 'admin',
+                'market': 'CL',
+                'password': 'clave-segura-2026',
+            },
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, 201)
+        user_id = create_res.data['id']
+
+        created = NuamUser.objects.get(id=user_id)
+        self.assertEqual(created.email, 'nuevo.operador@nuam.com')
+        self.assertEqual(created.username, 'nuevo.operador@nuam.com')
+        self.assertTrue(created.is_staff)
+        self.assertTrue(created.is_superuser)
+        self.assertTrue(created.is_active)
+        self.assertTrue(created.check_password('clave-segura-2026'))
+
+        # Partial PUT without email (mirrors portal.js & frontend api.ts)
+        edit_res = self.client.put(
+            f'/api/users/{user_id}',
+            {'fullName': 'Operador Editado', 'role': 'operador', 'market': 'PE'},
+            format='json',
+        )
+        self.assertEqual(edit_res.status_code, 200)
+        created.refresh_from_db()
+        self.assertEqual(created.full_name, 'Operador Editado')
+        self.assertEqual(created.role, 'operador')
+        self.assertEqual(created.market, 'PE')
+        self.assertFalse(created.is_staff)
+
+        # Partial PUT toggling active only
+        toggle_res = self.client.put(
+            f'/api/users/{user_id}',
+            {'active': False},
+            format='json',
+        )
+        self.assertEqual(toggle_res.status_code, 200)
+        created.refresh_from_db()
+        self.assertFalse(created.active)
+        self.assertFalse(created.is_active)
+
+    def test_qualification_create_and_partial_approve_put_persist(self):
+        res = self.client.post(
+            '/api/qualifications',
+            {
+                'emisor': 'Emisor Persistente S.A.',
+                'rutEmisor': '76.123.456-7',
+                'mercado': 'CL',
+                'ejercicio': 2025,
+                'tipoRenta': 'Dividendos Ordinarios DJ1948',
+                'montoBruto': 50000000,
+                'factor8': 0.25,
+                'factor10': 0.12,
+                'factor15': 0.04,
+                'estado': 'BORRADOR',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, 201)
+        qual_id = res.data['id']
+
+        # Partial PUT approving status
+        approve_res = self.client.put(
+            f'/api/qualifications/{qual_id}',
+            {'estado': 'VIGENTE'},
+            format='json',
+        )
+        self.assertEqual(approve_res.status_code, 200)
+        qual = TaxQualification.objects.get(id=qual_id)
+        self.assertEqual(qual.estado, 'VIGENTE')
+
+    def test_admin_creation_form_persists_normalized_user(self):
+        from .admin import NuamUserCreationForm
+
+        form = NuamUserCreationForm(
+            data={
+                'email': 'Admin.Nuevo@NUAM.com',
+                'full_name': 'Admin Nuevo',
+                'role': 'admin',
+                'market': 'REGIONAL',
+                'active': True,
+                'password1': 'NuamClaveSegura#2026',
+                'password2': 'NuamClaveSegura#2026',
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        saved = form.save()
+        fetched = NuamUser.objects.get(pk=saved.pk)
+        self.assertEqual(fetched.email, 'admin.nuevo@nuam.com')
+        self.assertEqual(fetched.username, 'admin.nuevo@nuam.com')
+        self.assertTrue(fetched.is_staff)
+        self.assertTrue(fetched.is_superuser)
+        self.assertTrue(fetched.is_active)
+

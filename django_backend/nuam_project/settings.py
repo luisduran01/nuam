@@ -71,7 +71,30 @@ AUTH_USER_MODEL = 'core.NuamUser'
 
 SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip()
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '').strip()
-RAW_DB_URL = (os.environ.get('SUPABASE_DB_URL') or os.environ.get('DATABASE_URL') or '').strip()
+
+
+def _resolve_raw_db_url() -> str:
+    for env_key in (
+        'SUPABASE_DB_URL',
+        'DATABASE_URL',
+        'POSTGRES_URL_NON_POOLING',
+        'POSTGRES_URL',
+        'POSTGRES_PRISMA_URL',
+    ):
+        val = (os.environ.get(env_key) or '').strip()
+        if val:
+            return val
+    pg_host = (os.environ.get('PGHOST') or '').strip()
+    pg_user = (os.environ.get('PGUSER') or '').strip()
+    pg_password = (os.environ.get('PGPASSWORD') or '').strip()
+    pg_db = (os.environ.get('PGDATABASE') or 'postgres').strip()
+    pg_port = (os.environ.get('PGPORT') or '5432').strip()
+    if pg_host and pg_user:
+        return f'postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}'
+    return ''
+
+
+RAW_DB_URL = _resolve_raw_db_url()
 
 
 def _sanitize_db_url(raw_url: str) -> str:
@@ -81,9 +104,10 @@ def _sanitize_db_url(raw_url: str) -> str:
         parsed = urlparse(raw_url)
         if parsed.scheme.startswith('postgres'):
             qs = parse_qs(parsed.query, keep_blank_values=True)
-            # pgbouncer=true es usado por Prisma/Supabase pooler y rompe psycopg2
+            # pgbouncer=true / supa / connection_limit rompen psycopg2
             qs.pop('pgbouncer', None)
             qs.pop('connection_limit', None)
+            qs.pop('supa', None)
             clean_query = urlencode(qs, doseq=True)
             return urlunparse(parsed._replace(query=clean_query))
     except Exception:
@@ -99,14 +123,16 @@ def _postgres_probe_ok(db_cfg: dict) -> bool:
         import psycopg2
 
         opts = db_cfg.get('OPTIONS', {})
+        host = db_cfg.get('HOST') or 'localhost'
+        default_ssl = 'disable' if host in ('localhost', '127.0.0.1') else 'require'
         conn = psycopg2.connect(
             dbname=db_cfg.get('NAME') or 'postgres',
             user=db_cfg.get('USER') or 'postgres',
             password=db_cfg.get('PASSWORD') or '',
-            host=db_cfg.get('HOST') or 'localhost',
+            host=host,
             port=int(db_cfg.get('PORT') or 5432),
-            sslmode=opts.get('sslmode', 'require'),
-            connect_timeout=3,
+            sslmode=opts.get('sslmode', default_ssl),
+            connect_timeout=5,
         )
         conn.close()
         return True
@@ -116,9 +142,11 @@ def _postgres_probe_ok(db_cfg: dict) -> bool:
 
 _use_postgres = False
 if SUPABASE_DB_URL:
-    database_options = {'conn_max_age': 0}
+    database_options = {'conn_max_age': 0 if IS_VERCEL else 60}
     if SUPABASE_DB_URL.lower().startswith(('postgres://', 'postgresql://')):
-        database_options['ssl_require'] = True
+        parsed_host = urlparse(SUPABASE_DB_URL).hostname or ''
+        if parsed_host not in ('localhost', '127.0.0.1'):
+            database_options['ssl_require'] = True
     _parsed_db = dj_database_url.parse(
         SUPABASE_DB_URL,
         **database_options,
@@ -133,7 +161,7 @@ if SUPABASE_DB_URL:
         _use_postgres = True
 
 if not _use_postgres:
-    # En Vercel /var/task es de solo lectura: usar /tmp para SQLite sin fallar en /admin
+    # En Vercel /var/task es de solo lectura: usar /tmp para SQLite (sincronizado con Supabase REST si está configurado)
     sqlite_path = Path('/tmp/nuam_db.sqlite3') if IS_VERCEL else (BASE_DIR / 'db.sqlite3')
     DATABASES = {
         'default': {
@@ -149,6 +177,7 @@ if IS_VERCEL:
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',

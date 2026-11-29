@@ -199,8 +199,25 @@
     }
 
     if (!res.ok) {
-      var msg = (data && (data.error || data.detail)) || ('Error HTTP ' + res.status);
-      throw new Error(msg);
+      var msg = '';
+      if (data && typeof data === 'object') {
+        if (typeof data.error === 'string' && data.error) {
+          msg = data.error;
+        } else if (typeof data.detail === 'string' && data.detail) {
+          msg = data.detail;
+        } else {
+          var keys = Object.keys(data).filter(function (k) { return k !== 'rawText'; });
+          if (keys.length > 0) {
+            var firstVal = data[keys[0]];
+            if (Array.isArray(firstVal) && firstVal.length > 0) {
+              msg = String(firstVal[0]);
+            } else if (typeof firstVal === 'string') {
+              msg = firstVal;
+            }
+          }
+        }
+      }
+      throw new Error(msg || ('Error HTTP ' + res.status));
     }
     return data;
   }
@@ -680,6 +697,9 @@
       return true;
     });
 
+    var actionErr = el('div', { className: 'alert-box alert-error hidden' });
+    container.appendChild(actionErr);
+
     var tbody = el('tbody', null, filtered.map(function (item, idx) {
       var actionsCell = el('td', { style: 'text-align:right;white-space:nowrap;' });
       if (perms.editQualification && item.estado === 'BORRADOR') {
@@ -689,11 +709,17 @@
           style: 'margin-right:6px;',
           textContent: 'Aprobar',
           onClick: async function () {
-            await apiFetch('/api/qualifications/' + item.id, {
-              method: 'PUT',
-              body: JSON.stringify({ estado: 'VIGENTE' })
-            });
-            await refreshAllWorkspaceData();
+            try {
+              actionErr.classList.add('hidden');
+              await apiFetch('/api/qualifications/' + item.id, {
+                method: 'PUT',
+                body: JSON.stringify({ estado: 'VIGENTE' })
+              });
+              await refreshAllWorkspaceData();
+            } catch (err) {
+              actionErr.textContent = err.message || 'No se pudo aprobar la calificación.';
+              actionErr.classList.remove('hidden');
+            }
           }
         }));
       }
@@ -712,8 +738,14 @@
           className: 'btn btn-outline btn-sm',
           textContent: 'Eliminar',
           onClick: async function () {
-            await apiFetch('/api/qualifications/' + item.id, { method: 'DELETE' });
-            await refreshAllWorkspaceData();
+            try {
+              actionErr.classList.add('hidden');
+              await apiFetch('/api/qualifications/' + item.id, { method: 'DELETE' });
+              await refreshAllWorkspaceData();
+            } catch (err) {
+              actionErr.textContent = err.message || 'No se pudo eliminar la calificación.';
+              actionErr.classList.remove('hidden');
+            }
           }
         }));
       }
@@ -935,6 +967,9 @@
       ]));
     }
 
+    var userErrBanner = el('div', { className: 'alert-box alert-error hidden' });
+    container.appendChild(userErrBanner);
+
     var table = el('div', { className: 'data-table-wrap' }, [
       el('div', { style: 'overflow-x:auto;' }, [
         el('table', { className: 'data-table' }, [
@@ -959,13 +994,35 @@
                 act.appendChild(el('button', {
                   type: 'button',
                   className: 'btn btn-outline btn-sm',
+                  style: 'margin-right:6px;',
                   textContent: u.active ? 'Desactivar' : 'Activar',
                   onClick: async function () {
-                    await apiFetch('/api/users/' + u.id, {
-                      method: 'PUT',
-                      body: JSON.stringify({ active: !u.active })
-                    });
-                    await refreshAllWorkspaceData();
+                    try {
+                      userErrBanner.classList.add('hidden');
+                      await apiFetch('/api/users/' + u.id, {
+                        method: 'PUT',
+                        body: JSON.stringify({ active: !u.active })
+                      });
+                      await refreshAllWorkspaceData();
+                    } catch (err) {
+                      userErrBanner.textContent = err.message || 'No se pudo actualizar el usuario.';
+                      userErrBanner.classList.remove('hidden');
+                    }
+                  }
+                }));
+                act.appendChild(el('button', {
+                  type: 'button',
+                  className: 'btn btn-outline btn-sm',
+                  textContent: 'Eliminar',
+                  onClick: async function () {
+                    try {
+                      userErrBanner.classList.add('hidden');
+                      await apiFetch('/api/users/' + u.id, { method: 'DELETE' });
+                      await refreshAllWorkspaceData();
+                    } catch (err) {
+                      userErrBanner.textContent = err.message || 'No se pudo eliminar el usuario.';
+                      userErrBanner.classList.remove('hidden');
+                    }
                   }
                 }));
               }
@@ -1121,31 +1178,45 @@
       var estado = el('select', { className: 'form-select' }, ['VIGENTE', 'BORRADOR', 'PRESENTADO'].map(function (st) {
         return el('option', { value: st, textContent: st, selected: editing ? editing.estado === st : st === 'VIGENTE' });
       }));
+      var errBox = el('div', { className: 'alert-box alert-error hidden' });
+      var saveBtn = el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar' });
 
       return el('form', {
         onSubmit: async function (e) {
           e.preventDefault();
-          var payload = {
-            emisor: emisor.value.trim(),
-            rutEmisor: rut.value.trim(),
-            mercado: mercado.value,
-            ejercicio: Number(ejercicio.value),
-            tipoRenta: editing ? editing.tipoRenta : 'Dividendos Ordinarios DJ1948',
-            montoBruto: Number(monto.value),
-            factor8: editing ? editing.factor8 : 0.273972,
-            factor10: editing ? editing.factor10 : 0.145,
-            factor15: editing ? editing.factor15 : 0.05,
-            estado: estado.value
-          };
-          if (editing) {
-            await apiFetch('/api/qualifications/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
-          } else {
-            await apiFetch('/api/qualifications', { method: 'POST', body: JSON.stringify(payload) });
+          errBox.classList.add('hidden');
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Guardando...';
+          try {
+            var payload = {
+              emisor: emisor.value.trim(),
+              rutEmisor: rut.value.trim(),
+              mercado: mercado.value,
+              ejercicio: Number(ejercicio.value),
+              tipoRenta: editing ? editing.tipoRenta : 'Dividendos Ordinarios DJ1948',
+              montoBruto: Number(monto.value),
+              factor8: editing ? editing.factor8 : 0.273972,
+              factor10: editing ? editing.factor10 : 0.145,
+              factor15: editing ? editing.factor15 : 0.05,
+              estado: estado.value
+            };
+            if (editing) {
+              await apiFetch('/api/qualifications/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
+            } else {
+              await apiFetch('/api/qualifications', { method: 'POST', body: JSON.stringify(payload) });
+            }
+            close();
+            await refreshAllWorkspaceData();
+          } catch (err) {
+            errBox.textContent = err.message || 'No se pudo guardar la calificación.';
+            errBox.classList.remove('hidden');
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Guardar';
           }
-          close();
-          await refreshAllWorkspaceData();
         }
       }, [
+        errBox,
         el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Razón Social Emisor' }), emisor]),
         el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'RUT / RUC / NIT' }), rut]),
         el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;' }, [
@@ -1158,7 +1229,7 @@
         ]),
         el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px;' }, [
           el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cancelar', onClick: close }),
-          el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar' })
+          saveBtn
         ])
       ]);
     });
@@ -1170,6 +1241,30 @@
         return el('option', { value: y, textContent: y, selected: y === 2025 });
       }));
       var out = el('div', { className: 'alert-box hidden' });
+      var submitBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-accent',
+        textContent: 'Emitir Presentación',
+        onClick: async function () {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Emitiendo...';
+          try {
+            var res = await apiFetch('/api/dj1948/present', {
+              method: 'POST',
+              body: JSON.stringify({ year: Number(yearSel.value) })
+            });
+            out.textContent = 'Folio emitido: ' + res.folio + ' (' + res.presentedCount + ' registros).';
+            out.className = 'alert-box alert-success';
+            await refreshAllWorkspaceData();
+          } catch (err) {
+            out.textContent = err.message || 'No se pudo emitir la presentación.';
+            out.className = 'alert-box alert-error';
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Emitir Presentación';
+          }
+        }
+      });
 
       return el('div', null, [
         el('p', { style: 'font-size:12.5px;color:var(--text-soft);margin-bottom:14px;', textContent: 'Consolida las calificaciones vigentes del año tributario y emite folio oficial regional.' }),
@@ -1177,20 +1272,7 @@
         out,
         el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;' }, [
           el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cerrar', onClick: close }),
-          el('button', {
-            type: 'button',
-            className: 'btn btn-accent',
-            textContent: 'Emitir Presentación',
-            onClick: async function () {
-              var res = await apiFetch('/api/dj1948/present', {
-                method: 'POST',
-                body: JSON.stringify({ year: Number(yearSel.value) })
-              });
-              out.textContent = 'Folio emitido: ' + res.folio + ' (' + res.presentedCount + ' registros).';
-              out.className = 'alert-box alert-success';
-              await refreshAllWorkspaceData();
-            }
-          })
+          submitBtn
         ])
       ]);
     });
@@ -1207,27 +1289,43 @@
       var market = el('select', { className: 'form-select' }, ['REGIONAL', 'CL', 'PE', 'CO'].map(function (m) {
         return el('option', { value: m, textContent: m, selected: editing ? editing.market === m : m === 'REGIONAL' });
       }));
+      var activeChk = el('input', { type: 'checkbox', checked: editing ? Boolean(editing.active) : true });
+      var errBox = el('div', { className: 'alert-box alert-error hidden' });
+      var saveBtn = el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar Usuario' });
 
       return el('form', {
         onSubmit: async function (e) {
           e.preventDefault();
-          var payload = {
-            fullName: fullName.value.trim(),
-            role: role.value,
-            market: market.value
-          };
-          if (!editing) payload.email = email.value.trim().toLowerCase();
-          if (pass.value.trim()) payload.password = pass.value.trim();
+          errBox.classList.add('hidden');
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Guardando...';
+          try {
+            var payload = {
+              fullName: fullName.value.trim(),
+              role: role.value,
+              market: market.value,
+              active: Boolean(activeChk.checked)
+            };
+            if (!editing) payload.email = email.value.trim().toLowerCase();
+            if (pass.value.trim()) payload.password = pass.value.trim();
 
-          if (editing) {
-            await apiFetch('/api/users/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
-          } else {
-            await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(payload) });
+            if (editing) {
+              await apiFetch('/api/users/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
+            } else {
+              await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(payload) });
+            }
+            close();
+            await refreshAllWorkspaceData();
+          } catch (err) {
+            errBox.textContent = err.message || 'No se pudo guardar el usuario.';
+            errBox.classList.remove('hidden');
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Guardar Usuario';
           }
-          close();
-          await refreshAllWorkspaceData();
         }
       }, [
+        errBox,
         el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Nombre Completo' }), fullName]),
         el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Correo Institucional' }), email]),
         el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Contraseña' }), pass]),
@@ -1235,9 +1333,13 @@
           el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Rol' }), role]),
           el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Plaza' }), market])
         ]),
+        el('label', { style: 'display:inline-flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0 12px;cursor:pointer;' }, [
+          activeChk,
+          el('span', { textContent: 'Cuenta activa para iniciar sesión' })
+        ]),
         el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px;' }, [
           el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cancelar', onClick: close }),
-          el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar Usuario' })
+          saveBtn
         ])
       ]);
     });

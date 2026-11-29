@@ -67,15 +67,43 @@ class NuamUserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'lastLoginAt', 'createdAt']
 
+    def validate_email(self, value):
+        normalized = (value or '').strip().lower()
+        if not normalized:
+            raise serializers.ValidationError('El correo institucional es obligatorio.')
+        qs = NuamUser.objects.filter(email__iexact=normalized)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('Ya existe un usuario con este correo institucional.')
+        return normalized
+
     def create(self, validated_data):
-        password = validated_data.pop('password', None) or 'nuam2026!'
+        password = (validated_data.pop('password', None) or '').strip() or 'nuam2026!'
+        role = validated_data.get('role', 'consultor')
+        active = bool(validated_data.get('active', True))
+        validated_data['active'] = active
+        validated_data['is_active'] = active
+        if role == 'admin':
+            validated_data.setdefault('is_staff', True)
+            validated_data.setdefault('is_superuser', True)
         user = NuamUser.objects.create_user(password=password, **validated_data)
         return user
 
     def update(self, instance, validated_data):
-        password = validated_data.pop('password', None)
+        password = (validated_data.pop('password', None) or '').strip()
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+        if 'email' in validated_data and instance.email:
+            normalized = instance.email.strip().lower()
+            instance.email = normalized
+            instance.username = normalized[:150]
+        if 'active' in validated_data:
+            instance.is_active = bool(instance.active)
+        if 'role' in validated_data:
+            is_admin = instance.role == 'admin'
+            instance.is_staff = is_admin
+            instance.is_superuser = is_admin
         if password:
             instance.set_password(password)
         instance.save()

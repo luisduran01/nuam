@@ -9,8 +9,14 @@ class NuamUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
         if not email:
             raise ValueError('El correo institucional es obligatorio')
-        email = self.normalize_email(email)
-        extra_fields.setdefault('username', email)
+        email = self.normalize_email(email).strip().lower()
+        extra_fields['username'] = email
+        active_val = bool(extra_fields.get('active', True))
+        extra_fields['active'] = active_val
+        extra_fields.setdefault('is_active', active_val)
+        if extra_fields.get('role') == 'admin':
+            extra_fields.setdefault('is_staff', True)
+            extra_fields.setdefault('is_superuser', True)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
@@ -60,6 +66,40 @@ class NuamUser(AbstractUser):
     class Meta:
         db_table = 'nuam_users'
         ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None:
+            uf = set(update_fields)
+            if 'email' in uf and self.email:
+                normalized = self.email.strip().lower()
+                self.email = normalized
+                self.username = normalized[:150]
+                uf.add('username')
+            if 'active' in uf:
+                self.is_active = bool(self.active)
+                uf.add('is_active')
+            if 'role' in uf or 'is_superuser' in uf:
+                if self.is_superuser:
+                    self.role = 'admin'
+                    self.is_staff = True
+                    uf.update({'role', 'is_staff'})
+                elif self.role == 'admin':
+                    self.is_staff = True
+                    uf.add('is_staff')
+            kwargs['update_fields'] = list(uf)
+        else:
+            if self.email:
+                normalized = self.email.strip().lower()
+                self.email = normalized
+                self.username = normalized[:150]
+            self.is_active = bool(self.active)
+            if self.is_superuser:
+                self.role = 'admin'
+                self.is_staff = True
+            elif self.role == 'admin':
+                self.is_staff = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.full_name} ({self.role})'
