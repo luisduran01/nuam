@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Send, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCircle2, ExternalLink, Send, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { getApiUrl, nuamApi } from '../lib/api.ts';
 import type {
@@ -38,6 +38,11 @@ export const QualificationModal: React.FC<QualificationModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [validation, setValidation] = useState<TaxIdValidationResult | null>(null);
   const [validating, setValidating] = useState(false);
+  const [converterOpen, setConverterOpen] = useState(false);
+  const [montoF8, setMontoF8] = useState(20547900);
+  const [montoF10, setMontoF10] = useState(10875000);
+  const [montoF15, setMontoF15] = useState(3750000);
+  const [roundingMode, setRoundingMode] = useState<'round' | 'truncate'>('round');
 
   useEffect(() => {
     setValidation(null);
@@ -284,42 +289,144 @@ export const QualificationModal: React.FC<QualificationModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
-                      Factor 8
-                    </label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      value={factor8}
-                      onChange={(e) => setFactor8(Number(e.target.value) || 0)}
-                      className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
-                    />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-graphite-500 dark:text-graphite-400">
+                      Factores Tributarios DJ1948
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setConverterOpen((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-celeste-600 dark:text-celeste-300 hover:underline cursor-pointer"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>
+                        {converterOpen
+                          ? 'Ocultar conversor de montos'
+                          : 'Calcular factores desde montos'}
+                      </span>
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
-                      Factor 10
-                    </label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      value={factor10}
-                      onChange={(e) => setFactor10(Number(e.target.value) || 0)}
-                      className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
-                      Factor 15
-                    </label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      value={factor15}
-                      onChange={(e) => setFactor15(Number(e.target.value) || 0)}
-                      className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
-                    />
+
+                  {converterOpen && (
+                    <div className="rounded-lg border border-celeste-200 dark:border-celeste-800 bg-celeste-50/60 dark:bg-celeste-950/30 p-3 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-galaxy-900 dark:text-celeste-200">
+                          Conversor Monto Tributario → Factor (÷ Monto Bruto)
+                        </span>
+                        <select
+                          value={roundingMode}
+                          onChange={(e) =>
+                            setRoundingMode(e.target.value as 'round' | 'truncate')
+                          }
+                          className="h-7 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 text-[11px] text-graphite-800 dark:text-graphite-100"
+                        >
+                          <option value="round">Redondeo 6 decimales</option>
+                          <option value="truncate">Truncamiento 6 decimales</option>
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-graphite-600 dark:text-graphite-300 mb-0.5">
+                            Monto Crédito (F8)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={montoF8}
+                            onChange={(e) => setMontoF8(Math.max(0, Number(e.target.value) || 0))}
+                            className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-[11px] font-mono tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-graphite-600 dark:text-graphite-300 mb-0.5">
+                            Monto Retención (F10)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={montoF10}
+                            onChange={(e) => setMontoF10(Math.max(0, Number(e.target.value) || 0))}
+                            className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-[11px] font-mono tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-graphite-600 dark:text-graphite-300 mb-0.5">
+                            Monto Exento/Otros (F15)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={montoF15}
+                            onChange={(e) => setMontoF15(Math.max(0, Number(e.target.value) || 0))}
+                            className="w-full h-8 px-2 rounded border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-[11px] font-mono tabular-nums"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-[10px] font-mono text-graphite-500 dark:text-graphite-300">
+                          F = Monto / {montoBruto > 0 ? montoBruto.toLocaleString('es-CL') : '0'}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={montoBruto <= 0}
+                          onClick={() => {
+                            if (montoBruto <= 0) return;
+                            const calc = (val: number) => {
+                              const raw = val / montoBruto;
+                              return roundingMode === 'truncate'
+                                ? Math.trunc(raw * 1_000_000) / 1_000_000
+                                : Number(raw.toFixed(6));
+                            };
+                            setFactor8(calc(montoF8));
+                            setFactor10(calc(montoF10));
+                            setFactor15(calc(montoF15));
+                          }}
+                          className="px-3 py-1 rounded bg-galaxy-900 dark:bg-celeste-500 text-white dark:text-graphite-950 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          Aplicar Factores Calculados
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
+                        Factor 8
+                      </label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        value={factor8}
+                        onChange={(e) => setFactor8(Number(e.target.value) || 0)}
+                        className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
+                        Factor 10
+                      </label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        value={factor10}
+                        onChange={(e) => setFactor10(Number(e.target.value) || 0)}
+                        className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
+                        Factor 15
+                      </label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        value={factor15}
+                        onChange={(e) => setFactor15(Number(e.target.value) || 0)}
+                        className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
+                      />
+                    </div>
                   </div>
                 </div>
 

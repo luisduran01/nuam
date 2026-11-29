@@ -47,6 +47,22 @@ export interface QualificationRevision {
   }>;
 }
 
+export interface BatchRowDetail {
+  lineNumber: number;
+  emisor: string;
+  rutEmisor: string;
+  mercado: string;
+  ejercicio: number;
+  tipoRenta: string;
+  montoBruto: number;
+  factor8: number;
+  factor10: number;
+  factor15: number;
+  estado: string;
+  valid: boolean;
+  errors: string[];
+}
+
 export interface Dj1948Batch {
   id: string;
   displayId: number;
@@ -60,6 +76,7 @@ export interface Dj1948Batch {
   ownerId: string;
   uploadedByName: string;
   createdAt: string;
+  details?: BatchRowDetail[];
 }
 
 export interface AuditLog {

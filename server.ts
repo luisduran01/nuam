@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { registerExtendedBackendRoutes } from './serverFeatures.ts';
+import { registerExtendedBackendRoutes, validateTaxIdByMarket } from './serverFeatures.ts';
 import type {
   AuditLog,
   AuthSession,
+  BatchRowDetail,
   BatchStatus,
   DashboardSummary,
   Dj1948Batch,
@@ -326,6 +327,41 @@ const batchesStore: Dj1948Batch[] = [
     ownerId: 'usr-oper-002',
     uploadedByName: 'Operador Bursátil NUAM',
     createdAt: '2026-11-21T16:40:00Z',
+    details: [
+      {
+        lineNumber: 2,
+        emisor: 'Credicorp Ltd.',
+        rutEmisor: '20100047218',
+        mercado: 'PE',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Acciones Comunes BVL',
+        montoBruto: 62000000,
+        factor8: 0.05,
+        factor10: 0.295,
+        factor15: 0.0,
+        estado: 'VIGENTE',
+        valid: true,
+        errors: [],
+      },
+      {
+        lineNumber: 3,
+        emisor: 'Emisor Andino S.A.',
+        rutEmisor: '76.123.456-0',
+        mercado: 'CL',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Ordinarios DJ1948',
+        montoBruto: 38500000,
+        factor8: 0.72,
+        factor10: 0.35,
+        factor15: 0.05,
+        estado: 'BORRADOR',
+        valid: false,
+        errors: [
+          'Suma factores (1.12) > 1.0',
+          'Dígito verificador RUT Módulo 11 inválido para 76.123.456-0.',
+        ],
+      },
+    ],
   },
 ];
 
@@ -1335,36 +1371,72 @@ async function createApp() {
       const rows =
         lines.length > 1 && lines[0].toUpperCase().includes('EMISOR') ? lines.slice(1) : lines;
 
+      const details: BatchRowDetail[] = [];
       let successCount = 0;
       let errorCount = 0;
       const now = new Date().toISOString();
+      const hasHeader = lines.length > 0 && lines[0].toUpperCase().includes('EMISOR');
 
-      for (const rowText of rows) {
+      rows.forEach((rowText, idx) => {
         const sep = rowText.includes(';') ? ';' : ',';
         const parts = rowText.split(sep).map((p) => p.trim());
-        if (parts.length < 6 || !parts[0]) {
-          errorCount += 1;
-          continue;
-        }
-        try {
-          const rawMarket = (parts[2] || '').toUpperCase();
-          const mercado: QualificationMarket =
-            rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
-          const rawStatus = (parts[9] || '').toUpperCase();
-          const estado: QualificationStatus =
-            rawStatus === 'BORRADOR' || rawStatus === 'PRESENTADO' ? rawStatus : 'VIGENTE';
+        const lineNumber = idx + (hasHeader ? 2 : 1);
+        const emisor = parts[0] || '';
+        const rutEmisor = parts[1] || '';
+        const rawMarket = (parts[2] || 'CL').toUpperCase();
+        const rowEjercicio = /^\d{4}$/.test(parts[3] || '') ? Number(parts[3]) : ejercicio;
+        const tipoRenta = parts[4] || 'Dividendos Ordinarios DJ1948';
+        const montoBruto = Number(parts[5]) || 0;
+        const factor8 = parts[6] ? Number(parts[6]) || 0 : 0;
+        const factor10 = parts[7] ? Number(parts[7]) || 0 : 0;
+        const factor15 = parts[8] ? Number(parts[8]) || 0 : 0;
+        const rawStatus = (parts[9] || 'VIGENTE').toUpperCase();
+        const estado: QualificationStatus =
+          rawStatus === 'BORRADOR' || rawStatus === 'PRESENTADO' ? rawStatus : 'VIGENTE';
 
+        const errors: string[] = [];
+        if (parts.length < 6 || !emisor) errors.push('Emisor vacío o columnas incompletas');
+        if (!['CL', 'PE', 'CO'].includes(rawMarket)) errors.push('Mercado inválido (use CL, PE o CO)');
+        if (montoBruto <= 0) errors.push('Monto bruto debe ser mayor a 0');
+
+        const marketTyped: QualificationMarket =
+          rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
+        const factorSum = Number((factor8 + factor10 + factor15).toFixed(6));
+        if (factorSum > 1) errors.push(`Suma de factores (${factorSum.toFixed(6)}) excede 1.000000`);
+        if (factor8 < 0 || factor10 < 0 || factor15 < 0) errors.push('Factores negativos no permitidos');
+
+        const taxCheck = validateTaxIdByMarket(marketTyped, rutEmisor, factor8, factor10, factor15);
+        if (!taxCheck.valid) errors.push(taxCheck.message);
+
+        const isValid = errors.length === 0;
+        details.push({
+          lineNumber,
+          emisor,
+          rutEmisor,
+          mercado: rawMarket,
+          ejercicio: rowEjercicio,
+          tipoRenta,
+          montoBruto,
+          factor8,
+          factor10,
+          factor15,
+          estado,
+          valid: isValid,
+          errors,
+        });
+
+        if (isValid) {
           qualificationsStore.unshift({
             id: `qual-${crypto.randomUUID().slice(0, 8)}`,
-            emisor: parts[0],
-            rutEmisor: parts[1] || '00.000.000-0',
-            mercado,
-            ejercicio: /^\d{4}$/.test(parts[3]) ? Number(parts[3]) : ejercicio,
-            tipoRenta: parts[4] || 'Dividendos Ordinarios DJ1948',
-            montoBruto: Number(parts[5]) || 0,
-            factor8: parts[6] ? Number(parts[6]) || 0 : 0,
-            factor10: parts[7] ? Number(parts[7]) || 0 : 0,
-            factor15: parts[8] ? Number(parts[8]) || 0 : 0,
+            emisor,
+            rutEmisor: rutEmisor || '00.000.000-0',
+            mercado: marketTyped,
+            ejercicio: rowEjercicio,
+            tipoRenta,
+            montoBruto,
+            factor8,
+            factor10,
+            factor15,
             estado,
             ownerId: req.nuamUser!.id,
             createdByName: req.nuamUser!.fullName,
@@ -1372,10 +1444,10 @@ async function createApp() {
             updatedAt: now,
           });
           successCount += 1;
-        } catch {
+        } else {
           errorCount += 1;
         }
-      }
+      });
 
       const nextDisplayId =
         batchesStore.reduce((max, b) => Math.max(max, b.displayId), 0) + 1;
@@ -1393,6 +1465,7 @@ async function createApp() {
         ownerId: req.nuamUser!.id,
         uploadedByName: req.nuamUser!.fullName,
         createdAt: now,
+        details,
       };
       batchesStore.unshift(batch);
 
@@ -1403,6 +1476,115 @@ async function createApp() {
         `${fileName} (${successCount} exitosos, ${errorCount} errores)`
       );
       res.status(201).json(batch);
+    }
+  );
+
+  app.post(
+    '/api/dj1948/batches/:id/reprocess',
+    requireAuth,
+    requireOperatorOrAdmin,
+    (req: AuthedRequest, res) => {
+      const batch = batchesStore.find((b) => b.id === req.params.id);
+      if (!batch) {
+        return res.status(404).json({ error: 'Lote DJ1948 no encontrado.' });
+      }
+      const submittedRows = Array.isArray(req.body?.rows)
+        ? (req.body.rows as BatchRowDetail[])
+        : [];
+      if (submittedRows.length === 0) {
+        return res.status(400).json({ error: 'Debe enviar al menos un registro corregido.' });
+      }
+
+      const existingDetails = batch.details ? [...batch.details] : [];
+      const now = new Date().toISOString();
+      let recoveredCount = 0;
+
+      for (const corrected of submittedRows) {
+        const emisor = String(corrected.emisor || '').trim();
+        const rutEmisor = String(corrected.rutEmisor || '').trim();
+        const rawMarket = String(corrected.mercado || 'CL').toUpperCase();
+        const mercado: QualificationMarket =
+          rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
+        const rowEjercicio = Number(corrected.ejercicio) || batch.ejercicio;
+        const tipoRenta = String(corrected.tipoRenta || 'Dividendos Ordinarios DJ1948').trim();
+        const montoBruto = Number(corrected.montoBruto) || 0;
+        const factor8 = Number(corrected.factor8) || 0;
+        const factor10 = Number(corrected.factor10) || 0;
+        const factor15 = Number(corrected.factor15) || 0;
+        const rawStatus = String(corrected.estado || 'VIGENTE').toUpperCase();
+        const estado: QualificationStatus =
+          rawStatus === 'BORRADOR' || rawStatus === 'PRESENTADO' ? rawStatus : 'VIGENTE';
+
+        const errors: string[] = [];
+        if (!emisor) errors.push('Emisor vacío');
+        if (!['CL', 'PE', 'CO'].includes(rawMarket)) errors.push('Mercado inválido (CL/PE/CO)');
+        if (montoBruto <= 0) errors.push('Monto bruto debe ser mayor a 0');
+        const factorSum = Number((factor8 + factor10 + factor15).toFixed(6));
+        if (factorSum > 1) errors.push(`Suma de factores (${factorSum.toFixed(6)}) excede 1.000000`);
+        if (factor8 < 0 || factor10 < 0 || factor15 < 0) errors.push('Factores negativos no permitidos');
+
+        const taxCheck = validateTaxIdByMarket(mercado, rutEmisor, factor8, factor10, factor15);
+        if (!taxCheck.valid) errors.push(taxCheck.message);
+
+        const isValid = errors.length === 0;
+        const updatedDetail: BatchRowDetail = {
+          lineNumber: corrected.lineNumber,
+          emisor,
+          rutEmisor,
+          mercado: rawMarket,
+          ejercicio: rowEjercicio,
+          tipoRenta,
+          montoBruto,
+          factor8,
+          factor10,
+          factor15,
+          estado,
+          valid: isValid,
+          errors,
+        };
+
+        const idx = existingDetails.findIndex((d) => d.lineNumber === corrected.lineNumber);
+        const wasInvalid = idx >= 0 ? !existingDetails[idx].valid : true;
+        if (idx >= 0) {
+          existingDetails[idx] = updatedDetail;
+        } else {
+          existingDetails.push(updatedDetail);
+        }
+
+        if (isValid && wasInvalid) {
+          qualificationsStore.unshift({
+            id: `qual-${crypto.randomUUID().slice(0, 8)}`,
+            emisor,
+            rutEmisor,
+            mercado,
+            ejercicio: rowEjercicio,
+            tipoRenta,
+            montoBruto,
+            factor8,
+            factor10,
+            factor15,
+            estado,
+            ownerId: req.nuamUser!.id,
+            createdByName: req.nuamUser!.fullName,
+            createdAt: now,
+            updatedAt: now,
+          });
+          recoveredCount += 1;
+        }
+      }
+
+      batch.details = existingDetails;
+      batch.successCount = Math.min(batch.processedCount, batch.successCount + recoveredCount);
+      batch.errorCount = Math.max(0, batch.processedCount - batch.successCount);
+      batch.estado = batch.errorCount === 0 ? 'EXITOSO' : 'CON_ERRORES';
+
+      appendAudit(
+        req,
+        'REPROCESAR_ERRORES_DJ1948',
+        'CARGA_ARCHIVO',
+        `${batch.fileName}: ${recoveredCount} registro(s) corregido(s) y reprocesado(s). Errores restantes: ${batch.errorCount}.`
+      );
+      return res.json(batch);
     }
   );
 
