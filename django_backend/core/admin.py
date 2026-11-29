@@ -4,6 +4,11 @@ from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import AuditLog, Dj1948Batch, NuamUser, TaxQualification
 
 
+admin.site.site_header = 'NUAM | Administración Central'
+admin.site.site_title = 'NUAM Portal Administrativo'
+admin.site.index_title = 'Panel de Control y Gestión Institucional'
+
+
 class NuamUserCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = NuamUser

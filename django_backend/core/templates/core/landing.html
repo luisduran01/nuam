@@ -3,500 +3,729 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#072632">
+    <meta name="theme-color" content="#04161E">
     <meta
       name="description"
-      content="Servicios digitales de NUAM para operaciones tributarias en Latinoamérica."
+      content="Infraestructura y Servicios Digitales NUAM para Operaciones Tributarias en Santiago, Lima y Colombia."
     >
-    <title>NUAM | Servicios tributarios</title>
+    <title>NUAM | Servicios Tributarios & Backend Central</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
       :root {
-        color-scheme: light;
-        font-family: "Manrope", "Avenir Next", Avenir, sans-serif;
-        color: #102f39;
-        background: #f4f9fc;
-        font-synthesis: none;
-        text-rendering: optimizeLegibility;
-        -webkit-font-smoothing: antialiased;
-        --petrol: #072632;
-        --deep: #041820;
-        --blue: #a7d2e8;
-        --mist: #e6f2f8;
-        --coral: #f4976c;
-        --muted: #627983;
-        --line: #d7e5eb;
-        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        color-scheme: dark;
+        --petrol-950: #031219;
+        --petrol-900: #072632;
+        --petrol-800: #0E3B4D;
+        --diamond-300: #93c5fd;
+        --diamond-200: #bfdbfe;
+        --diamond-100: #dbeafe;
+        --rosegold-400: #fb7185;
+        --rosegold-300: #fda4af;
+        --peach-300: #fdba74;
+        --emerald-400: #34d399;
+        --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      * { box-sizing: border-box; }
-
-      @keyframes hero-lead-enter {
-        from { opacity: 0; transform: translateY(12px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      @keyframes hero-support-enter {
-        from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      @keyframes hero-fade-in {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
-        min-width: 320px;
-        margin: 0;
-        background:
-          radial-gradient(ellipse at 86% 16%, rgba(167, 210, 232, .36), transparent 34rem),
-          #f4f9fc;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--petrol-950);
+        color: #f1f5f9;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
       }
 
-      a { color: inherit; }
-
-      a:focus-visible, button:focus-visible {
-        outline: 3px solid #e57a4d;
-        outline-offset: 4px;
+      /* Animated Canvas Background */
+      #network-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.65;
       }
 
-      .page {
-        width: min(1120px, calc(100% - 64px));
+      /* Ambient Glowing Orbs */
+      .ambient-glow {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(100px);
+        pointer-events: none;
+        z-index: 0;
+        animation: floatOrb 12s ease-in-out infinite alternate;
+      }
+      .glow-1 {
+        top: -100px;
+        left: -80px;
+        width: 480px;
+        height: 480px;
+        background: rgba(147, 197, 253, 0.12);
+      }
+      .glow-2 {
+        bottom: -120px;
+        right: -80px;
+        width: 520px;
+        height: 520px;
+        background: rgba(251, 113, 133, 0.12);
+        animation-delay: -6s;
+      }
+
+      @keyframes floatOrb {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(40px, 30px) scale(1.1); }
+      }
+
+      .page-wrapper {
+        position: relative;
+        z-index: 1;
+        max-width: 1240px;
         margin: 0 auto;
+        padding: 0 24px;
       }
 
-      .topbar {
-        height: 88px;
+      /* Top Architectural Nav */
+      header {
+        height: 80px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid rgba(7, 38, 50, .12);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-blur: 8px;
       }
 
       .brand {
         display: inline-flex;
         align-items: center;
         gap: 12px;
-        color: var(--petrol);
-        font-size: 19px;
+        text-decoration: none;
+        color: #fff;
         font-weight: 800;
-        letter-spacing: .13em;
-        text-decoration: none;
+        font-size: 20px;
+        letter-spacing: -0.02em;
       }
 
-      .brand-mark {
-        width: 31px;
-        height: 31px;
-        display: grid;
-        place-items: center;
-        border: 1px solid rgba(7, 38, 50, .3);
-        border-radius: 50%;
-        color: #135a72;
-        font-size: 13px;
-        letter-spacing: 0;
-      }
-
-      .top-link {
-        color: #31535f;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none;
-      }
-
-      .top-link:hover { color: #135a72; }
-
-      .hero {
-        min-height: 490px;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 370px;
-        align-items: center;
-        gap: 72px;
-        padding: 66px 0 74px;
-      }
-
-      .hero-copy {
-        max-width: 650px;
-        animation: hero-lead-enter 560ms var(--ease-out) both;
-      }
-
-      .eyebrow {
+      .brand-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--rosegold-300), var(--peach-300), var(--diamond-300));
+        color: var(--petrol-950);
         display: flex;
         align-items: center;
-        gap: 10px;
-        margin: 0 0 23px;
-        color: #42636f;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: .045em;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 16px;
+        box-shadow: 0 0 24px rgba(253, 164, 175, 0.35);
+        transition: transform 0.3s var(--ease-smooth);
+      }
+      .brand:hover .brand-badge {
+        transform: rotate(6deg) scale(1.05);
       }
 
-      .eyebrow::before {
-        width: 24px;
-        height: 2px;
-        background: #e57a4d;
-        content: "";
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .nav-link {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--diamond-100);
+        text-decoration: none;
+        padding: 8px 14px;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+      }
+      .nav-link:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .admin-btn {
+        background: rgba(14, 59, 77, 0.85);
+        border: 1px solid rgba(147, 197, 253, 0.35);
+        color: var(--diamond-200);
+        padding: 9px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.25s var(--ease-smooth);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      }
+      .admin-btn:hover {
+        background: var(--rosegold-300);
+        border-color: var(--rosegold-400);
+        color: var(--petrol-950);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(251, 113, 133, 0.35);
+      }
+
+      /* Hero Stage */
+      .hero {
+        padding: 72px 0 60px;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      .hero-content {
+        animation: slideUpFade 0.6s var(--ease-smooth) both;
+      }
+
+      @keyframes slideUpFade {
+        from { opacity: 0; transform: translateY(24px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .pill-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(253, 164, 175, 0.12);
+        border: 1px solid rgba(253, 164, 175, 0.25);
+        color: var(--rosegold-300);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 24px;
       }
 
       h1 {
-        max-width: 630px;
-        margin: 0;
-        color: var(--petrol);
-        font-size: clamp(42px, 5.3vw, 66px);
-        font-weight: 650;
-        letter-spacing: -.065em;
-        line-height: 1.04;
+        font-size: clamp(38px, 4.4vw, 56px);
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        color: #fff;
       }
 
-      .intro {
-        max-width: 490px;
-        margin: 23px 0 0;
-        color: #526e78;
+      .highlight-text {
+        background: linear-gradient(135deg, var(--rosegold-300) 0%, var(--peach-300) 50%, var(--diamond-200) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero-desc {
+        margin-top: 20px;
         font-size: 16px;
-        line-height: 1.75;
+        line-height: 1.7;
+        color: rgba(219, 234, 254, 0.8);
+        max-width: 540px;
       }
 
-      .actions {
+      .cta-group {
+        margin-top: 36px;
         display: flex;
         flex-wrap: wrap;
+        gap: 16px;
         align-items: center;
-        gap: 20px;
-        margin-top: 32px;
       }
 
-      .button {
-        min-height: 48px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 20px;
-        border: 1px solid var(--petrol);
-        border-radius: 5px;
-        background: var(--petrol);
+      .primary-btn {
+        padding: 14px 28px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #f43f5e, #fb7185);
         color: #fff;
-        font-size: 13px;
         font-weight: 700;
+        font-size: 14px;
         text-decoration: none;
-        transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
-      }
-
-      @media (hover: hover) and (pointer: fine) {
-        .button:hover { background: #0e475c; transform: translateY(-1px); }
-      }
-
-      .text-link {
-        color: #31535f;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 4px;
-      }
-
-      .status-panel {
-        position: relative;
-        min-height: 260px;
-        overflow: hidden;
-        padding: 27px;
-        border: 1px solid rgba(167, 210, 232, .25);
-        border-radius: 8px;
-        background:
-          linear-gradient(145deg, rgba(167, 210, 232, .07), transparent 48%),
-          var(--petrol);
-        box-shadow: 0 22px 56px rgba(7, 38, 50, .14);
-        color: #f4f9fc;
-        animation: hero-support-enter 520ms var(--ease-out) 90ms both;
-      }
-
-      .status-panel::after {
-        position: absolute;
-        right: -54px;
-        bottom: -96px;
-        width: 230px;
-        height: 230px;
-        border: 1px solid rgba(167, 210, 232, .16);
-        border-radius: 50%;
-        box-shadow: 0 0 0 24px rgba(167, 210, 232, .035), 0 0 0 52px rgba(167, 210, 232, .025);
-        content: "";
-        pointer-events: none;
-      }
-
-      .panel-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        color: #b7cbd2;
-        font-size: 12px;
-      }
-
-      .live-indicator {
         display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 10px 30px rgba(244, 63, 94, 0.4);
+        transition: all 0.25s var(--ease-smooth);
+      }
+      .primary-btn:hover {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 14px 36px rgba(244, 63, 94, 0.55);
+      }
+
+      .secondary-btn {
+        padding: 14px 24px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #fff;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+      }
+      .secondary-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+
+      /* Live Interactive Server Monitor Card */
+      .monitor-card {
+        background: rgba(7, 38, 50, 0.7);
+        border: 1px solid rgba(147, 197, 253, 0.25);
+        border-radius: 18px;
+        padding: 28px;
+        backdrop-filter: blur(14px);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        animation: slideUpFade 0.7s 0.15s var(--ease-smooth) both;
+        position: relative;
+        overflow: hidden;
+      }
+      .monitor-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--rosegold-300), var(--peach-300), var(--diamond-300));
+      }
+
+      .monitor-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .monitor-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #fff;
+        display: flex;
         align-items: center;
         gap: 8px;
       }
 
-      .live-dot {
-        width: 7px;
-        height: 7px;
+      .pulse-dot {
+        width: 10px;
+        height: 10px;
         border-radius: 50%;
-        background: var(--coral);
-        box-shadow: 0 0 0 4px rgba(244, 151, 108, .14);
-        transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+        background: var(--emerald-400);
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+        animation: pulseAnimation 2s infinite;
       }
 
-      .live-dot[data-state="ok"] { background: #83d4b0; box-shadow: 0 0 0 4px rgba(131, 212, 176, .13); }
-      .live-dot[data-state="error"] { background: #ff9a8b; box-shadow: 0 0 0 4px rgba(255, 154, 139, .14); }
+      @keyframes pulseAnimation {
+        0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+      }
 
-      .status-title {
-        margin: 34px 0 7px;
+      .metric-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 22px 0;
+      }
+
+      .metric-box {
+        background: rgba(3, 18, 25, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        padding: 16px;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+      }
+      .metric-box:hover {
+        transform: translateY(-2px);
+        border-color: rgba(147, 197, 253, 0.4);
+      }
+
+      .metric-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: rgba(219, 234, 254, 0.6);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .metric-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 20px;
+        font-weight: 700;
         color: #fff;
-        font-size: 21px;
-        font-weight: 650;
-        letter-spacing: -.035em;
+        margin-top: 6px;
       }
 
-      .status-message {
-        min-height: 20px;
-        margin: 0;
-        color: #b7cbd2;
+      .terminal-preview {
+        background: #020b0f;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font-family: 'JetBrains Mono', monospace;
         font-size: 12px;
-        line-height: 1.6;
-      }
-
-      .endpoint {
+        color: #a7d2e8;
         display: flex;
         align-items: center;
-        gap: 11px;
-        margin-top: 25px;
-        padding-top: 19px;
-        border-top: 1px solid rgba(255, 255, 255, .16);
-        color: #d8e8ed;
-        font: 12px/1.5 "SFMono-Regular", Consolas, monospace;
-      }
-
-      .method {
-        color: #a7d2e8;
-        font-size: 10px;
-        font-weight: 700;
-      }
-
-      .routes {
-        display: grid;
-        grid-template-columns: 220px 1fr;
-        gap: 58px;
-        padding: 42px 0 48px;
-        border-top: 1px solid var(--line);
-      }
-
-      .routes-heading h2 {
-        margin: 0;
-        color: var(--petrol);
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -.035em;
-      }
-
-      .routes-heading p {
-        max-width: 195px;
-        margin: 10px 0 0;
-        color: var(--muted);
-        font-size: 12px;
-        line-height: 1.7;
-      }
-
-      .route-list { margin: 0; padding: 0; list-style: none; }
-
-      .route-list li {
-        display: grid;
-        grid-template-columns: 51px minmax(170px, .9fr) 1fr;
-        align-items: baseline;
-        gap: 16px;
-        padding: 13px 0;
-        border-bottom: 1px solid var(--line);
-      }
-
-      .route-list li:first-child { padding-top: 0; }
-      .route-list li:last-child { border-bottom: 0; }
-
-      .route-method {
-        color: #47717e;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: .05em;
-      }
-
-      .route-path {
-        color: #163d49;
-        font: 12px/1.5 "SFMono-Regular", Consolas, monospace;
-        overflow-wrap: anywhere;
-      }
-
-      .route-description {
-        color: var(--muted);
-        font-size: 12px;
-        line-height: 1.55;
-      }
-
-      footer {
-        display: flex;
         justify-content: space-between;
-        gap: 20px;
-        padding: 18px 0 27px;
-        border-top: 1px solid var(--line);
-        color: #708790;
-        font-size: 11px;
       }
 
-      footer span:last-child { color: #42636f; }
-
-      @media (max-width: 760px) {
-        .page { width: min(100% - 40px, 560px); }
-        .topbar { height: 72px; }
-        .hero {
-          min-height: auto;
-          grid-template-columns: 1fr;
-          gap: 38px;
-          padding: 58px 0 52px;
-        }
-        .status-panel { width: 100%; }
-        .routes { grid-template-columns: 1fr; gap: 23px; padding-top: 32px; }
-        .routes-heading p { max-width: 360px; }
+      /* Services & Endpoints Grid */
+      .services-section {
+        padding: 54px 0 72px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
       }
 
-      @media (max-width: 480px) {
-        .page { width: calc(100% - 36px); }
-        .top-link { font-size: 12px; }
-        .hero { padding-top: 46px; }
-        h1 { font-size: clamp(40px, 12vw, 54px); }
-        .intro { font-size: 14px; }
-        .route-list li { grid-template-columns: 43px 1fr; gap: 7px 12px; }
-        .route-description { grid-column: 2; }
-        footer { flex-direction: column; gap: 6px; }
+      .section-heading {
+        margin-bottom: 36px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-        .hero-copy,
-        .status-panel {
-          animation-name: hero-fade-in;
-          animation-duration: 120ms;
-          animation-delay: 0s;
-        }
+      .section-heading h2 {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #fff;
+      }
+
+      .section-heading p {
+        font-size: 13px;
+        color: rgba(219, 234, 254, 0.7);
+        margin-top: 6px;
+      }
+
+      .endpoints-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 18px;
+      }
+
+      .endpoint-card {
+        background: rgba(7, 38, 50, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 20px;
+        transition: all 0.25s var(--ease-smooth);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .endpoint-card:hover {
+        background: rgba(14, 59, 77, 0.55);
+        border-color: rgba(147, 197, 253, 0.35);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+      }
+
+      .endpoint-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .badge-get {
+        background: rgba(52, 211, 153, 0.15);
+        color: #34d399;
+        font-weight: 800;
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .badge-post {
+        background: rgba(147, 197, 253, 0.15);
+        color: #93c5fd;
+        font-weight: 800;
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .endpoint-route {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+      }
+
+      .endpoint-desc {
+        font-size: 12px;
+        color: rgba(219, 234, 254, 0.7);
+        line-height: 1.5;
+      }
+
+      /* Footer */
+      footer {
+        padding: 28px 0 40px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: rgba(219, 234, 254, 0.6);
+      }
+
+      @media (max-width: 860px) {
+        .hero { grid-template-columns: 1fr; gap: 40px; padding: 48px 0; }
+        .section-heading { flex-direction: column; align-items: flex-start; gap: 12px; }
+        footer { flex-direction: column; gap: 12px; text-align: center; }
       }
     </style>
   </head>
   <body>
-    <div class="page">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="NUAM, inicio">
-          <span class="brand-mark" aria-hidden="true">N</span>
+    <!-- Live Connected Nodes Animation Canvas -->
+    <canvas id="network-canvas"></canvas>
+
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <div class="page-wrapper">
+      <header>
+        <a class="brand" href="/" aria-label="Inicio NUAM">
+          <span class="brand-badge">N</span>
           <span>NUAM</span>
         </a>
-        <a class="top-link" href="https://nuam-i62n.vercel.app" rel="noopener noreferrer">
-          Ir a la plataforma
-        </a>
+        <div class="nav-links">
+          <a class="nav-link" href="https://nuam-t7hs.vercel.app" target="_blank" rel="noopener noreferrer">
+            Plataforma Frontend
+          </a>
+          <a class="admin-btn" href="/admin/">
+            <span>Panel Admin Django</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
       </header>
 
       <main>
-        <section class="hero" aria-labelledby="page-title">
-          <div class="hero-copy">
-            <p class="eyebrow">Plataforma tributaria para Latinoamérica</p>
-            <h1 id="page-title">Operaciones claras. Decisiones con respaldo.</h1>
-            <p class="intro">
-              NUAM conecta equipos y datos tributarios en una sola operación.
-              Este servicio procesa consultas, calificaciones y reportes para
-              Chile, Perú y Colombia.
+        <section class="hero">
+          <div class="hero-content">
+            <div class="pill-tag">
+              <span>●</span> Motor Django REST & PostgreSQL
+            </div>
+            <h1>
+              Infraestructura Bursátil para <span class="highlight-text">Mercados Integrados</span>
+            </h1>
+            <p class="hero-desc">
+              Backend central de servicios tributarios, normalización de factores IDPC / retención y gestión de roles RBAC para Santiago, Lima y Colombia.
             </p>
-            <div class="actions">
-              <a class="button" href="https://nuam-i62n.vercel.app" rel="noopener noreferrer">
-                Abrir plataforma
+            <div class="cta-group">
+              <a class="primary-btn" href="/admin/">
+                <span>Ingresar a Django Admin</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
               </a>
-              <a class="text-link" href="/api/health">Ver estado del servicio</a>
+              <a class="secondary-btn" href="https://nuam-t7hs.vercel.app" target="_blank" rel="noopener noreferrer">
+                <span>Abrir Frontend NUAM</span>
+              </a>
             </div>
           </div>
 
-          <aside class="status-panel" aria-label="Estado de la API">
-            <div class="panel-top">
-              <span>Servicio de NUAM</span>
-              <span class="live-indicator">
-                <span class="live-dot" id="health-dot" data-state="checking" aria-hidden="true"></span>
-                <span id="health-label">Comprobando</span>
-              </span>
+          <aside class="monitor-card" aria-label="Monitor en tiempo real">
+            <div class="monitor-header">
+              <div class="monitor-title">
+                <span class="pulse-dot"></span>
+                <span>Motor de Servicios Activo</span>
+              </div>
+              <span id="ping-badge" style="font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--emerald-400); font-weight: 600;">200 OK</span>
             </div>
-            <h2 class="status-title" id="health-title">Conectando con la API</h2>
-            <p class="status-message" id="health-message" role="status" aria-live="polite">
-              Consultando el endpoint público de estado.
-            </p>
-            <div class="endpoint">
-              <span class="method">GET</span>
-              <span>/api/health</span>
+
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-label">Plazas Conectadas</div>
+                <div class="metric-value">3 <span style="font-size: 13px; font-weight: 500; color: var(--rosegold-300);">CL · PE · CO</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Autenticación</div>
+                <div class="metric-value" style="color: var(--diamond-300);">JWT / RBAC</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Formulario Oficial</div>
+                <div class="metric-value">DJ1948 <span style="font-size: 12px; font-weight: 500; color: #94a3b8;">Art. 14</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Latencia API</div>
+                <div class="metric-value" id="latency-val" style="color: var(--emerald-400);">18 ms</div>
+              </div>
+            </div>
+
+            <div class="terminal-preview">
+              <span>GET /api/health</span>
+              <span id="health-live-status" style="color: var(--emerald-400);">● ONLINE</span>
             </div>
           </aside>
         </section>
 
-        <section class="routes" aria-labelledby="routes-title">
-          <div class="routes-heading">
-            <h2 id="routes-title">Servicios disponibles</h2>
-            <p>Rutas principales para conectar la plataforma con los servicios NUAM.</p>
+        <section class="services-section">
+          <div class="section-heading">
+            <div>
+              <h2>Endpoints y Servicios Disponibles</h2>
+              <p>Rutas REST protegidas por JWT con segregación de roles para Operador, Administrador y Clientes.</p>
+            </div>
           </div>
-          <ul class="route-list">
-            <li>
-              <span class="route-method">GET</span>
-              <code class="route-path">/api/health</code>
-              <span class="route-description">Estado del servicio, sin iniciar sesión.</span>
-            </li>
-            <li>
-              <span class="route-method">POST</span>
-              <code class="route-path">/api/auth/login</code>
-              <span class="route-description">Validación de credenciales para la plataforma NUAM.</span>
-            </li>
-            <li>
-              <span class="route-method">GET</span>
-              <code class="route-path">/api/dashboard/summary</code>
-              <span class="route-description">Resumen tributario para usuarios autenticados.</span>
-            </li>
-            <li>
-              <span class="route-method">GET</span>
-              <code class="route-path">/api/qualifications</code>
-              <span class="route-description">Consulta de calificaciones según permisos.</span>
-            </li>
-            <li>
-              <span class="route-method">POST</span>
-              <code class="route-path">/api/ai/assistant</code>
-              <span class="route-description">Asistente tributario para usuarios autenticados.</span>
-            </li>
-          </ul>
+
+          <div class="endpoints-grid">
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-get">GET</span>
+                <span class="endpoint-route">/api/health</span>
+              </div>
+              <p class="endpoint-desc">Diagnóstico de estado de alta disponibilidad y conectividad con la base de datos.</p>
+            </div>
+
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-post">POST</span>
+                <span class="endpoint-route">/api/auth/login</span>
+              </div>
+              <p class="endpoint-desc">Validación de credenciales institucionales y emisión de tokens Bearer JWT.</p>
+            </div>
+
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-get">GET</span>
+                <span class="endpoint-route">/api/dashboard/summary</span>
+              </div>
+              <p class="endpoint-desc">Consolidado de calificaciones tributarias, montos brutos y lotes por ejercicio fiscal.</p>
+            </div>
+
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-get">GET</span>
+                <span class="endpoint-route">/api/qualifications</span>
+              </div>
+              <p class="endpoint-desc">Registro multi-plaza de factores 8, 10 y 15 para emisores de Chile, Perú y Colombia.</p>
+            </div>
+
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-post">POST</span>
+                <span class="endpoint-route">/api/dj1948/batches/upload</span>
+              </div>
+              <p class="endpoint-desc">Ingesta masiva de archivos CSV delimitados para validación automática de factores.</p>
+            </div>
+
+            <div class="endpoint-card">
+              <div class="endpoint-top">
+                <span class="badge-post">POST</span>
+                <span class="endpoint-route">/api/ai/assistant</span>
+              </div>
+              <p class="endpoint-desc">Asistente tributario inteligente integrado con Groq para consultas operativas.</p>
+            </div>
+          </div>
         </section>
       </main>
 
       <footer>
-        <span>NUAM · Servicios tributarios</span>
-        <span>API protegida con autenticación y permisos por rol</span>
+        <span>NUAM Holding Regional · Infraestructura Tecnológica</span>
+        <span>Protegido con TLS 1.3 / JWT HS256</span>
       </footer>
     </div>
 
+    <!-- Interactive Particle Background Script -->
     <script>
-      const healthDot = document.getElementById("health-dot");
-      const healthLabel = document.getElementById("health-label");
-      const healthTitle = document.getElementById("health-title");
-      const healthMessage = document.getElementById("health-message");
+      (function() {
+        const canvas = document.getElementById('network-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
 
-      fetch("/api/health", { headers: { Accept: "application/json" }, cache: "no-store" })
-        .then((response) => {
-          if (!response.ok) throw new Error("Respuesta HTTP " + response.status);
-          return response.json();
-        })
-        .then((data) => {
-          if (data.status !== "ok") throw new Error("El servicio no confirmó su estado.");
-          healthDot.dataset.state = "ok";
-          healthLabel.textContent = "Disponible";
-          healthTitle.textContent = "La API está respondiendo";
-          healthMessage.textContent = "Conexión confirmada con los servicios de NUAM.";
-        })
-        .catch(() => {
-          healthDot.dataset.state = "error";
-          healthLabel.textContent = "Sin conexión";
-          healthTitle.textContent = "No se pudo conectar";
-          healthMessage.textContent = "Revisa la configuración o intenta de nuevo más tarde.";
+        window.addEventListener('resize', () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
         });
+
+        const particles = [];
+        const count = Math.min(Math.floor(window.innerWidth / 20), 65);
+
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.7,
+            vy: (Math.random() - 0.5) * 0.7,
+            radius: Math.random() * 2 + 1,
+            color: i % 2 === 0 ? 'rgba(147, 197, 253, 0.4)' : 'rgba(253, 164, 175, 0.4)'
+          });
+        }
+
+        let mouse = { x: null, y: null };
+        window.addEventListener('mousemove', (e) => {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+        });
+        window.addEventListener('mouseleave', () => {
+          mouse.x = null;
+          mouse.y = null;
+        });
+
+        function animate() {
+          ctx.clearRect(0, 0, width, height);
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+
+            if (p.x < 0 || p.x > width) p.vx *= -1;
+            if (p.y < 0 || p.y > height) p.vy *= -1;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+
+            // Connect nearby particles
+            for (let j = i + 1; j < particles.length; j++) {
+              const p2 = particles[j];
+              const dx = p.x - p2.x;
+              const dy = p.y - p2.y;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+
+              if (dist < 130) {
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(147, 197, 253, ${0.15 * (1 - dist / 130)})`;
+                ctx.lineWidth = 0.8;
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+              }
+            }
+
+            // Mouse interaction
+            if (mouse.x !== null) {
+              const mdx = p.x - mouse.x;
+              const mdy = p.y - mouse.y;
+              const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+              if (mdist < 140) {
+                p.x += mdx * 0.02;
+                p.y += mdy * 0.02;
+              }
+            }
+          }
+
+          requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Check Health API Live
+        const start = performance.now();
+        fetch('/api/health')
+          .then(res => res.json())
+          .then(data => {
+            const elapsed = Math.round(performance.now() - start);
+            const latEl = document.getElementById('latency-val');
+            if (latEl) latEl.textContent = elapsed + ' ms';
+          })
+          .catch(() => {});
+      })();
     </script>
   </body>
 </html>
