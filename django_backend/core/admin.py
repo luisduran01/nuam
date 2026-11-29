@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
@@ -14,11 +15,23 @@ class NuamUserCreationForm(UserCreationForm):
         model = NuamUser
         fields = ('email', 'full_name', 'role', 'market', 'active')
 
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if not email:
+            raise forms.ValidationError('El correo institucional es obligatorio.')
+        if NuamUser.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('Ya existe un usuario con este correo institucional.')
+        return email
+
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.username = user.email
+        normalized_email = (user.email or '').strip().lower()
+        user.email = normalized_email
+        user.username = normalized_email[:150]
+        user.is_active = bool(user.active)
         if user.role == 'admin':
             user.is_staff = True
+            user.is_superuser = True
         if commit:
             user.save()
         return user
@@ -28,6 +41,17 @@ class NuamUserChangeForm(UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = NuamUser
         fields = '__all__'
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        if not email:
+            raise forms.ValidationError('El correo institucional es obligatorio.')
+        qs = NuamUser.objects.filter(email__iexact=email)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise forms.ValidationError('Ya existe otro usuario con este correo institucional.')
+        return email
 
 
 @admin.register(NuamUser)
@@ -54,7 +78,7 @@ class NuamUserAdmin(UserAdmin):
             'Crear Usuario o Administrador',
             {
                 'classes': ('wide',),
-                'fields': ('email', 'full_name', 'role', 'market', 'password1', 'password2'),
+                'fields': ('email', 'full_name', 'role', 'market', 'active', 'password1', 'password2'),
                 'description': 'Ingrese los datos para crear un usuario administrador, cliente, operador o consultor.',
             },
         ),
@@ -62,11 +86,16 @@ class NuamUserAdmin(UserAdmin):
 
     def save_model(self, request, obj, form, change):
         if obj.email:
-            obj.username = obj.email.lower()
+            normalized_email = obj.email.strip().lower()
+            obj.email = normalized_email
+            obj.username = normalized_email[:150]
         if obj.role == 'admin':
             obj.is_staff = True
+            if not change:
+                obj.is_superuser = True
         obj.is_active = bool(obj.active)
         super().save_model(request, obj, form, change)
+
 
 
 @admin.register(TaxQualification)

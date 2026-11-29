@@ -93,26 +93,26 @@ def _seed_initial_data() -> None:
             market='REGIONAL',
         )
 
-    seed_accounts = [
-        ('operador@nuam.com', 'Operador Bursátil NUAM', 'operador', 'CL'),
-        ('consultor@nuam.com', 'Consultor Tributario NUAM', 'consultor', 'REGIONAL'),
-        ('emisor.lima@nuam.com', 'Custodio Institucional BVL', 'cliente', 'PE'),
-    ]
-    oper_user = admin_user
-    for email, full_name, role, market in seed_accounts:
-        user_obj = NuamUser.objects.filter(email__iexact=email).first()
-        if not user_obj:
-            user_obj = NuamUser.objects.create_user(
-                id=uuid.uuid5(uuid.NAMESPACE_DNS, f'nuam-user:{email}'),
-                email=email,
-                password=admin_password,
-                full_name=full_name,
-                role=role,
-                market=market,
-                active=True,
-            )
-        if role == 'operador':
-            oper_user = user_obj
+    if not NuamUser.objects.exclude(email__iexact=admin_email).exists():
+        seed_accounts = [
+            ('operador@nuam.com', 'Operador Bursátil NUAM', 'operador', 'CL'),
+            ('consultor@nuam.com', 'Consultor Tributario NUAM', 'consultor', 'REGIONAL'),
+            ('emisor.lima@nuam.com', 'Custodio Institucional BVL', 'cliente', 'PE'),
+        ]
+        for email, full_name, role, market in seed_accounts:
+            user_obj = NuamUser.objects.filter(email__iexact=email).first()
+            if not user_obj:
+                NuamUser.objects.create_user(
+                    id=uuid.uuid5(uuid.NAMESPACE_DNS, f'nuam-user:{email}'),
+                    email=email,
+                    password=admin_password,
+                    full_name=full_name,
+                    role=role,
+                    market=market,
+                    active=True,
+                )
+
+    oper_user = NuamUser.objects.filter(role='operador').first() or admin_user
 
     if TaxQualification.objects.count() == 0:
         seed_quals = [
@@ -191,6 +191,7 @@ def _seed_initial_data() -> None:
 def _prepare_active_database() -> None:
     from django.db.migrations.executor import MigrationExecutor
     from core.models import NuamUser
+    from core.supabase_client import hydrate_from_supabase, is_sqlite_runtime
 
     required_tables = {
         'nuam_users',
@@ -211,10 +212,19 @@ def _prepare_active_database() -> None:
             has_pending_migrations = True
 
     if has_pending_migrations:
-        call_command('migrate', interactive=False, fake_initial=True, verbosity=0)
+        try:
+            call_command('migrate', interactive=False, fake_initial=True, verbosity=0)
+        except Exception as mig_exc:
+            # Si otro worker serverless ejecutó migrate en paralelo, validar si las tablas ya están listas
+            try:
+                NuamUser.objects.exists()
+            except Exception:
+                raise mig_exc
 
     # Verifica lectura real sobre nuam_users antes de dar la DB por operativa
     NuamUser.objects.exists()
+    if is_sqlite_runtime():
+        hydrate_from_supabase(force=True)
     _seed_initial_data()
 
 
@@ -232,11 +242,12 @@ def ensure_database_ready() -> None:
             return
         except Exception as primary_exc:
             logger.warning(
-                'Base de datos primaria no operativa (%s). Intentando fallback SQLite.',
+                'Base de datos primaria no operativa (%s: %s).',
                 primary_exc.__class__.__name__,
+                primary_exc,
             )
 
-        if os.environ.get('VERCEL') == '1' or settings.DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
+        if os.environ.get('VERCEL') == '1' and settings.DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
             try:
                 _switch_to_vercel_sqlite_fallback()
                 _prepare_active_database()

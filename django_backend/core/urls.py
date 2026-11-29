@@ -22,7 +22,7 @@ from .views import (
     roles_view,
 )
 
-router = DefaultRouter(trailing_slash=False)
+router = DefaultRouter(trailing_slash='/?')
 router.register(r'users', UserViewSet, basename='users')
 router.register(r'qualifications', TaxQualificationViewSet, basename='qualifications')
 router.register(r'dj1948/batches', Dj1948BatchViewSet, basename='dj1948-batches')

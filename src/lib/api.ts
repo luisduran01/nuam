@@ -204,9 +204,24 @@ async function requestJson<T>(
   const parsed = (await parseJsonSafe(res)) as Record<string, unknown> | null;
 
   if (!res.ok) {
+    let fieldMsg = '';
+    if (parsed && typeof parsed === 'object') {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (k === 'rawText') continue;
+        if (Array.isArray(v) && typeof v[0] === 'string') {
+          fieldMsg = v[0];
+          break;
+        }
+        if (typeof v === 'string' && v) {
+          fieldMsg = v;
+          break;
+        }
+      }
+    }
     const errMsg =
       (parsed && typeof parsed.error === 'string' && parsed.error) ||
       (parsed && typeof parsed.detail === 'string' && parsed.detail) ||
+      fieldMsg ||
       `Error de servidor (${res.status})`;
     throw new Error(errMsg);
   }

@@ -42,3 +42,5 @@ class CoreConfig(AppConfig):
 
     def ready(self):
         patch_django_context_copy_for_python_315()
+        from . import signals  # noqa: F401
+
