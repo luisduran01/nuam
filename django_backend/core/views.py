@@ -146,6 +146,42 @@ def health_view(request):
     })
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def openapi_view(request):
+    return Response({
+        'openapi': '3.0.3',
+        'info': {
+            'title': 'NUAM Plataforma Tributaria Django API',
+            'version': '2026.2',
+            'description': 'API REST corporativa en Django REST Framework para autenticación JWT, calificaciones tributarias, carga masiva DJ1948, reportes en tiempo real y auditoría SHA-256.',
+        },
+        'paths': {
+            '/api/health': {'get': {'summary': 'Diagnóstico de salud y motor de base de datos'}},
+            '/api/openapi.json': {'get': {'summary': 'Contrato OpenAPI 3.0.3'}},
+            '/api/auth/login': {'get': {'summary': 'Información de login Supabase'}, 'post': {'summary': 'Canje de token Supabase por JWT NUAM'}},
+            '/api/auth/portal-login': {'post': {'summary': 'Autenticación directa en servidor Django (JWT + Sesión)'}},
+            '/api/auth/portal-session': {'get': {'summary': 'Validar sesión activa en Django'}},
+            '/api/auth/portal-logout': {'post': {'summary': 'Cerrar sesión del portal Django'}},
+            '/api/auth/refresh': {'post': {'summary': 'Renovar accessToken JWT'}},
+            '/api/auth/me': {'get': {'summary': 'Perfil autenticado y permisos RBAC'}},
+            '/api/roles': {'get': {'summary': 'Catálogo de roles RBAC'}},
+            '/api/dashboard/summary': {'get': {'summary': 'Resumen ejecutivo consolidado'}},
+            '/api/qualifications': {'get': {'summary': 'Listar calificaciones tributarias'}, 'post': {'summary': 'Crear calificación tributaria'}},
+            '/api/qualifications/{id}': {'get': {'summary': 'Detalle'}, 'put': {'summary': 'Actualizar calificación'}, 'delete': {'summary': 'Eliminar calificación'}},
+            '/api/dj1948/template': {'get': {'summary': 'Descargar plantilla CSV DJ1948'}},
+            '/api/dj1948/batches': {'get': {'summary': 'Listar lotes DJ1948'}},
+            '/api/dj1948/batches/upload': {'post': {'summary': 'Procesar carga masiva CSV DJ1948'}},
+            '/api/dj1948/present': {'post': {'summary': 'Presentar calificaciones vigentes y emitir folio'}},
+            '/api/reports/realtime': {'get': {'summary': 'Reporte consolidado en tiempo real'}},
+            '/api/users': {'get': {'summary': 'Listar usuarios'}, 'post': {'summary': 'Crear usuario corporativo'}},
+            '/api/audit': {'get': {'summary': 'Bitácora inmutable SHA-256'}},
+            '/api/ai/assistant': {'post': {'summary': 'Consulta operativa al asistente IA'}},
+        },
+    })
+
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 @throttle_classes([AssistantRateThrottle])

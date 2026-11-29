@@ -14,6 +14,7 @@ from .views import (
     login_view,
     logout_view,
     me_view,
+    openapi_view,
     portal_login_view,
     portal_logout_view,
     portal_session_view,
@@ -31,6 +32,7 @@ router.register(r'audit', AuditLogViewSet, basename='audit')
 urlpatterns = [
     path('health', health_view, name='health'),
     path('health/', health_view, name='health-slash'),
+    path('openapi.json', openapi_view, name='openapi-json'),
     path('ai/assistant', assistant_view, name='ai-assistant'),
     path('auth/login', login_view, name='auth-login'),
     path('auth/frontend-access', frontend_access_view, name='auth-frontend-access'),

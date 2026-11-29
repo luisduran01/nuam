@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NUAM · Portal Corporativo y Login Regional</title>
+  <title>NUAM API Gateway · Backend REST &amp; Consola JWT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,133 +14,83 @@
   <div class="top-hairline" aria-hidden="true"></div>
   <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
 
-  <!-- STAGE 1: PUBLIC LANDING + LOGIN CORPORATIVO (BACKEND) -->
+  <!-- STAGE 1: PUBLIC API GATEWAY + JWT AUTHENTICATION -->
   <div id="public-portal-stage">
     <header class="portal-header">
       <div class="container header-inner">
-        <a href="#top" class="brand-link">
-          <span class="brand-mark">N</span>
-          <span>NUAM</span>
-        </a>
+        <a href="#top" class="brand-link">NUAM API</a>
         <nav class="top-nav" aria-label="Navegación principal">
-          <a href="#plataforma">Plataforma</a>
-          <a href="#jurisdicciones">Jurisdicciones</a>
+          <a href="#probador">Probador HTTP</a>
+          <a href="#flujos">Flujos E2E</a>
           <a href="#servicios">Servicios disponibles</a>
-          <a href="#validador">Validador</a>
+          <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI</a>
         </nav>
-        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-          <button type="button" class="btn btn-outline btn-sm" data-toggle-theme>Modo Oscuro</button>
+        <div class="header-cta-wrap">
+          <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Ir al Frontend ↗</a>
         </div>
       </div>
     </header>
 
     <main id="top">
-      <section class="hero-stage">
+      <section class="hero-stage" id="probador">
         <div class="hero-aurora a1" aria-hidden="true"></div>
         <div class="hero-aurora a2" aria-hidden="true"></div>
 
         <div class="container">
           <div class="hero-grid">
-            <!-- Left Exchange Architecture Showcase -->
-            <div>
-              <div class="eyebrow">Backend Corporativo NUAM · Santiago · Lima · Bogotá</div>
+            <!-- Left: API-First Gateway Showcase + Live Public Probe -->
+            <div class="hero-left">
+              <div class="eyebrow">Django REST Framework · Santiago · Lima · Bogotá</div>
               <h1 class="hero-title">
-                Operaciones claras. Decisiones con respaldo.
+                API Gateway Tributario Multi-Plaza.
               </h1>
               <p class="hero-lead">
-                Centralice el acceso corporativo, la gestión de calificaciones tributarias, la
-                carga masiva DJ1948 y la auditoría SHA-256 directamente sobre el motor Django y
-                PostgreSQL.
+                Operaciones claras. Decisiones con respaldo. Consuma endpoints REST, valide tokens JWT HS256, ejecute cargas masivas DJ1948 y audite registros SHA-256 directamente sobre el motor Django y PostgreSQL.
               </p>
 
-              <!-- Animated Regional Exchange Constellation -->
-              <div class="network-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                  <span class="font-mono" style="font-size:11px;color:#E6A79B;text-transform:uppercase;letter-spacing:0.06em;">
-                    Consolidación Multi-Plaza · BCS · BVL · BVC
-                  </span>
-                  <span class="font-mono" style="font-size:11px;color:#7DD3FC;" id="latency-display">Midiendo...</span>
+              <!-- Interactive Live Public HTTP Probe Terminal -->
+              <div class="probe-terminal">
+                <div class="probe-topbar">
+                  <div class="probe-title-row">
+                    <span class="font-mono probe-kicker">Sonda HTTP Pública en Vivo</span>
+                    <span class="font-mono tabular-nums probe-latency" id="latency-display">Midiendo...</span>
+                  </div>
+                  <div class="segmented" role="tablist" aria-label="Rutas públicas de prueba">
+                    <button type="button" class="seg-btn active" data-probe-route="/api/health">GET /api/health</button>
+                    <button type="button" class="seg-btn" data-probe-route="/api/openapi.json">GET /api/openapi.json</button>
+                    <button type="button" class="seg-btn" data-probe-route="/api/dj1948/template">GET /api/dj1948/template</button>
+                    <button type="button" class="seg-btn" data-probe-route="/api/auth/login">GET /api/auth/login</button>
+                  </div>
                 </div>
-                <svg viewBox="0 0 380 156" width="100%" height="auto" role="img" aria-label="Topología NUAM Santiago Lima Bogotá">
-                  <defs>
-                    <linearGradient id="nuamAmberFlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#38BDF8" />
-                      <stop offset="55%" stop-color="#E6A79B" />
-                      <stop offset="100%" stop-color="#E11D48" />
-                    </linearGradient>
-                    <path id="pTop" d="M 122 28 C 180 28, 195 78, 240 78" />
-                    <path id="pMid" d="M 122 78 L 240 78" />
-                    <path id="pBot" d="M 122 128 C 180 128, 195 78, 240 78" />
-                  </defs>
-                  <use href="#pTop" fill="none" stroke="#1E293B" stroke-width="3" />
-                  <use href="#pMid" fill="none" stroke="#1E293B" stroke-width="3" />
-                  <use href="#pBot" fill="none" stroke="#1E293B" stroke-width="3" />
 
-                  <use href="#pTop" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
-                  <use href="#pMid" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
-                  <use href="#pBot" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
-
-                  <circle r="3.5" fill="#E6A79B">
-                    <animateMotion dur="2s" repeatCount="indefinite"><mpath href="#pTop" /></animateMotion>
-                  </circle>
-                  <circle r="3.5" fill="#38BDF8">
-                    <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#pMid" /></animateMotion>
-                  </circle>
-                  <circle r="3.5" fill="#FB7185">
-                    <animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#pBot" /></animateMotion>
-                  </circle>
-
-                  <rect x="8" y="12" width="114" height="32" rx="8" fill="#0B0D13" stroke="#E6A79B" stroke-opacity="0.7" stroke-width="1.2" />
-                  <circle cx="22" cy="28" r="3" fill="#E6A79B" />
-                  <text x="70" y="32" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Santiago · SII</text>
-
-                  <rect x="8" y="62" width="114" height="32" rx="8" fill="#0B0D13" stroke="#38BDF8" stroke-opacity="0.75" stroke-width="1.2" />
-                  <circle cx="22" cy="78" r="3" fill="#38BDF8" />
-                  <text x="70" y="82" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Lima · SUNAT</text>
-
-                  <rect x="8" y="112" width="114" height="32" rx="8" fill="#0B0D13" stroke="#E11D48" stroke-opacity="0.75" stroke-width="1.2" />
-                  <circle cx="22" cy="128" r="3" fill="#FB7185" />
-                  <text x="70" y="132" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Bogotá · DIAN</text>
-
-                  <rect x="240" y="40" width="132" height="76" rx="12" fill="#0B184B" stroke="#E6A79B" stroke-width="1.5" />
-                  <text x="306" y="70" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="800" font-family="Manrope, sans-serif">NUAM CORE</text>
-                  <text x="306" y="88" text-anchor="middle" fill="#7DD3FC" font-size="9" font-family="JetBrains Mono, monospace">LOGIN · DJ1948 · RBAC</text>
-                </svg>
-              </div>
-
-              <div class="metric-strip">
-                <div class="metric-cell">
-                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--accent);">3 Plazas</div>
-                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Santiago, Lima y Bogotá</div>
-                  <div style="font-size:11.5px;color:var(--text-soft);">SII · SUNAT · DIAN homologados</div>
+                <div class="probe-bar">
+                  <span class="http-method method-get">GET</span>
+                  <code id="probe-current-url" class="font-mono probe-url">/api/health</code>
+                  <button type="button" id="probe-run-btn" class="btn btn-accent btn-sm">Ejecutar Sonda</button>
                 </div>
-                <div class="metric-cell">
-                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--brass);">DJ1948 / Art. 14</div>
-                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Carga Masiva Validada</div>
-                  <div style="font-size:11.5px;color:var(--text-soft);">Factores 8, 10 y 15 de 6 decimales</div>
+
+                <div class="probe-meta font-mono tabular-nums" id="probe-meta">
+                  <span>Estado: esperando ejecución</span>
+                  <span>·</span>
+                  <span>Latencia: —</span>
+                  <span>·</span>
+                  <span>Payload: —</span>
                 </div>
-                <div class="metric-cell">
-                  <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--olive);">JWT + Session</div>
-                  <div class="font-display" style="font-size:15px;font-weight:700;margin-top:4px;">Auditoría Inmutable</div>
-                  <div style="font-size:11.5px;color:var(--text-soft);">Django Auth + SHA-256</div>
-                </div>
+
+                <pre id="probe-output" class="code-viewer font-mono">Conectando con /api/health...</pre>
               </div>
             </div>
 
-            <!-- Right Corporate Login Card (Strictly Zero Shortcuts or Exposed Credentials) -->
+            <!-- Right: JWT & Session Corporate Access Card -->
             <div class="login-card" id="acceso-corporativo">
               <div>
                 <div class="login-bar"></div>
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--border);">
+                <div class="login-card-head">
                   <div>
-                    <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;">
-                      Portal de Autenticación
-                    </div>
-                    <h2 class="font-display" style="font-size:25px;font-weight:800;margin-top:4px;">
-                      Acceso Corporativo
-                    </h2>
-                    <p style="font-size:12.5px;color:var(--text-soft);margin-top:4px;">
-                      Autenticación directa en el servidor Django para operar consola y administración.
+                    <div class="font-mono login-kicker">Autenticación Bearer JWT</div>
+                    <h2 class="font-display login-title">Acceso API Studio</h2>
+                    <p class="login-subtitle">
+                      Emite tokens HS256 y habilita la consola de peticiones, flujos E2E, Benchmark x5 y catálogo OpenAPI.
                     </p>
                   </div>
                   <button type="button" class="btn btn-outline btn-sm" data-toggle-theme>Modo Oscuro</button>
@@ -157,38 +107,65 @@
                   <div class="form-field">
                     <label for="login-password" class="form-label">Contraseña</label>
                     <div class="password-wrap">
-                      <input id="login-password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña" class="form-input" style="padding-right:64px;">
+                      <input id="login-password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña" class="form-input" style="padding-right:70px;">
                       <button type="button" id="toggle-password" class="password-toggle">Mostrar</button>
                     </div>
                   </div>
 
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:12px;color:var(--text-soft);">
-                    <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                  <div class="login-options">
+                    <label class="remember-label">
                       <input id="login-remember" type="checkbox" checked>
                       <span>Mantener sesión activa</span>
                     </label>
-                    <span class="font-mono" style="font-size:11px;color:var(--text-muted);">JWT + Sesión Segura</span>
+                    <span class="font-mono login-proto">POST /api/auth/portal-login</span>
                   </div>
 
-                  <button id="login-submit" type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:13px;">
-                    Ingresar a la Plataforma
+                  <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+                    Generar Token y Abrir Estudio API
                   </button>
                 </form>
               </div>
+
+              <div class="login-footer-link">
+                <span>¿Prefieres operar las vistas visuales de calificaciones y reportes?</span>
+                <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer">Abrir Consola Frontend →</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Column API Architecture Strip Below Hero Split -->
+          <div class="metric-strip">
+            <div class="metric-cell">
+              <div class="font-mono metric-kicker" style="color:var(--accent);">REST + OpenAPI 3.0</div>
+              <div class="font-display metric-val">20+ Endpoints Activos</div>
+              <div class="metric-sub">Contratos JSON tipados para SII, SUNAT y DIAN</div>
+            </div>
+            <div class="metric-cell">
+              <div class="font-mono metric-kicker" style="color:var(--brass);">SimpleJWT HS256</div>
+              <div class="font-display metric-val">Bearer + Refresh</div>
+              <div class="metric-sub">Control de roles ADMIN, OPERADOR y CONSULTOR</div>
+            </div>
+            <div class="metric-cell">
+              <div class="font-mono metric-kicker" style="color:var(--olive);">Ingesta DJ1948</div>
+              <div class="font-display metric-val">CSV &amp; Factores 6 Dec.</div>
+              <div class="metric-sub">Validación atómica y emisión de folios</div>
+            </div>
+            <div class="metric-cell">
+              <div class="font-mono metric-kicker" style="color:var(--crimson);">Integridad</div>
+              <div class="font-display metric-val">Bitácora SHA-256</div>
+              <div class="metric-sub">Registro inmutable en Django y PostgreSQL</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Interactive Platform & Jurisdiction Section -->
-      <section id="plataforma" class="section-block">
+      <!-- Interactive E2E API Workflows & Market Payloads -->
+      <section id="flujos" class="section-block">
         <div class="container">
-          <div class="section-header" id="jurisdicciones">
+          <div class="section-header">
             <div>
-              <div class="eyebrow">Arquitectura Operativa Multi-Plaza</div>
-              <h2 class="font-display" style="font-size:28px;font-weight:800;">
-                Factores Tributarios y Tubería DJ1948
-              </h2>
+              <div class="eyebrow">Arquitectura de Integración</div>
+              <h2 class="font-display section-title">Flujos REST y Contratos por Plaza</h2>
             </div>
             <div class="segmented" role="tablist" aria-label="Plazas bursátiles">
               <button type="button" class="seg-btn active" data-jurisdiction="CL">Santiago (CL)</button>
@@ -198,189 +175,135 @@
           </div>
 
           <div class="bento-grid">
-            <article class="card card-hover" data-reveal style="grid-column:span 7;">
-              <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">01. Registro Normativo</div>
-              <h3 id="jur-issuer" class="font-display" style="font-size:21px;font-weight:700;margin-top:6px;">Banco de Chile S.A.</h3>
-              <p id="jur-meta" class="font-mono" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;"></p>
-
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 12px;">
-                <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
-                  <div style="font-size:11px;color:var(--text-muted);">Factor 8 (IDPC)</div>
-                  <div id="jur-f8" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;margin-top:4px;">0.273972</div>
-                </div>
-                <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
-                  <div style="font-size:11px;color:var(--text-muted);">Factor 10 (Ret.)</div>
-                  <div id="jur-f10" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;color:var(--accent);margin-top:4px;">0.145000</div>
-                </div>
-                <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
-                  <div style="font-size:11px;color:var(--text-muted);">Factor 15 (Créd.)</div>
-                  <div id="jur-f15" class="font-mono tabular-nums" style="font-size:16px;font-weight:700;color:var(--olive);margin-top:4px;">0.050000</div>
-                </div>
-              </div>
-
-              <!-- Innovative Visual Factor Weight Bar -->
-              <div class="factor-bar-wrap">
-                <div class="factor-bar-head">
-                  <span class="font-mono">Proporción Acumulada vs. Tope DJ1948</span>
-                  <span id="jur-sum" class="font-mono tabular-nums" style="font-weight:600;color:var(--text);">0.468972 / 1.000000</span>
-                </div>
-                <div class="factor-track" aria-hidden="true">
-                  <div id="jur-bar-8" class="factor-seg factor-seg-8" style="width:27.4%;"></div>
-                  <div id="jur-bar-10" class="factor-seg factor-seg-10" style="width:14.5%;"></div>
-                  <div id="jur-bar-15" class="factor-seg factor-seg-15" style="width:5%;"></div>
-                </div>
-              </div>
-
-              <p id="jur-rule" style="font-size:13px;color:var(--text-soft);"></p>
+            <article class="card card-hover" data-reveal style="grid-column:span 6;">
+              <div class="font-mono card-kicker">01. Contrato de Payload Regional</div>
+              <h3 id="jur-issuer" class="font-display card-h3">POST /api/qualifications · Santiago (CL)</h3>
+              <p id="jur-meta" class="font-mono card-meta"></p>
+              <pre id="jur-json" class="code-viewer font-mono" style="margin:14px 0;"></pre>
+              <p id="jur-rule" class="card-desc"></p>
             </article>
 
-            <article class="card card-hover" data-reveal style="grid-column:span 5;" id="validador">
-              <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">02. Verificador en Vivo</div>
-              <h3 class="font-display" style="font-size:21px;font-weight:700;margin-top:6px;">RUT / RUC / NIT y Factores</h3>
-
-              <div style="display:grid;grid-template-columns:110px 1fr;gap:10px;margin-top:14px;">
-                <select id="val-market" class="form-select">
-                  <option value="CL">CL</option>
-                  <option value="PE">PE</option>
-                  <option value="CO">CO</option>
-                </select>
-                <input id="val-taxid" type="text" value="97.004.000-5" class="form-input font-mono">
-              </div>
-
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px;">
-                <input id="val-f8" type="number" step="0.000001" value="0.273972" class="form-input font-mono" aria-label="Factor 8">
-                <input id="val-f10" type="number" step="0.000001" value="0.145000" class="form-input font-mono" aria-label="Factor 10">
-                <input id="val-f15" type="number" step="0.000001" value="0.050000" class="form-input font-mono" aria-label="Factor 15">
-              </div>
-
-              <div id="val-output" class="alert-box alert-success"></div>
-            </article>
-
-            <article class="card" data-reveal style="grid-column:span 12;">
-              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+            <article class="card card-hover" data-reveal style="grid-column:span 6;">
+              <div class="section-card-head">
                 <div>
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    <span class="font-mono" style="font-size:11px;color:var(--olive);text-transform:uppercase;">Flujo DJ1948</span>
-                    <span id="pipe-step-badge" class="font-mono" style="font-size:11px;color:var(--text-muted);">Paso 01 / 04</span>
-                  </div>
-                  <h3 id="pipe-title" class="font-display" style="font-size:20px;font-weight:700;margin-top:4px;">01. Ingesta CSV / TXT</h3>
+                  <div class="font-mono card-kicker" style="color:var(--olive);">02. Secuencia E2E de Emisión</div>
+                  <h3 id="pipe-title" class="font-display card-h3">01. Autenticación JWT</h3>
                 </div>
-                <div class="segmented">
-                  <button type="button" class="seg-btn active" data-pipeline-step="0">01. Ingesta</button>
-                  <button type="button" class="seg-btn" data-pipeline-step="1">02. Factores</button>
-                  <button type="button" class="seg-btn" data-pipeline-step="2">03. RBAC</button>
-                  <button type="button" class="seg-btn" data-pipeline-step="3">04. Folio SHA-256</button>
-                </div>
+                <span id="pipe-step-badge" class="font-mono tabular-nums step-counter">Paso 01 / 04</span>
               </div>
+
+              <div class="segmented" style="margin:12px 0 14px;">
+                <button type="button" class="seg-btn active" data-pipeline-step="0">01. Auth</button>
+                <button type="button" class="seg-btn" data-pipeline-step="1">02. Calificar</button>
+                <button type="button" class="seg-btn" data-pipeline-step="2">03. DJ1948</button>
+                <button type="button" class="seg-btn" data-pipeline-step="3">04. Auditoría</button>
+              </div>
+
               <div class="pipeline-track" aria-hidden="true">
                 <div id="pipe-progress-fill" class="pipeline-fill" style="width:25%;"></div>
               </div>
-              <p id="pipe-summary" style="font-size:13.5px;color:var(--text-soft);"></p>
-              <p id="pipe-rule" class="font-mono" style="font-size:12px;color:var(--accent);margin-top:8px;"></p>
+              <p id="pipe-summary" class="card-desc"></p>
+              <pre id="pipe-snippet" class="code-viewer font-mono" style="margin-top:12px;"></pre>
+              <p id="pipe-rule" class="font-mono card-footnote"></p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- Servicios disponibles (Required for Django LandingPageTests & API links) -->
+      <!-- Servicios disponibles (Required for Django LandingPageTests + API Links) -->
       <section id="servicios" class="section-block" style="border-bottom:none;">
         <div class="container">
           <div class="section-header">
             <div>
-              <h2 class="font-display" style="font-size:26px;font-weight:800;">Servicios disponibles</h2>
-              <p style="font-size:13px;color:var(--text-soft);margin-top:4px;">
-                Integración entre el portal de acceso Django, operaciones tributarias y consola de APIs REST en el frontend.
+              <h2 class="font-display section-title">Servicios disponibles</h2>
+              <p class="section-sub">
+                Endpoints públicos, contrato OpenAPI y acceso directo a la interfaz operativa en el frontend.
               </p>
             </div>
-            <span class="font-mono" style="font-size:11.5px;color:var(--text-muted);">PORTAL · REST API · DJ1948</span>
+            <span class="font-mono section-tag">DJANGO REST · OPENAPI 3.0 · DJ1948</span>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;">
+          <div class="services-grid">
             <div class="card card-hover" data-reveal>
-              <div>
-                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">Operación Masiva</div>
-                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Plantilla Oficial DJ1948</h3>
-                <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
-                  Descarga directa del formato CSV delimitado por punto y coma validado para Santiago, Lima y Bogotá.
-                </p>
-              </div>
-              <a href="/api/dj1948/template" style="font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;">Descargar plantilla CSV →</a>
+              <div class="font-mono card-kicker">Operación Masiva</div>
+              <h3 class="font-display card-h3">Plantilla Oficial DJ1948</h3>
+              <p class="card-desc">
+                Descarga directa vía GET /api/dj1948/template del formato CSV validado para Santiago, Lima y Bogotá.
+              </p>
+              <a href="/api/dj1948/template" class="service-link" style="color:var(--accent);">Descargar plantilla CSV →</a>
             </div>
 
             <div class="card card-hover" data-reveal>
-              <div>
-                <div class="font-mono" style="font-size:11px;color:var(--olive);text-transform:uppercase;">REST API &amp; Monitoreo</div>
-                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Diagnóstico de Salud</h3>
-                <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
-                  Endpoint /api/health para verificación de motor Django REST Framework, latencia y disponibilidad de base de datos.
-                </p>
-              </div>
-              <a href="/api/health" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--olive);text-decoration:none;">Ver JSON de telemetría →</a>
+              <div class="font-mono card-kicker" style="color:var(--olive);">Telemetría REST</div>
+              <h3 class="font-display card-h3">Diagnóstico /api/health</h3>
+              <p class="card-desc">
+                Verificación en tiempo real del motor Django REST Framework, estado de conexión PostgreSQL/SQLite y marca horaria.
+              </p>
+              <a href="/api/health" target="_blank" rel="noopener noreferrer" class="service-link" style="color:var(--olive);">Abrir /api/health →</a>
             </div>
 
             <div class="card card-hover" data-reveal>
-              <div>
-                <div class="font-mono" style="font-size:11px;color:var(--crimson);text-transform:uppercase;">Contrato OpenAPI 3.0</div>
-                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Esquema &amp; FX Multi-Divisa</h3>
-                <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
-                  Especificación OpenAPI 3.0.3, tasas CLP/PEN/COP/USD y calendario regulatorio SII · SUNAT · DIAN.
-                </p>
-              </div>
-              <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--crimson);text-decoration:none;">Descargar OpenAPI JSON →</a>
+              <div class="font-mono card-kicker" style="color:var(--crimson);">Esquema Formal</div>
+              <h3 class="font-display card-h3">Especificación OpenAPI 3.0</h3>
+              <p class="card-desc">
+                Definición JSON de rutas de autenticación, calificaciones, lotes DJ1948, reportes en tiempo real y auditoría.
+              </p>
+              <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer" class="service-link" style="color:var(--crimson);">Ver /api/openapi.json →</a>
             </div>
 
             <div class="card card-hover" data-reveal>
-              <div>
-                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">Frontend API Gateway</div>
-                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Consola de APIs REST</h3>
-                <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
-                  Explorador interactivo de endpoints REST, esquemas JSON y pruebas de peticiones en vivo alojado en el frontend.
-                </p>
-              </div>
-              <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;">Abrir Consola de APIs (Frontend) →</a>
+              <div class="font-mono card-kicker">Consola Operativa</div>
+              <h3 class="font-display card-h3">Aplicación Web Frontend</h3>
+              <p class="card-desc">
+                Accede al portal operativo completo para gestionar tableros ejecutivos, cargas CSV, usuarios RBAC y reportes.
+              </p>
+              <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="service-link" style="color:var(--accent);">Ir al Frontend →</a>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer style="border-top:1px solid var(--border);padding:24px 0;background:var(--surface);">
-      <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:12.5px;color:var(--text-muted);">
-        <div>© 2026 NUAM · Plataforma Tributaria &amp; Portal de Acceso Regional.</div>
-        <div style="display:flex;gap:18px;">
-          <a href="/api/health" style="color:var(--text-soft);text-decoration:none;">/api/health</a>
-          <a href="https://nuam-t7hs.vercel.app/" style="color:var(--text-soft);text-decoration:none;">Frontend APIs</a>
+    <footer class="portal-footer">
+      <div class="container footer-inner">
+        <div>© 2026 NUAM · Backend API Gateway &amp; Motor Django REST.</div>
+        <div class="footer-links">
+          <a href="/api/health">/api/health</a>
+          <a href="/api/openapi.json">/api/openapi.json</a>
+          <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer">Frontend NUAM</a>
         </div>
       </div>
     </footer>
   </div>
 
-  <!-- STAGE 2: AUTHENTICATED BACKEND WORKSPACE -->
+  <!-- STAGE 2: AUTHENTICATED BACKEND API STUDIO -->
   <div id="workspace-stage" class="app-shell hidden">
-    <aside id="ws-sidebar" class="sidebar" aria-label="Menú operativo NUAM">
+    <aside id="ws-sidebar" class="sidebar" aria-label="Menú del Estudio API NUAM">
       <div>
-        <div style="display:flex;align-items:center;gap:10px;padding:4px 8px;">
-          <span class="brand-mark" style="background:linear-gradient(135deg,#B96A60,#E6A79B);color:#0B0D13;">N</span>
+        <div class="sidebar-brand">
+          <span class="brand-mark-dark">N</span>
           <div>
-            <div class="font-display" style="font-size:18px;font-weight:800;color:#F8FAFC;">NUAM</div>
-            <div class="font-mono" style="font-size:10px;color:#7DD3FC;">PORTAL BACKEND</div>
+            <div class="font-display sidebar-title">NUAM</div>
+            <div class="font-mono sidebar-sub">API STUDIO</div>
           </div>
         </div>
 
         <nav class="sidebar-nav">
-          <button type="button" class="nav-item active" data-nav-section="dashboard">Resumen Ejecutivo</button>
-          <button type="button" class="nav-item" data-nav-section="qualifications">Calificaciones</button>
-          <button type="button" class="nav-item" data-nav-section="dj1948">Carga Masiva DJ1948</button>
-          <button type="button" class="nav-item" data-nav-section="reports">Reportes Tiempo Real</button>
-          <button type="button" class="nav-item" data-nav-section="users">Usuarios y Roles</button>
-          <button type="button" class="nav-item" data-nav-section="assistant">Asistente IA</button>
+          <button type="button" class="nav-item active" data-nav-section="monitor">Resumen API &amp; Monitor</button>
+          <button type="button" class="nav-item" data-nav-section="console">Consola de Peticiones</button>
+          <button type="button" class="nav-item" data-nav-section="workflows">Flujos E2E Encadenados</button>
+          <button type="button" class="nav-item" data-nav-section="auth">Token Bearer &amp; RBAC</button>
+          <button type="button" class="nav-item" data-nav-section="catalog">Catálogo Endpoints</button>
         </nav>
       </div>
 
-      <div style="border-top:1px solid #252C3F;padding-top:14px;">
-        <div id="ws-user-name" style="font-size:13px;font-weight:600;color:#F8FAFC;">Usuario NUAM</div>
-        <div id="ws-user-role" class="font-mono" style="font-size:11px;color:#E6A79B;margin-top:2px;">ROL</div>
-        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;background:#0B0D13;color:#F8FAFC;border-color:#252C3F;">
+      <div class="sidebar-footer">
+        <div id="ws-user-name" class="sidebar-user-name">Usuario NUAM</div>
+        <div id="ws-user-role" class="font-mono sidebar-user-role">ROL</div>
+        <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm sidebar-ext-btn">
+          Ir al Frontend ↗
+        </a>
+        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm sidebar-logout-btn">
           Cerrar Sesión
         </button>
       </div>
@@ -388,17 +311,16 @@
 
     <div class="workspace-main">
       <header class="workspace-topbar">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <button id="ws-mobile-menu" type="button" class="btn btn-outline btn-sm">Menú</button>
-          <h1 id="ws-section-title" class="font-display" style="font-size:20px;font-weight:700;">Resumen Ejecutivo NUAM</h1>
+        <div class="topbar-left">
+          <button id="ws-mobile-menu" type="button" class="btn btn-outline btn-sm mobile-menu-btn">Menú</button>
+          <h1 id="ws-section-title" class="font-display topbar-title">Resumen API &amp; Monitor</h1>
         </div>
 
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <input id="ws-search" type="search" placeholder="Buscar emisor o RUT..." class="form-input" style="width:190px;height:36px;font-size:12px;">
+        <div class="topbar-actions">
+          <input id="ws-search" type="search" placeholder="Filtrar endpoint o log..." class="form-input topbar-search">
           <button id="ws-btn-sync" type="button" class="btn btn-outline btn-sm">Sincronizar</button>
           <button type="button" class="btn btn-outline btn-sm" data-toggle-theme>Modo Oscuro</button>
-          <button id="ws-btn-new-qual" type="button" class="btn btn-primary btn-sm">+ Calificación</button>
-          <button id="ws-btn-present" type="button" class="btn btn-accent btn-sm">Presentar DJ1948</button>
+          <a href="https://nuam-t7hs.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Frontend ↗</a>
         </div>
       </header>
       <div id="sync-bar" class="sync-bar"></div>
@@ -406,8 +328,6 @@
       <main id="ws-viewport" class="workspace-content"></main>
     </div>
   </div>
-
-  <div id="modal-root"></div>
 
   <script src="{% static 'core/portal.js' %}"></script>
 </body>

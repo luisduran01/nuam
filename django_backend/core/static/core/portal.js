@@ -1,92 +1,204 @@
 (function () {
   'use strict';
 
-  var MARKET_SPECS = {
+  var MARKET_PAYLOADS = {
     CL: {
-      country: 'Chile',
-      exchange: 'Bolsa de Santiago (BCS)',
-      authority: 'SII — Servicio de Impuestos Internos',
-      currency: 'CLP · Peso Chileno',
-      sampleIssuer: 'Banco de Chile S.A.',
-      sampleRut: '97.004.000-5',
-      factor8: '0.273972',
-      factor10: '0.145000',
-      factor15: '0.050000',
-      rule: 'Validación estricta de créditos IDPC con derecho a devolución y retenciones DJ1948 Art. 14.'
+      title: 'POST /api/qualifications · Santiago (CL)',
+      meta: 'Bolsa de Santiago (BCS) · SII Chile · CLP',
+      rule: 'Validación estricta de créditos IDPC con derecho a devolución y retenciones DJ1948 Art. 14.',
+      payload: {
+        emisor: 'Banco de Chile S.A.',
+        rutEmisor: '97.004.000-5',
+        mercado: 'CL',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Ordinarios DJ1948',
+        montoBruto: 120000000,
+        factor8: 0.273972,
+        factor10: 0.145000,
+        factor15: 0.050000,
+        estado: 'VIGENTE'
+      }
     },
     PE: {
-      country: 'Perú',
-      exchange: 'Bolsa de Valores de Lima (BVL)',
-      authority: 'SUNAT — Superintendencia Nacional',
-      currency: 'PEN · Sol Peruano',
-      sampleIssuer: 'Ferreycorp S.A.A.',
-      sampleRut: '20100028698',
-      factor8: '0.050000',
-      factor10: '0.295000',
-      factor15: '0.000000',
-      rule: 'Control de tasas diferenciadas de retención por distribución societaria y conciliación BVL.'
+      title: 'POST /api/qualifications · Lima (PE)',
+      meta: 'Bolsa de Valores de Lima (BVL) · SUNAT · PEN',
+      rule: 'Control de tasas diferenciadas de retención por distribución societaria y conciliación BVL.',
+      payload: {
+        emisor: 'Ferreycorp S.A.A.',
+        rutEmisor: '20100028698',
+        mercado: 'PE',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Acciones Comunes',
+        montoBruto: 84500000,
+        factor8: 0.050000,
+        factor10: 0.295000,
+        factor15: 0.000000,
+        estado: 'VIGENTE'
+      }
     },
     CO: {
-      country: 'Colombia',
-      exchange: 'Bolsa de Valores de Colombia (BVC)',
-      authority: 'DIAN — Dirección de Impuestos y Aduanas',
-      currency: 'COP · Peso Colombiano',
-      sampleIssuer: 'Grupo Energía Bogotá S.A.',
-      sampleRut: '899.999.082-3',
-      factor8: '0.100000',
-      factor10: '0.350000',
-      factor15: '0.075000',
-      rule: 'Separación tributaria entre dividendos INCRNGO y utilidades gravadas conforme a DIAN.'
+      title: 'POST /api/qualifications · Colombia (CO)',
+      meta: 'Bolsa de Valores de Colombia (BVC) · DIAN · COP',
+      rule: 'Separación tributaria entre dividendos INCRNGO y utilidades gravadas conforme a DIAN.',
+      payload: {
+        emisor: 'Grupo Energía Bogotá S.A.',
+        rutEmisor: '899.999.082-3',
+        mercado: 'CO',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Gravados DIAN',
+        montoBruto: 145000000,
+        factor8: 0.100000,
+        factor10: 0.350000,
+        factor15: 0.075000,
+        estado: 'BORRADOR'
+      }
     }
   };
 
   var PIPELINE_STEPS = [
     {
       step: '01',
-      title: 'Ingesta CSV / TXT',
-      summary: 'Lectura estructurada de emisores, mercados y montos brutos delimitados por punto y coma.',
-      rule: 'Soporte nativo UTF-8 para plantillas SII, BVL y BVC.'
+      title: '01. Autenticación JWT',
+      summary: 'Envíe credenciales institucionales a /api/auth/portal-login para obtener accessToken HS256, refreshToken y matriz RBAC.',
+      rule: 'Header requerido en rutas protegidas: Authorization: Bearer <accessToken>',
+      snippet: 'POST /api/auth/portal-login\nContent-Type: application/json\n\n{\n  "email": "usuario@nuam.com",\n  "password": "••••••••",\n  "remember": true\n}'
     },
     {
       step: '02',
-      title: 'Factores 6 Decimales',
-      summary: 'Validación determinística de Factor 8 (IDPC), Factor 10 (Retención) y Factor 15 (Créditos).',
-      rule: 'Verificación estricta en rango 0.000000 – 1.000000 por fila.'
+      title: '02. Calificación Tributaria',
+      summary: 'Cree y apruebe calificaciones por plaza con factores de hasta 6 decimales mediante /api/qualifications.',
+      rule: 'Permisos: ADMIN u OPERADOR para escritura; CONSULTOR solo lectura.',
+      snippet: 'POST /api/qualifications\nAuthorization: Bearer <accessToken>\n\n{\n  "emisor": "Banco de Chile S.A.",\n  "mercado": "CL",\n  "ejercicio": 2025,\n  "factor8": 0.273972,\n  "estado": "VIGENTE"\n}'
     },
     {
       step: '03',
-      title: 'Aprobación RBAC',
-      summary: 'Revisión dual de borradores mediante tokens JWT HS256 entre Operador y Administrador.',
-      rule: 'Control de permisos validado en servidor Django REST.'
+      title: '03. Carga Masiva DJ1948',
+      summary: 'Procese archivos CSV delimitados por punto y coma en /api/dj1948/batches/upload y emita folios en /api/dj1948/present.',
+      rule: 'Descargue el formato oficial desde GET /api/dj1948/template.',
+      snippet: 'POST /api/dj1948/present\nAuthorization: Bearer <accessToken>\n\n{\n  "year": 2025\n}'
     },
     {
       step: '04',
-      title: 'Folio y Hash SHA-256',
-      summary: 'Emisión del folio oficial DJ1948 y sellado criptográfico en bitácora de auditoría.',
-      rule: 'Trazabilidad inmutable en base de datos institucional.'
+      title: '04. Auditoría SHA-256',
+      summary: 'Cada mutación queda sellada con hash SHA-256 en /api/audit y disponible en tiempo real vía /api/reports/realtime.',
+      rule: 'Trazabilidad inmutable en base de datos Django y sincronización regional.',
+      snippet: 'GET /api/reports/realtime\nAuthorization: Bearer <accessToken>\n\n-> Retorna summary, recentBatches, recentAudit y generatedAt'
     }
   ];
 
-  // In-memory auth session only (backed server-side by Django HttpOnly session cookie)
+  var API_CATALOG = [
+    { id: 'health', category: 'Reportes', method: 'GET', path: '/api/health', auth: 'Pública', desc: 'Estado del motor Django REST Framework y base de datos.' },
+    { id: 'openapi', category: 'Reportes', method: 'GET', path: '/api/openapi.json', auth: 'Pública', desc: 'Especificación OpenAPI 3.0.3 de los endpoints Django.' },
+    { id: 'dj-template', category: 'DJ1948', method: 'GET', path: '/api/dj1948/template', auth: 'Pública', desc: 'Descarga de plantilla CSV oficial DJ1948.' },
+    { id: 'auth-info', category: 'Auth', method: 'GET', path: '/api/auth/login', auth: 'Pública', desc: 'Esquema de intercambio de token Supabase Auth.' },
+    { id: 'auth-me', category: 'Auth', method: 'GET', path: '/api/auth/me', auth: 'Bearer JWT', desc: 'Perfil del usuario autenticado y permisos RBAC efectivos.' },
+    { id: 'auth-session', category: 'Auth', method: 'GET', path: '/api/auth/portal-session', auth: 'Sesión / JWT', desc: 'Verifica sesión activa en Django y renueva token.' },
+    { id: 'auth-refresh', category: 'Auth', method: 'POST', path: '/api/auth/refresh', auth: 'Refresh Token', desc: 'Renueva accessToken JWT usando refreshToken.', sampleBody: { refreshToken: '' } },
+    { id: 'roles', category: 'Admin', method: 'GET', path: '/api/roles', auth: 'Bearer JWT', desc: 'Catálogo completo de roles y permisos RBAC.' },
+    { id: 'summary', category: 'Reportes', method: 'GET', path: '/api/dashboard/summary', auth: 'Bearer JWT', desc: 'Consolidado ejecutivo por mercado y ejercicio tributario.' },
+    { id: 'realtime', category: 'Reportes', method: 'GET', path: '/api/reports/realtime', auth: 'Bearer JWT', desc: 'Snapshot en tiempo real con lotes recientes y bitácora.' },
+    { id: 'quals-list', category: 'Calificaciones', method: 'GET', path: '/api/qualifications', auth: 'Operador / Admin', desc: 'Lista todas las calificaciones tributarias registradas.' },
+    {
+      id: 'quals-create',
+      category: 'Calificaciones',
+      method: 'POST',
+      path: '/api/qualifications',
+      auth: 'Operador / Admin',
+      desc: 'Registra una nueva calificación tributaria en borrador o vigente.',
+      sampleBody: {
+        emisor: 'Emisor Demo API S.A.',
+        rutEmisor: '76.543.210-K',
+        mercado: 'CL',
+        ejercicio: 2025,
+        tipoRenta: 'Dividendos Ordinarios DJ1948',
+        montoBruto: 45000000,
+        factor8: 0.25,
+        factor10: 0.12,
+        factor15: 0.03,
+        estado: 'BORRADOR'
+      }
+    },
+    { id: 'batches-list', category: 'DJ1948', method: 'GET', path: '/api/dj1948/batches', auth: 'Operador / Admin', desc: 'Historial de lotes procesados de carga masiva DJ1948.' },
+    {
+      id: 'batches-upload',
+      category: 'DJ1948',
+      method: 'POST',
+      path: '/api/dj1948/batches/upload',
+      auth: 'Operador / Admin',
+      desc: 'Procesa un payload CSV DJ1948 y registra calificaciones.',
+      sampleBody: {
+        fileName: 'DJ1948_API_TEST.csv',
+        ejercicio: 2025,
+        processType: 'Declaración Jurada 1948',
+        content: 'EMISOR;RUT_EMISOR;MERCADO;EJERCICIO;TIPO_RENTA;MONTO_BRUTO;FACTOR_8;FACTOR_10;FACTOR_15;ESTADO\nBanco de Chile;97.004.000-5;CL;2025;Dividendos Ordinarios;50000000;0.25;0.12;0.04;VIGENTE'
+      }
+    },
+    { id: 'dj-present', category: 'DJ1948', method: 'POST', path: '/api/dj1948/present', auth: 'Operador / Admin', desc: 'Consolida vigentes del año indicado y emite folio oficial.', sampleBody: { year: 2025 } },
+    { id: 'users-list', category: 'Admin', method: 'GET', path: '/api/users', auth: 'Bearer JWT', desc: 'Lista usuarios registrados y su rol/mercado asignado.' },
+    { id: 'audit-list', category: 'Reportes', method: 'GET', path: '/api/audit', auth: 'Bearer JWT', desc: 'Bitácora inmutable de eventos con hash SHA-256.' },
+    { id: 'ai-assistant', category: 'IA', method: 'POST', path: '/api/ai/assistant', auth: 'Bearer JWT', desc: 'Consulta al asistente operativo sobre calificaciones del mercado.', sampleBody: { message: 'Resume el estado actual de mis calificaciones y lotes DJ1948.' } }
+  ];
+
+  var E2E_WORKFLOWS = [
+    {
+      id: 'audit-session',
+      title: 'Auditoría Completa de Sesión',
+      desc: 'Verifica salud del servidor, identidad JWT, catálogo de roles RBAC y reporte en tiempo real en secuencia.',
+      steps: [
+        { method: 'GET', path: '/api/health' },
+        { method: 'GET', path: '/api/auth/me' },
+        { method: 'GET', path: '/api/roles' },
+        { method: 'GET', path: '/api/reports/realtime' }
+      ]
+    },
+    {
+      id: 'tax-cycle',
+      title: 'Ciclo Tributario & Lotes DJ1948',
+      desc: 'Inspecciona el resumen ejecutivo, calificaciones activas, lotes procesados y trazabilidad SHA-256.',
+      steps: [
+        { method: 'GET', path: '/api/dashboard/summary' },
+        { method: 'GET', path: '/api/qualifications' },
+        { method: 'GET', path: '/api/dj1948/batches' },
+        { method: 'GET', path: '/api/audit' }
+      ]
+    },
+    {
+      id: 'ai-ops',
+      title: 'Consulta Operativa IA en Vivo',
+      desc: 'Combina métricas consolidadas de Django con una consulta real al endpoint /api/ai/assistant.',
+      hasPrompt: true,
+      steps: [
+        { method: 'GET', path: '/api/dashboard/summary' },
+        { method: 'POST', path: '/api/ai/assistant', usePrompt: true }
+      ]
+    }
+  ];
+
   var state = {
     session: null,
-    activeSection: 'dashboard',
+    activeSection: 'monitor',
     searchQuery: '',
-    qualMarketFilter: 'ALL',
-    qualStatusFilter: 'ALL',
     summary: null,
-    qualifications: [],
-    batches: [],
-    auditLogs: [],
-    users: [],
+    realtime: null,
     roles: [],
-    loading: false,
-    chatMessages: [
-      {
-        sender: 'assistant',
-        text: 'Asistente operativo NUAM conectado al backend Django. Consulta sobre calificaciones vigentes, borradores o lotes DJ1948.'
-      }
-    ]
+    auditLogs: [],
+    selectedEndpointId: 'health',
+    categoryFilter: 'Todos',
+    reqMethod: 'GET',
+    reqPath: '/api/health',
+    reqHeadersText: '{\n  "Accept": "application/json"\n}',
+    reqBodyText: '',
+    showHeadersEditor: false,
+    inspectorTab: 'json',
+    jsonFilter: '',
+    includeTokenInSnippet: false,
+    snippetLang: 'curl',
+    lastResponse: null,
+    benchmarkStats: null,
+    history: [],
+    showTokens: false,
+    workflowResults: {},
+    aiPrompt: 'Resume el estado actual de calificaciones vigentes y lotes DJ1948.'
   };
 
   function getCookie(name) {
@@ -116,7 +228,7 @@
         }
       });
     }
-    if (children) {
+    if (children !== undefined && children !== null) {
       (Array.isArray(children) ? children : [children]).forEach(function (ch) {
         if (ch === null || ch === undefined || ch === false) return;
         if (typeof ch === 'string' || typeof ch === 'number') {
@@ -133,125 +245,200 @@
     while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  function formatMoney(num) {
-    return '$' + Math.round(Number(num) || 0).toLocaleString('es-CL');
+  function methodBadgeClass(m) {
+    var up = String(m || 'GET').toUpperCase();
+    if (up === 'POST') return 'http-method method-post';
+    if (up === 'PUT' || up === 'PATCH') return 'http-method method-put';
+    if (up === 'DELETE') return 'http-method method-delete';
+    return 'http-method method-get';
   }
 
-  function formatDate(iso) {
-    if (!iso) return '—';
-    try {
-      return new Date(iso).toLocaleString('es-CL', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    } catch (e) {
-      return String(iso);
-    }
+  function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      if (!btn) return;
+      var prev = btn.textContent;
+      btn.textContent = 'Copiado';
+      setTimeout(function () { btn.textContent = prev; }, 1400);
+    }).catch(function () {});
   }
 
-  async function apiFetch(path, options) {
-    var opts = options || {};
-    var headers = Object.assign({}, opts.headers || {});
-    if (opts.body && !headers['Content-Type']) {
-      headers['Content-Type'] = 'application/json';
-    }
-    if (state.session && state.session.accessToken) {
+  async function rawHttpCall(method, path, bodyText, customHeaders) {
+    var headers = Object.assign({}, customHeaders || {});
+    if (state.session && state.session.accessToken && !headers.Authorization) {
       headers.Authorization = 'Bearer ' + state.session.accessToken;
     }
+    var m = String(method || 'GET').toUpperCase();
+    if (m !== 'GET' && m !== 'HEAD') {
+      if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      var csrf = getCookie('csrftoken');
+      if (csrf) headers['X-CSRFToken'] = csrf;
+    }
+    var t0 = performance.now();
+    var res = await fetch(path, {
+      method: m,
+      headers: headers,
+      body: m !== 'GET' && m !== 'HEAD' && bodyText ? bodyText : undefined,
+      credentials: 'same-origin'
+    });
+    var elapsed = Math.max(1, Math.round(performance.now() - t0));
+    var text = await res.text();
+    var parsed = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch (e) {
+      parsed = null;
+    }
+    var respHeaders = [];
+    res.headers.forEach(function (v, k) {
+      respHeaders.push({ key: k, value: v });
+    });
+    return {
+      ok: res.ok,
+      status: res.status,
+      statusText: res.statusText || (res.ok ? 'OK' : 'Error'),
+      latencyMs: elapsed,
+      sizeBytes: text.length,
+      rawText: text,
+      json: parsed,
+      headers: respHeaders,
+      method: m,
+      path: path,
+      timestamp: new Date().toISOString()
+    };
+  }
+
+  async function apiJson(path, options) {
+    var opts = options || {};
+    var headers = Object.assign({}, opts.headers || {});
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    if (state.session && state.session.accessToken) headers.Authorization = 'Bearer ' + state.session.accessToken;
     var method = (opts.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') {
       var csrf = getCookie('csrftoken');
       if (csrf) headers['X-CSRFToken'] = csrf;
     }
-
     var res = await fetch(path, {
       method: method,
       headers: headers,
       body: opts.body,
       credentials: 'same-origin'
     });
-
     if (res.status === 401 && state.session && state.session.refreshToken && !opts._retried) {
-      var refRes = await fetch('/api/auth/refresh', {
+      var r2 = await fetch('/api/auth/refresh', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
-        },
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
         body: JSON.stringify({ refreshToken: state.session.refreshToken }),
         credentials: 'same-origin'
       });
-      if (refRes.ok) {
-        var nextSession = await refRes.json();
-        state.session = nextSession;
-        return apiFetch(path, Object.assign({}, opts, { _retried: true }));
+      if (r2.ok) {
+        state.session = await r2.json();
+        return apiJson(path, Object.assign({}, opts, { _retried: true }));
       }
     }
-
-    var text = await res.text();
+    var txt = await res.text();
     var data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch (e) {
-      data = { rawText: text };
-    }
-
+    try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = { rawText: txt }; }
     if (!res.ok) {
-      var msg = '';
-      if (data && typeof data === 'object') {
-        if (typeof data.error === 'string' && data.error) {
-          msg = data.error;
-        } else if (typeof data.detail === 'string' && data.detail) {
-          msg = data.detail;
-        } else {
-          var keys = Object.keys(data).filter(function (k) { return k !== 'rawText'; });
-          if (keys.length > 0) {
-            var firstVal = data[keys[0]];
-            if (Array.isArray(firstVal) && firstVal.length > 0) {
-              msg = String(firstVal[0]);
-            } else if (typeof firstVal === 'string') {
-              msg = firstVal;
-            }
-          }
-        }
-      }
-      throw new Error(msg || ('Error HTTP ' + res.status));
+      var msg = (data && (data.error || data.detail)) || ('HTTP ' + res.status);
+      throw new Error(msg);
     }
     return data;
   }
 
-  // Dark mode
+  function generateTsInterface(data, rootName) {
+    if (data === null || data === undefined) return '// Sin payload JSON para tipar';
+    var lines = [];
+    var seen = {};
+    function inferType(val, hint) {
+      if (val === null) return 'null';
+      if (Array.isArray(val)) {
+        if (val.length === 0) return 'unknown[]';
+        return inferType(val[0], hint + 'Item') + '[]';
+      }
+      if (typeof val === 'object') {
+        var name = hint.replace(/[^a-zA-Z0-9]/g, '');
+        name = name.charAt(0).toUpperCase() + name.slice(1);
+        if (!seen[name]) {
+          seen[name] = true;
+          var props = Object.keys(val).map(function (k) {
+            var safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+            return '  ' + safeKey + ': ' + inferType(val[k], k) + ';';
+          });
+          lines.push('export interface ' + name + ' {\n' + props.join('\n') + '\n}');
+        }
+        return name;
+      }
+      return typeof val;
+    }
+    var top = inferType(data, rootName || 'NuamApiResponse');
+    if (lines.length === 0) return 'export type NuamApiResponse = ' + top + ';';
+    return lines.reverse().join('\n\n');
+  }
+
+  function buildSnippet(lang) {
+    var origin = window.location.origin;
+    var url = origin + state.reqPath;
+    var token = state.includeTokenInSnippet && state.session && state.session.accessToken
+      ? state.session.accessToken
+      : '<NUAM_BEARER_TOKEN>';
+    var m = state.reqMethod.toUpperCase();
+    var hasBody = m !== 'GET' && m !== 'HEAD' && state.reqBodyText.trim();
+
+    if (lang === 'fetch') {
+      var opts = ['  method: "' + m + '"', '  headers: {\n    "Authorization": "Bearer ' + token + '"' + (hasBody ? ',\n    "Content-Type": "application/json"' : '') + '\n  }'];
+      if (hasBody) opts.push('  body: JSON.stringify(' + state.reqBodyText.trim() + ')');
+      return 'const res = await fetch("' + url + '", {\n' + opts.join(',\n') + '\n});\nconst data = await res.json();\nconsole.log(data);';
+    }
+    if (lang === 'python') {
+      var py = 'import requests\n\nheaders = {"Authorization": "Bearer ' + token + '"}\n';
+      if (hasBody) {
+        py += 'payload = ' + state.reqBodyText.trim() + '\n';
+        py += 'res = requests.' + m.toLowerCase() + '("' + url + '", headers=headers, json=payload)\n';
+      } else {
+        py += 'res = requests.' + m.toLowerCase() + '("' + url + '", headers=headers)\n';
+      }
+      return py + 'print(res.status_code, res.json())';
+    }
+    if (lang === 'httpie') {
+      var cmd = 'http ' + m + ' "' + url + '" \\\n  "Authorization:Bearer ' + token + '"';
+      if (hasBody) cmd += ' \\\n  <<< \'' + state.reqBodyText.trim().replace(/\s+/g, ' ') + '\'';
+      return cmd;
+    }
+    var curl = 'curl -X ' + m + ' "' + url + '" \\\n  -H "Authorization: Bearer ' + token + '"';
+    if (hasBody) {
+      curl += ' \\\n  -H "Content-Type: application/json" \\\n  -d \'' + state.reqBodyText.trim().replace(/\s+/g, ' ') + '\'';
+    }
+    return curl;
+  }
+
   function initTheme() {
     try {
-      if (localStorage.getItem('nuam_dark_mode') === 'true') {
-        document.documentElement.classList.add('dark');
-      }
+      var isDark = localStorage.getItem('nuam_dark_mode') === 'true';
+      if (isDark) document.documentElement.classList.add('dark');
+      document.querySelectorAll('[data-toggle-theme]').forEach(function (b) {
+        b.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+      });
     } catch (e) {}
 
     document.querySelectorAll('[data-toggle-theme]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var isDark = document.documentElement.classList.toggle('dark');
-        try {
-          localStorage.setItem('nuam_dark_mode', String(isDark));
-        } catch (e) {}
+        var nextDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('nuam_dark_mode', String(nextDark)); } catch (e) {}
         document.querySelectorAll('[data-toggle-theme]').forEach(function (b) {
-          b.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+          b.textContent = nextDark ? 'Modo Claro' : 'Modo Oscuro';
         });
       });
     });
   }
 
-  // Scroll progress hairline & intersection reveal
   function initScrollAndReveals() {
     var bar = document.getElementById('scroll-progress');
     window.addEventListener('scroll', function () {
       if (!bar) return;
       var doc = document.documentElement;
       var max = (doc.scrollHeight - window.innerHeight) || 1;
-      var ratio = Math.min(1, Math.max(0, window.scrollY / max));
-      bar.style.transform = 'scaleX(' + ratio + ')';
+      bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, window.scrollY / max)) + ')';
     }, { passive: true });
 
     var targets = document.querySelectorAll('[data-reveal]');
@@ -270,69 +457,66 @@
     }
   }
 
-  // Public Interactive Widgets (Jurisdiction, Validator, Pipeline, Health Ping)
   function initPublicShowcase() {
-    // Health latency ping
-    var display = document.getElementById('latency-display');
-    if (display) {
-      var start = performance.now();
-      fetch('/api/health').then(function (r) {
-        if (!r.ok) {
-          display.textContent = 'Operativo';
-          return;
-        }
-        var targetMs = Math.max(1, Math.round(performance.now() - start));
-        var cur = 0;
-        var step = Math.max(1, Math.ceil(targetMs / 14));
-        var timer = setInterval(function () {
-          cur = Math.min(targetMs, cur + step);
-          display.textContent = cur + ' ms · OK';
-          if (cur >= targetMs) clearInterval(timer);
-        }, 18);
-      }).catch(function () {
-        display.textContent = 'Operativo';
+    // Public Probe
+    var selectedRoute = '/api/health';
+    var routeButtons = document.querySelectorAll('[data-probe-route]');
+    var urlEl = document.getElementById('probe-current-url');
+    var runBtn = document.getElementById('probe-run-btn');
+    var metaEl = document.getElementById('probe-meta');
+    var outEl = document.getElementById('probe-output');
+    var latEl = document.getElementById('latency-display');
+
+    async function runPublicProbe(route) {
+      selectedRoute = route || selectedRoute;
+      routeButtons.forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-probe-route') === selectedRoute);
       });
+      if (urlEl) urlEl.textContent = selectedRoute;
+      if (runBtn) { runBtn.disabled = true; runBtn.textContent = 'Consultando...'; }
+      try {
+        var r = await rawHttpCall('GET', selectedRoute);
+        if (latEl && selectedRoute === '/api/health') latEl.textContent = r.latencyMs + ' ms · OK';
+        if (metaEl) metaEl.textContent = 'Estado: ' + r.status + ' ' + r.statusText + ' · Latencia: ' + r.latencyMs + ' ms · Payload: ' + r.sizeBytes + ' B';
+        if (outEl) outEl.textContent = r.json ? JSON.stringify(r.json, null, 2) : (r.rawText || '(vacío)');
+      } catch (err) {
+        if (metaEl) metaEl.textContent = 'Error de conexión con ' + selectedRoute;
+        if (outEl) outEl.textContent = String(err.message || err);
+      } finally {
+        if (runBtn) { runBtn.disabled = false; runBtn.textContent = 'Ejecutar Sonda'; }
+      }
     }
 
-    // Jurisdiction switcher
+    routeButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        void runPublicProbe(btn.getAttribute('data-probe-route'));
+      });
+    });
+    if (runBtn) runBtn.addEventListener('click', function () { void runPublicProbe(selectedRoute); });
+    void runPublicProbe('/api/health');
+
+    // Market Payload Switcher
     var jButtons = document.querySelectorAll('[data-jurisdiction]');
     function renderJurisdiction(code) {
-      var spec = MARKET_SPECS[code] || MARKET_SPECS.CL;
+      var spec = MARKET_PAYLOADS[code] || MARKET_PAYLOADS.CL;
       jButtons.forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-jurisdiction') === code);
       });
       var issuerEl = document.getElementById('jur-issuer');
-      var metaEl = document.getElementById('jur-meta');
-      var f8El = document.getElementById('jur-f8');
-      var f10El = document.getElementById('jur-f10');
-      var f15El = document.getElementById('jur-f15');
-      var sumEl = document.getElementById('jur-sum');
-      var bar8El = document.getElementById('jur-bar-8');
-      var bar10El = document.getElementById('jur-bar-10');
-      var bar15El = document.getElementById('jur-bar-15');
+      var metaNode = document.getElementById('jur-meta');
+      var jsonEl = document.getElementById('jur-json');
       var ruleEl = document.getElementById('jur-rule');
-      if (issuerEl) issuerEl.textContent = spec.sampleIssuer + ' (' + spec.currency + ')';
-      if (metaEl) metaEl.textContent = spec.sampleRut + ' · ' + spec.exchange + ' · ' + spec.authority;
-      if (f8El) f8El.textContent = spec.factor8;
-      if (f10El) f10El.textContent = spec.factor10;
-      if (f15El) f15El.textContent = spec.factor15;
-      var v8 = parseFloat(spec.factor8) || 0;
-      var v10 = parseFloat(spec.factor10) || 0;
-      var v15 = parseFloat(spec.factor15) || 0;
-      if (sumEl) sumEl.textContent = (v8 + v10 + v15).toFixed(6) + ' / 1.000000';
-      if (bar8El) bar8El.style.width = Math.max(2, v8 * 100) + '%';
-      if (bar10El) bar10El.style.width = Math.max(2, v10 * 100) + '%';
-      if (bar15El) bar15El.style.width = (v15 > 0 ? Math.max(2, v15 * 100) : 0) + '%';
+      if (issuerEl) issuerEl.textContent = spec.title;
+      if (metaNode) metaNode.textContent = spec.meta;
+      if (jsonEl) jsonEl.textContent = JSON.stringify(spec.payload, null, 2);
       if (ruleEl) ruleEl.textContent = spec.rule;
     }
     jButtons.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        renderJurisdiction(btn.getAttribute('data-jurisdiction'));
-      });
+      btn.addEventListener('click', function () { renderJurisdiction(btn.getAttribute('data-jurisdiction')); });
     });
     renderJurisdiction('CL');
 
-    // Pipeline steps
+    // Pipeline Steps
     var pButtons = document.querySelectorAll('[data-pipeline-step]');
     function renderPipeline(idx) {
       var item = PIPELINE_STEPS[idx] || PIPELINE_STEPS[0];
@@ -342,77 +526,22 @@
       var titleEl = document.getElementById('pipe-title');
       var sumEl = document.getElementById('pipe-summary');
       var ruleEl = document.getElementById('pipe-rule');
+      var snipEl = document.getElementById('pipe-snippet');
       var badgeEl = document.getElementById('pipe-step-badge');
       var fillEl = document.getElementById('pipe-progress-fill');
-      if (titleEl) titleEl.textContent = item.step + '. ' + item.title;
+      if (titleEl) titleEl.textContent = item.title;
       if (sumEl) sumEl.textContent = item.summary;
       if (ruleEl) ruleEl.textContent = item.rule;
+      if (snipEl) snipEl.textContent = item.snippet;
       if (badgeEl) badgeEl.textContent = 'Paso ' + item.step + ' / 04';
       if (fillEl) fillEl.style.width = (((idx + 1) / PIPELINE_STEPS.length) * 100) + '%';
     }
     pButtons.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        renderPipeline(Number(btn.getAttribute('data-pipeline-step')));
-      });
+      btn.addEventListener('click', function () { renderPipeline(Number(btn.getAttribute('data-pipeline-step'))); });
     });
     renderPipeline(0);
-
-    // Tax Validator
-    var valMarket = document.getElementById('val-market');
-    var valTaxId = document.getElementById('val-taxid');
-    var valF8 = document.getElementById('val-f8');
-    var valF10 = document.getElementById('val-f10');
-    var valF15 = document.getElementById('val-f15');
-    var valOutput = document.getElementById('val-output');
-    function updateValidator() {
-      if (!valMarket || !valTaxId || !valOutput) return;
-      var m = valMarket.value;
-      var cleaned = valTaxId.value.trim().toUpperCase();
-      var validId = false;
-      var msg = 'Ingrese un identificador tributario.';
-      if (cleaned) {
-        if (m === 'CL') {
-          var norm = cleaned.replace(/[.\-\s]/g, '');
-          if (/^\d{7,8}[0-9K]$/.test(norm)) {
-            var body = norm.slice(0, -1);
-            var dv = norm.slice(-1);
-            var sum = 0, mul = 2;
-            for (var i = body.length - 1; i >= 0; i--) {
-              sum += Number(body[i]) * mul;
-              mul = mul === 7 ? 2 : mul + 1;
-            }
-            var rem = 11 - (sum % 11);
-            var exp = rem === 11 ? '0' : rem === 10 ? 'K' : String(rem);
-            validId = dv === exp;
-            msg = validId ? ('RUT Módulo 11 válido (DV ' + exp + ')') : ('DV esperado: ' + exp);
-          } else {
-            msg = 'Formato RUT inválido (ej. 97.004.000-5)';
-          }
-        } else if (m === 'PE') {
-          var d = cleaned.replace(/\D/g, '');
-          validId = d.length === 11 && /^(10|15|17|20)/.test(d);
-          msg = validId ? 'RUC SUNAT 11 dígitos conforme' : 'RUC debe tener 11 dígitos (10/15/17/20)';
-        } else {
-          var n = cleaned.replace(/[.\-\s]/g, '');
-          validId = /^\d{8,11}$/.test(n);
-          msg = validId ? 'NIT DIAN estructuralmente conforme' : 'NIT requiere 8 a 11 dígitos';
-        }
-      }
-      var f8 = parseFloat(valF8.value) || 0;
-      var f10 = parseFloat(valF10.value) || 0;
-      var f15 = parseFloat(valF15.value) || 0;
-      var total = f8 + f10 + f15;
-      var factorsOk = f8 >= 0 && f10 >= 0 && f15 >= 0 && total <= 1.000001;
-      valOutput.textContent = msg + ' · Suma factores: ' + total.toFixed(6) + (factorsOk ? ' (Conforme)' : ' (Excede 1.0)');
-      valOutput.className = 'alert-box ' + (validId && factorsOk ? 'alert-success' : 'alert-error');
-    }
-    [valMarket, valTaxId, valF8, valF10, valF15].forEach(function (inp) {
-      if (inp) inp.addEventListener('input', updateValidator);
-    });
-    updateValidator();
   }
 
-  // Login Form
   function initLoginForm() {
     var form = document.getElementById('portal-login-form');
     var emailInp = document.getElementById('login-email');
@@ -436,10 +565,10 @@
         if (errBox) errBox.classList.add('hidden');
         if (submitBtn) {
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Validando credenciales...';
+          submitBtn.textContent = 'Autenticando JWT...';
         }
         try {
-          var session = await apiFetch('/api/auth/portal-login', {
+          var session = await apiJson('/api/auth/portal-login', {
             method: 'POST',
             body: JSON.stringify({
               email: emailInp.value.trim(),
@@ -456,7 +585,7 @@
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Ingresar a la Plataforma';
+            submitBtn.textContent = 'Generar Token y Abrir Estudio API';
           }
         }
       });
@@ -472,25 +601,19 @@
 
   async function refreshAllWorkspaceData() {
     if (!state.session) return;
-    state.loading = true;
     var syncBar = document.getElementById('sync-bar');
     if (syncBar) syncBar.classList.add('active');
-
     try {
-      var results = await Promise.all([
-        apiFetch('/api/dashboard/summary'),
-        apiFetch('/api/qualifications'),
-        apiFetch('/api/dj1948/batches'),
-        apiFetch('/api/audit'),
-        apiFetch('/api/users'),
-        apiFetch('/api/roles')
+      var res = await Promise.all([
+        apiJson('/api/dashboard/summary'),
+        apiJson('/api/reports/realtime'),
+        apiJson('/api/roles'),
+        apiJson('/api/audit')
       ]);
-      state.summary = results[0];
-      state.qualifications = Array.isArray(results[1]) ? results[1] : [];
-      state.batches = Array.isArray(results[2]) ? results[2] : [];
-      state.auditLogs = Array.isArray(results[3]) ? results[3] : [];
-      state.users = Array.isArray(results[4]) ? results[4] : [];
-      state.roles = Array.isArray(results[5]) ? results[5] : [];
+      state.summary = res[0];
+      state.realtime = res[1];
+      state.roles = Array.isArray(res[2]) ? res[2] : [];
+      state.auditLogs = Array.isArray(res[3]) ? res[3] : [];
       renderWorkspace();
     } catch (err) {
       if (String(err.message).indexOf('401') !== -1) {
@@ -498,14 +621,13 @@
         showStage(false);
       }
     } finally {
-      state.loading = false;
       if (syncBar) syncBar.classList.remove('active');
     }
   }
 
   function enterWorkspace(session) {
     state.session = session;
-    state.activeSection = 'dashboard';
+    state.activeSection = 'monitor';
     showStage(true);
     updateSidebarUser();
     renderWorkspace();
@@ -514,30 +636,23 @@
 
   function updateSidebarUser() {
     if (!state.session) return;
-    var u = state.session.user;
-    var perms = state.session.permissions || {};
+    var u = state.session.user || {};
     var nameEl = document.getElementById('ws-user-name');
     var roleEl = document.getElementById('ws-user-role');
-    var btnNewQual = document.getElementById('ws-btn-new-qual');
-    var btnPresent = document.getElementById('ws-btn-present');
-
-    if (nameEl) nameEl.textContent = u.fullName || u.email;
-    if (roleEl) roleEl.textContent = String(u.role || '').toUpperCase() + ' · ' + (u.market || 'REGIONAL');
-    if (btnNewQual) btnNewQual.classList.toggle('hidden', !perms.createQualification);
-    if (btnPresent) btnPresent.classList.toggle('hidden', !perms.presentDj1948);
+    if (nameEl) nameEl.textContent = u.fullName || u.email || 'Usuario NUAM';
+    if (roleEl) roleEl.textContent = String(u.role || 'CONSULTOR').toUpperCase() + ' · ' + (u.market || 'REGIONAL');
   }
 
   function renderWorkspace() {
     var titles = {
-      dashboard: 'Resumen Ejecutivo NUAM',
-      qualifications: 'Calificaciones Tributarias',
-      dj1948: 'Carga Masiva y Presentación DJ1948',
-      reports: 'Reportes en Tiempo Real',
-      users: 'Usuarios y Roles RBAC',
-      assistant: 'Asistente Operativo IA'
+      monitor: 'Resumen API & Monitor',
+      console: 'Consola de Peticiones REST',
+      workflows: 'Flujos E2E Encadenados',
+      auth: 'Token Bearer & Matriz RBAC',
+      catalog: 'Catálogo de Endpoints Django'
     };
     var titleEl = document.getElementById('ws-section-title');
-    if (titleEl) titleEl.textContent = titles[state.activeSection] || 'Consola NUAM';
+    if (titleEl) titleEl.textContent = titles[state.activeSection] || 'API Studio';
 
     document.querySelectorAll('[data-nav-section]').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-nav-section') === state.activeSection);
@@ -547,802 +662,589 @@
     if (!container) return;
     clearNode(container);
 
-    if (state.activeSection === 'dashboard') renderDashboard(container);
-    else if (state.activeSection === 'qualifications') renderQualifications(container);
-    else if (state.activeSection === 'dj1948') renderDj1948(container);
-    else if (state.activeSection === 'reports') renderReports(container);
-    else if (state.activeSection === 'users') renderUsers(container);
-    else if (state.activeSection === 'assistant') renderAssistant(container);
+    if (state.activeSection === 'monitor') renderMonitor(container);
+    else if (state.activeSection === 'console') renderConsole(container);
+    else if (state.activeSection === 'workflows') renderWorkflows(container);
+    else if (state.activeSection === 'auth') renderAuthInspector(container);
+    else if (state.activeSection === 'catalog') renderCatalog(container);
   }
 
-  function renderDashboard(container) {
-    var s = state.summary || {
-      totalCalificaciones: 0,
-      vigentes: 0,
-      borrador: 0,
-      presentadas: 0,
-      cargasDj1948: 0,
-      totalMontoBruto: 0,
-      byMarket: [],
-      byYear: []
-    };
+  function renderMonitor(container) {
+    var s = state.summary || { totalCalificaciones: 0, vigentes: 0, cargasDj1948: 0, totalMontoBruto: 0 };
+    var latencies = state.history.map(function (h) { return h.latencyMs; });
+    var avgMs = latencies.length ? Math.round(latencies.reduce(function (a, b) { return a + b; }, 0) / latencies.length) : 0;
 
-    var kpis = [
-      { label: 'Calificaciones Totales', value: s.totalCalificaciones, sub: 'Multi-plaza CL · PE · CO' },
-      { label: 'Vigentes', value: s.vigentes, sub: 'Aprobadas para DJ1948' },
-      { label: 'En Borrador', value: s.borrador, sub: 'Pendientes de revisión' },
-      { label: 'Presentadas', value: s.presentadas, sub: 'Folio emitido' },
-      { label: 'Monto Bruto Consolidado', value: formatMoney(s.totalMontoBruto), sub: s.cargasDj1948 + ' lotes DJ1948' }
-    ];
-
-    var kpiGrid = el('div', { className: 'kpi-grid' }, kpis.map(function (k) {
+    container.appendChild(el('div', { className: 'kpi-grid' }, [
+      { label: 'Endpoints Catalogados', value: API_CATALOG.length, sub: 'Django REST Framework' },
+      { label: 'Calificaciones en BD', value: s.totalCalificaciones, sub: s.vigentes + ' vigentes · ' + s.cargasDj1948 + ' lotes DJ1948' },
+      { label: 'Peticiones Ejecutadas', value: state.history.length, sub: 'En esta sesión del estudio' },
+      { label: 'Latencia Media HTTP', value: latencies.length ? (avgMs + ' ms') : '—', sub: latencies.length ? 'Basado en llamadas reales' : 'Ejecuta una petición en consola' }
+    ].map(function (k) {
       return el('div', { className: 'kpi-card' }, [
         el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);text-transform:uppercase;', textContent: k.label }),
         el('div', { className: 'font-mono tabular-nums', style: 'font-size:24px;font-weight:700;margin-top:6px;', textContent: k.value }),
         el('div', { style: 'font-size:11.5px;color:var(--text-soft);margin-top:4px;', textContent: k.sub })
       ]);
+    })));
+
+    var grid = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;' });
+
+    // Sparkline card
+    var sparkCard = el('div', { className: 'card' });
+    sparkCard.appendChild(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;' }, [
+      el('h3', { className: 'font-display', style: 'font-size:17px;font-weight:700;', textContent: 'Telemetría de Latencia Real' }),
+      el('button', {
+        type: 'button',
+        className: 'btn btn-accent btn-sm',
+        textContent: 'Abrir Consola REST',
+        onClick: function () { state.activeSection = 'console'; renderWorkspace(); }
+      })
+    ]));
+
+    if (latencies.length === 0) {
+      sparkCard.appendChild(el('p', { style: 'font-size:12.5px;color:var(--text-soft);margin-bottom:12px;', textContent: 'Aún no hay peticiones en el historial de esta sesión. Ejecuta la sonda o abre la Consola de Peticiones.' }));
+    } else {
+      var recent = state.history.slice(0, 12).reverse();
+      var maxL = Math.max.apply(null, recent.map(function (r) { return r.latencyMs; }).concat([10]));
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 360 90');
+      svg.setAttribute('width', '100%');
+      svg.setAttribute('height', '90');
+      var pts = recent.map(function (r, idx) {
+        var x = recent.length === 1 ? 180 : Math.round((idx / (recent.length - 1)) * 340 + 10);
+        var y = Math.round(78 - (r.latencyMs / maxL) * 62);
+        return x + ',' + y;
+      }).join(' ');
+      var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', 'var(--olive)');
+      poly.setAttribute('stroke-width', '2.4');
+      poly.setAttribute('points', pts);
+      svg.appendChild(poly);
+      sparkCard.appendChild(svg);
+    }
+
+    sparkCard.appendChild(el('pre', {
+      className: 'code-viewer font-mono',
+      style: 'margin-top:10px;max-height:190px;',
+      textContent: JSON.stringify(state.realtime ? {
+        generatedAt: state.realtime.generatedAt,
+        activeUsers: state.realtime.activeUsers,
+        summary: state.realtime.summary
+      } : { status: 'Sincronizando /api/reports/realtime...' }, null, 2)
     }));
-    container.appendChild(kpiGrid);
+    grid.appendChild(sparkCard);
 
-    // Market Donut & Year Bars
-    var chartsGrid = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:24px;' });
-
-    var byMarket = s.byMarket || [];
-    var totalM = byMarket.reduce(function (acc, m) { return acc + (m.count || 0); }, 0) || 1;
-    var colors = { CL: '#B45309', PE: '#F59E0B', CO: '#059669' };
-    var circumference = 2 * Math.PI * 54;
-    var offsetAcc = 0;
-
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 140 140');
-    svg.setAttribute('width', '140');
-    svg.setAttribute('height', '140');
-    var bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    bgCircle.setAttribute('cx', '70');
-    bgCircle.setAttribute('cy', '70');
-    bgCircle.setAttribute('r', '54');
-    bgCircle.setAttribute('fill', 'none');
-    bgCircle.setAttribute('stroke', 'var(--border)');
-    bgCircle.setAttribute('stroke-width', '16');
-    svg.appendChild(bgCircle);
-
-    byMarket.forEach(function (m) {
-      var ratio = (m.count || 0) / totalM;
-      var dash = ratio * circumference;
-      var seg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      seg.setAttribute('cx', '70');
-      seg.setAttribute('cy', '70');
-      seg.setAttribute('r', '54');
-      seg.setAttribute('fill', 'none');
-      seg.setAttribute('stroke', colors[m.market] || '#B45309');
-      seg.setAttribute('stroke-width', '16');
-      seg.setAttribute('stroke-dasharray', dash + ' ' + circumference);
-      seg.setAttribute('stroke-dashoffset', String(-offsetAcc));
-      seg.setAttribute('transform', 'rotate(-90 70 70)');
-      seg.setAttribute('class', 'donut-segment');
-      svg.appendChild(seg);
-      offsetAcc += dash;
-    });
-
-    var legendList = el('div', { style: 'flex:1;display:flex;flex-direction:column;gap:10px;' }, byMarket.map(function (m) {
-      return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;font-size:12.5px;' }, [
-        el('span', { style: 'display:inline-flex;align-items:center;gap:8px;' }, [
-          el('span', { style: 'width:10px;height:10px;border-radius:3px;background:' + (colors[m.market] || '#B45309') }),
-          m.label
-        ]),
-        el('span', { className: 'font-mono tabular-nums', textContent: m.count + ' · ' + formatMoney(m.montoTotal) })
-      ]);
-    }));
-
-    var donutCard = el('div', { className: 'card' }, [
-      el('h3', { className: 'font-display', style: 'font-size:18px;font-weight:600;margin-bottom:14px;', textContent: 'Distribución por Plaza Regional' }),
-      el('div', { style: 'display:flex;align-items:center;gap:24px;flex-wrap:wrap;' }, [svg, legendList])
-    ]);
-    chartsGrid.appendChild(donutCard);
-
-    // Audit Timeline Card
-    var recentAudits = (state.auditLogs || []).slice(0, 5);
+    // Recent Audit JSON card
     var auditCard = el('div', { className: 'card' }, [
-      el('h3', { className: 'font-display', style: 'font-size:18px;font-weight:600;margin-bottom:14px;', textContent: 'Bitácora Reciente (SHA-256)' }),
-      recentAudits.length === 0
-        ? el('p', { style: 'font-size:12.5px;color:var(--text-muted);', textContent: 'Sin eventos registrados.' })
-        : el('div', { style: 'display:flex;flex-direction:column;gap:10px;' }, recentAudits.map(function (a) {
-            return el('div', { style: 'padding-bottom:10px;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:12px;' }, [
-              el('div', null, [
-                el('div', { style: 'font-size:12.5px;font-weight:600;', textContent: a.action + ' · ' + a.module }),
-                el('div', { style: 'font-size:11.5px;color:var(--text-soft);', textContent: a.detail || a.userName })
-              ]),
-              el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--accent);text-align:right;white-space:nowrap;', textContent: a.hashCode })
-            ]);
-          }))
+      el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;' }, [
+        el('h3', { className: 'font-display', style: 'font-size:17px;font-weight:700;', textContent: 'Últimos Eventos SHA-256 (/api/audit)' }),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-outline btn-sm',
+          textContent: 'Probar /api/audit',
+          onClick: function () {
+            selectCatalogEndpoint('audit-list');
+            state.activeSection = 'console';
+            renderWorkspace();
+          }
+        })
+      ]),
+      el('div', { style: 'display:flex;flex-direction:column;gap:8px;' }, (state.auditLogs || []).slice(0, 6).map(function (a) {
+        return el('div', { style: 'padding-bottom:8px;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;gap:10px;' }, [
+          el('div', null, [
+            el('div', { className: 'font-mono', style: 'font-size:12px;font-weight:600;', textContent: a.action + ' · ' + a.module }),
+            el('div', { style: 'font-size:11.5px;color:var(--text-soft);', textContent: a.detail || a.userName })
+          ]),
+          el('span', { className: 'font-mono', style: 'font-size:11px;color:var(--accent);white-space:nowrap;', textContent: a.hashCode })
+        ]);
+      }))
     ]);
-    chartsGrid.appendChild(auditCard);
-    container.appendChild(chartsGrid);
+    grid.appendChild(auditCard);
+    container.appendChild(grid);
   }
 
-  function renderQualifications(container) {
-    var perms = (state.session && state.session.permissions) || {};
-    var q = state.searchQuery.trim().toLowerCase();
+  function selectCatalogEndpoint(id) {
+    var item = API_CATALOG.find(function (x) { return x.id === id; });
+    if (!item) return;
+    state.selectedEndpointId = item.id;
+    state.reqMethod = item.method;
+    state.reqPath = item.path;
+    if (item.id === 'auth-refresh' && state.session && state.session.refreshToken) {
+      state.reqBodyText = JSON.stringify({ refreshToken: state.session.refreshToken }, null, 2);
+    } else if (item.sampleBody) {
+      state.reqBodyText = JSON.stringify(item.sampleBody, null, 2);
+    } else {
+      state.reqBodyText = '';
+    }
+  }
 
-    var toolbar = el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;' }, [
-      el('div', { className: 'segmented' }, ['ALL', 'CL', 'PE', 'CO'].map(function (m) {
+  async function executeConsoleRequest() {
+    var customHeaders = {};
+    try {
+      if (state.reqHeadersText.trim()) customHeaders = JSON.parse(state.reqHeadersText);
+    } catch (e) {
+      state.lastResponse = { ok: false, status: 0, statusText: 'JSON Headers Inválido', latencyMs: 0, sizeBytes: 0, rawText: e.message, headers: [] };
+      renderWorkspace();
+      return;
+    }
+    var result = await rawHttpCall(state.reqMethod, state.reqPath, state.reqBodyText, customHeaders);
+    state.lastResponse = result;
+    state.benchmarkStats = null;
+    state.history.unshift(result);
+    if (state.history.length > 25) state.history.pop();
+    renderWorkspace();
+  }
+
+  async function runBenchmarkX5() {
+    var samples = [];
+    for (var i = 0; i < 5; i++) {
+      var res = await rawHttpCall(state.reqMethod, state.reqPath, state.reqBodyText);
+      samples.push(res.latencyMs);
+      state.lastResponse = res;
+    }
+    var sorted = samples.slice().sort(function (a, b) { return a - b; });
+    var sum = samples.reduce(function (a, b) { return a + b; }, 0);
+    state.benchmarkStats = {
+      runs: samples,
+      min: sorted[0],
+      avg: Math.round(sum / samples.length),
+      p95: sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)],
+      max: sorted[sorted.length - 1]
+    };
+    renderWorkspace();
+  }
+
+  function renderConsole(container) {
+    var categories = ['Todos', 'Auth', 'Calificaciones', 'DJ1948', 'Reportes', 'Admin', 'IA'];
+    var catBar = el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;' }, [
+      el('div', { className: 'segmented' }, categories.map(function (c) {
         return el('button', {
           type: 'button',
-          className: 'seg-btn' + (state.qualMarketFilter === m ? ' active' : ''),
-          textContent: m === 'ALL' ? 'Todas' : m,
-          onClick: function () { state.qualMarketFilter = m; renderWorkspace(); }
-        });
-      })),
-      el('div', { className: 'segmented' }, ['ALL', 'VIGENTE', 'BORRADOR', 'PRESENTADO'].map(function (st) {
-        return el('button', {
-          type: 'button',
-          className: 'seg-btn' + (state.qualStatusFilter === st ? ' active' : ''),
-          textContent: st === 'ALL' ? 'Todos' : st,
-          onClick: function () { state.qualStatusFilter = st; renderWorkspace(); }
+          className: 'seg-btn' + (state.categoryFilter === c ? ' active' : ''),
+          textContent: c,
+          onClick: function () { state.categoryFilter = c; renderWorkspace(); }
         });
       }))
     ]);
-    container.appendChild(toolbar);
+    container.appendChild(catBar);
 
-    var filtered = state.qualifications.filter(function (item) {
-      if (state.qualMarketFilter !== 'ALL' && item.mercado !== state.qualMarketFilter) return false;
-      if (state.qualStatusFilter !== 'ALL' && item.estado !== state.qualStatusFilter) return false;
+    var q = state.searchQuery.trim().toLowerCase();
+    var filtered = API_CATALOG.filter(function (item) {
+      if (state.categoryFilter !== 'Todos' && item.category !== state.categoryFilter) return false;
       if (q) {
-        return (
-          String(item.emisor || '').toLowerCase().indexOf(q) !== -1 ||
-          String(item.rutEmisor || '').toLowerCase().indexOf(q) !== -1 ||
-          String(item.tipoRenta || '').toLowerCase().indexOf(q) !== -1
-        );
+        return item.path.toLowerCase().indexOf(q) !== -1 || item.desc.toLowerCase().indexOf(q) !== -1;
       }
       return true;
     });
 
-    var actionErr = el('div', { className: 'alert-box alert-error hidden' });
-    container.appendChild(actionErr);
-
-    var tbody = el('tbody', null, filtered.map(function (item, idx) {
-      var actionsCell = el('td', { style: 'text-align:right;white-space:nowrap;' });
-      if (perms.editQualification && item.estado === 'BORRADOR') {
-        actionsCell.appendChild(el('button', {
+    var leftList = el('div', { className: 'card' }, [
+      el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px;', textContent: 'Endpoints Django (' + filtered.length + ')' }),
+      el('div', { className: 'endpoint-list' }, filtered.map(function (item) {
+        return el('button', {
           type: 'button',
-          className: 'btn btn-outline btn-sm',
-          style: 'margin-right:6px;',
-          textContent: 'Aprobar',
-          onClick: async function () {
-            try {
-              actionErr.classList.add('hidden');
-              await apiFetch('/api/qualifications/' + item.id, {
-                method: 'PUT',
-                body: JSON.stringify({ estado: 'VIGENTE' })
-              });
-              await refreshAllWorkspaceData();
-            } catch (err) {
-              actionErr.textContent = err.message || 'No se pudo aprobar la calificación.';
-              actionErr.classList.remove('hidden');
-            }
-          }
-        }));
-      }
-      if (perms.editQualification) {
-        actionsCell.appendChild(el('button', {
-          type: 'button',
-          className: 'btn btn-outline btn-sm',
-          style: 'margin-right:6px;',
-          textContent: 'Editar',
-          onClick: function () { openQualificationModal(item); }
-        }));
-      }
-      if (perms.deleteQualification) {
-        actionsCell.appendChild(el('button', {
-          type: 'button',
-          className: 'btn btn-outline btn-sm',
-          textContent: 'Eliminar',
-          onClick: async function () {
-            try {
-              actionErr.classList.add('hidden');
-              await apiFetch('/api/qualifications/' + item.id, { method: 'DELETE' });
-              await refreshAllWorkspaceData();
-            } catch (err) {
-              actionErr.textContent = err.message || 'No se pudo eliminar la calificación.';
-              actionErr.classList.remove('hidden');
-            }
-          }
-        }));
-      }
-      if (!actionsCell.firstChild) {
-        actionsCell.appendChild(el('span', { textContent: 'Solo lectura' }));
-      }
-
-      return el('tr', { style: 'animation-delay:' + Math.min(idx * 25, 220) + 'ms' }, [
-        el('td', null, [
-          el('div', { style: 'font-weight:600;', textContent: item.emisor }),
-          el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);', textContent: item.rutEmisor })
-        ]),
-        el('td', { className: 'font-mono', textContent: item.mercado }),
-        el('td', { className: 'font-mono tabular-nums', textContent: item.ejercicio }),
-        el('td', { className: 'font-mono tabular-nums', textContent: formatMoney(item.montoBruto) }),
-        el('td', { className: 'font-mono tabular-nums', textContent: Number(item.factor8).toFixed(4) + ' / ' + Number(item.factor10).toFixed(4) }),
-        el('td', { className: 'font-mono', style: 'font-weight:600;color:var(--accent);', textContent: item.estado }),
-        actionsCell
-      ]);
-    }));
-
-    var table = el('div', { className: 'data-table-wrap' }, [
-      el('div', { style: 'overflow-x:auto;' }, [
-        el('table', { className: 'data-table' }, [
-          el('thead', null, el('tr', null, [
-            el('th', { textContent: 'Emisor / ID' }),
-            el('th', { textContent: 'Plaza' }),
-            el('th', { textContent: 'Año' }),
-            el('th', { textContent: 'Monto Bruto' }),
-            el('th', { textContent: 'F8 / F10' }),
-            el('th', { textContent: 'Estado' }),
-            el('th', { style: 'text-align:right;', textContent: 'Acciones' })
-          ])),
-          tbody
-        ])
-      ])
-    ]);
-    container.appendChild(table);
-  }
-
-  function renderDj1948(container) {
-    var perms = (state.session && state.session.permissions) || {};
-    var fileInput = el('input', { type: 'file', accept: '.csv,.txt', className: 'hidden' });
-    var statusBanner = el('div', { className: 'alert-box hidden' });
-    var selectedFile = null;
-
-    var yearSel = el('select', { className: 'form-select', style: 'max-width:140px;' }, [2026, 2025, 2024, 2023].map(function (yr) {
-      return el('option', { value: yr, textContent: 'Año ' + yr, selected: yr === 2025 });
-    }));
-
-    var fileLabel = el('div', { style: 'font-size:13px;font-weight:600;', textContent: 'Arrastra un archivo CSV DJ1948 o haz clic para seleccionar' });
-    var dropzone = el('div', { className: 'dropzone' }, [
-      fileLabel,
-      el('div', { style: 'font-size:11.5px;color:var(--text-muted);margin-top:6px;', textContent: 'Formato delimitador ; (EMISOR;RUT_EMISOR;MERCADO;EJERCICIO;TIPO_RENTA;MONTO_BRUTO;FACTOR_8;FACTOR_10;FACTOR_15;ESTADO)' }),
-      fileInput
+          className: 'endpoint-btn' + (state.selectedEndpointId === item.id ? ' active' : ''),
+          onClick: function () { selectCatalogEndpoint(item.id); renderWorkspace(); }
+        }, [
+          el('div', { style: 'display:flex;align-items:center;gap:8px;' }, [
+            el('span', { className: methodBadgeClass(item.method), textContent: item.method }),
+            el('span', { className: 'font-mono', style: 'font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', textContent: item.path })
+          ]),
+          el('div', { style: 'font-size:11px;color:var(--text-soft);margin-top:4px;', textContent: item.desc })
+        ]);
+      }))
     ]);
 
-    dropzone.addEventListener('click', function () { fileInput.click(); });
-    dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('drag-over'); });
-    dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('drag-over'); });
-    dropzone.addEventListener('drop', function (e) {
-      e.preventDefault();
-      dropzone.classList.remove('drag-over');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        selectedFile = e.dataTransfer.files[0];
-        fileLabel.textContent = 'Archivo listo: ' + selectedFile.name;
-      }
+    // Right Builder + Inspector
+    var rightCol = el('div', { style: 'display:flex;flex-direction:column;gap:16px;' });
+    var methodSel = el('select', {
+      className: 'form-select font-mono',
+      style: 'width:110px;',
+      onChange: function (e) { state.reqMethod = e.target.value; }
+    }, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(function (m) {
+      return el('option', { value: m, textContent: m, selected: state.reqMethod === m });
+    }));
+    var pathInp = el('input', {
+      type: 'text',
+      className: 'form-input font-mono',
+      style: 'flex:1;',
+      value: state.reqPath,
+      onInput: function (e) { state.reqPath = e.target.value; }
     });
-    fileInput.addEventListener('change', function () {
-      if (fileInput.files && fileInput.files[0]) {
-        selectedFile = fileInput.files[0];
-        fileLabel.textContent = 'Archivo listo: ' + selectedFile.name;
-      }
+    var sendBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-primary',
+      textContent: 'Enviar',
+      onClick: function () { void executeConsoleRequest(); }
+    });
+    var benchBtn = el('button', {
+      type: 'button',
+      className: 'btn btn-accent',
+      textContent: 'Benchmark x5',
+      onClick: function () { void runBenchmarkX5(); }
     });
 
-    var uploadCard = el('div', { className: 'card', style: 'margin-bottom:24px;' }, [
-      el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;' }, [
-        el('h3', { className: 'font-display', style: 'font-size:19px;font-weight:600;', textContent: 'Carga Masiva DJ1948' }),
-        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
-          el('a', { href: '/api/dj1948/template', className: 'btn btn-outline btn-sm', textContent: 'Descargar Plantilla CSV' }),
-          yearSel,
-          perms.uploadDj1948 ? el('button', {
-            type: 'button',
-            className: 'btn btn-accent btn-sm',
-            textContent: 'Procesar Lote CSV',
-            onClick: async function () {
-              if (!selectedFile) {
-                statusBanner.textContent = 'Seleccione un archivo CSV primero.';
-                statusBanner.className = 'alert-box alert-error';
-                return;
-              }
-              try {
-                var content = await selectedFile.text();
-                var batch = await apiFetch('/api/dj1948/batches/upload', {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    fileName: selectedFile.name,
-                    ejercicio: Number(yearSel.value),
-                    processType: 'Declaración Jurada 1948',
-                    content: content
-                  })
-                });
-                statusBanner.textContent = 'Lote #' + batch.displayId + ' procesado: ' + batch.successCount + ' exitosos, ' + batch.errorCount + ' errores.';
-                statusBanner.className = 'alert-box alert-success';
-                await refreshAllWorkspaceData();
-              } catch (err) {
-                statusBanner.textContent = err.message;
-                statusBanner.className = 'alert-box alert-error';
-              }
-            }
-          }) : null
-        ])
-      ]),
-      statusBanner,
-      dropzone
-    ]);
-    container.appendChild(uploadCard);
-
-    var table = el('div', { className: 'data-table-wrap' }, [
-      el('div', { style: 'overflow-x:auto;' }, [
-        el('table', { className: 'data-table' }, [
-          el('thead', null, el('tr', null, [
-            el('th', { textContent: 'Lote' }),
-            el('th', { textContent: 'Archivo' }),
-            el('th', { textContent: 'Año' }),
-            el('th', { textContent: 'Procesados' }),
-            el('th', { textContent: 'Estado' }),
-            el('th', { textContent: 'Fecha' })
-          ])),
-          el('tbody', null, state.batches.map(function (b) {
-            return el('tr', null, [
-              el('td', { className: 'font-mono', textContent: '#' + b.displayId }),
-              el('td', { style: 'font-weight:600;', textContent: b.fileName }),
-              el('td', { className: 'font-mono', textContent: b.ejercicio }),
-              el('td', { className: 'font-mono tabular-nums', textContent: b.successCount + ' / ' + b.processedCount }),
-              el('td', { className: 'font-mono', textContent: b.estado }),
-              el('td', { className: 'font-mono', textContent: formatDate(b.createdAt) })
-            ]);
-          }))
-        ])
-      ])
-    ]);
-    container.appendChild(table);
-  }
-
-  function renderReports(container) {
-    var topCard = el('div', { className: 'card', style: 'margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;' }, [
-      el('div', null, [
-        el('h3', { className: 'font-display', style: 'font-size:19px;font-weight:600;', textContent: 'Trazabilidad Institucional y Exportación' }),
-        el('p', { style: 'font-size:12.5px;color:var(--text-soft);margin-top:4px;', textContent: 'Consolidado en tiempo real con sellado criptográfico SHA-256 por evento.' })
-      ]),
-      el('button', {
-        type: 'button',
-        className: 'btn btn-primary btn-sm',
-        textContent: 'Exportar Auditoría CSV',
-        onClick: function () {
-          var rows = ['ACCION;MODULO;USUARIO;IP;HASH;DETALLE;FECHA'];
-          state.auditLogs.forEach(function (a) {
-            rows.push([a.action, a.module, a.userName, a.ipAddress, a.hashCode, a.detail, a.createdAt].join(';'));
-          });
-          var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-          var url = URL.createObjectURL(blob);
-          var link = document.createElement('a');
-          link.href = url;
-          link.download = 'nuam_auditoria_regional.csv';
-          link.click();
-          URL.revokeObjectURL(url);
-        }
-      })
-    ]);
-    container.appendChild(topCard);
-
-    var table = el('div', { className: 'data-table-wrap' }, [
-      el('div', { style: 'overflow-x:auto;' }, [
-        el('table', { className: 'data-table' }, [
-          el('thead', null, el('tr', null, [
-            el('th', { textContent: 'Acción' }),
-            el('th', { textContent: 'Módulo' }),
-            el('th', { textContent: 'Usuario' }),
-            el('th', { textContent: 'Hash' }),
-            el('th', { textContent: 'Detalle' }),
-            el('th', { textContent: 'Fecha' })
-          ])),
-          el('tbody', null, state.auditLogs.map(function (a) {
-            return el('tr', null, [
-              el('td', { className: 'font-mono', style: 'font-weight:600;', textContent: a.action }),
-              el('td', { className: 'font-mono', textContent: a.module }),
-              el('td', { textContent: a.userName }),
-              el('td', { className: 'font-mono', style: 'color:var(--accent);', textContent: a.hashCode }),
-              el('td', { textContent: a.detail }),
-              el('td', { className: 'font-mono', textContent: formatDate(a.createdAt) })
-            ]);
-          }))
-        ])
-      ])
-    ]);
-    container.appendChild(table);
-  }
-
-  function renderUsers(container) {
-    var perms = (state.session && state.session.permissions) || {};
-    var rolesGrid = el('div', { className: 'kpi-grid' }, (state.roles || []).map(function (r) {
-      return el('div', { className: 'kpi-card' }, [
-        el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--accent);text-transform:uppercase;', textContent: r.role }),
-        el('div', { className: 'font-display', style: 'font-size:17px;font-weight:600;margin-top:4px;', textContent: r.label }),
-        el('div', { style: 'font-size:12px;color:var(--text-soft);margin-top:6px;', textContent: r.description })
-      ]);
-    }));
-    container.appendChild(rolesGrid);
-
-    if (perms.manageUsers) {
-      container.appendChild(el('div', { style: 'margin-bottom:16px;display:flex;justify-content:flex-end;' }, [
+    var builderCard = el('div', { className: 'card' }, [
+      el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;' }, [methodSel, pathInp, sendBtn, benchBtn]),
+      el('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:10px;' }, [
         el('button', {
           type: 'button',
-          className: 'btn btn-primary btn-sm',
-          textContent: '+ Registrar Usuario',
-          onClick: function () { openUserModal(null); }
+          className: 'btn btn-outline btn-sm',
+          textContent: state.showHeadersEditor ? 'Ocultar Headers' : 'Headers Personalizados',
+          onClick: function () { state.showHeadersEditor = !state.showHeadersEditor; renderWorkspace(); }
+        }),
+        el('span', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);', textContent: state.session ? 'Bearer JWT + Cookie CSRF activos' : 'Sin sesión' })
+      ]),
+      state.showHeadersEditor ? el('div', { style: 'margin-top:10px;' }, [
+        el('label', { className: 'form-label font-mono', textContent: 'Headers JSON' }),
+        el('textarea', {
+          rows: 3,
+          className: 'form-textarea font-mono',
+          value: state.reqHeadersText,
+          onInput: function (e) { state.reqHeadersText = e.target.value; }
         })
+      ]) : null,
+      state.reqMethod !== 'GET' && state.reqMethod !== 'HEAD' ? el('div', { style: 'margin-top:12px;' }, [
+        el('label', { className: 'form-label font-mono', textContent: 'Request Body (JSON)' }),
+        el('textarea', {
+          rows: 6,
+          className: 'form-textarea font-mono',
+          value: state.reqBodyText,
+          placeholder: '{\n  "key": "value"\n}',
+          onInput: function (e) { state.reqBodyText = e.target.value; }
+        })
+      ]) : null
+    ]);
+    rightCol.appendChild(builderCard);
+
+    if (state.benchmarkStats) {
+      var b = state.benchmarkStats;
+      var maxBar = Math.max.apply(null, b.runs.concat([1]));
+      rightCol.appendChild(el('div', { className: 'card' }, [
+        el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;' }, [
+          el('h4', { className: 'font-display', style: 'font-size:15px;font-weight:700;', textContent: 'Resultados Benchmark x5' }),
+          el('span', { className: 'font-mono tabular-nums', style: 'font-size:12px;color:var(--accent);', textContent: 'Min ' + b.min + ' ms · Prom ' + b.avg + ' ms · P95 ' + b.p95 + ' ms · Max ' + b.max + ' ms' })
+        ]),
+        el('div', { style: 'display:flex;flex-direction:column;gap:6px;' }, b.runs.map(function (ms, idx) {
+          return el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
+            el('span', { className: 'font-mono', style: 'width:56px;font-size:11px;color:var(--text-muted);', textContent: 'Run #' + (idx + 1) }),
+            el('div', { className: 'bench-bar-track', style: 'flex:1;' }, [
+              el('div', { className: 'bench-bar-fill', style: 'width:' + Math.max(6, Math.round((ms / maxBar) * 100)) + '%;' })
+            ]),
+            el('span', { className: 'font-mono tabular-nums', style: 'width:54px;text-align:right;font-size:11.5px;', textContent: ms + ' ms' })
+          ]);
+        }))
       ]));
     }
 
-    var userErrBanner = el('div', { className: 'alert-box alert-error hidden' });
-    container.appendChild(userErrBanner);
+    // Response Inspector Card
+    var respCard = el('div', { className: 'card' });
+    var r = state.lastResponse;
+    respCard.appendChild(el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;' }, [
+      el('div', { className: 'segmented' }, [
+        { id: 'json', label: 'JSON / Texto' },
+        { id: 'ts', label: 'TypeScript' },
+        { id: 'snippets', label: 'Snippets' },
+        { id: 'headers', label: 'Headers' }
+      ].map(function (tab) {
+        return el('button', {
+          type: 'button',
+          className: 'seg-btn' + (state.inspectorTab === tab.id ? ' active' : ''),
+          textContent: tab.label,
+          onClick: function () { state.inspectorTab = tab.id; renderWorkspace(); }
+        });
+      })),
+      el('div', { className: 'font-mono tabular-nums', style: 'font-size:11.5px;color:' + (r ? (r.ok ? 'var(--olive)' : 'var(--crimson)') : 'var(--text-muted)') + ';' }, [
+        r ? ('HTTP ' + r.status + ' · ' + r.latencyMs + ' ms · ' + r.sizeBytes + ' B') : 'Esperando ejecución'
+      ])
+    ]));
 
-    var table = el('div', { className: 'data-table-wrap' }, [
+    if (state.inspectorTab === 'json') {
+      var rawFormatted = r ? (r.json ? JSON.stringify(r.json, null, 2) : r.rawText) : '// Presiona Enviar para inspeccionar la respuesta de Django.';
+      var filterInp = el('input', {
+        type: 'search',
+        className: 'form-input font-mono',
+        style: 'height:34px;font-size:11.5px;margin-bottom:10px;',
+        placeholder: 'Filtrar líneas en JSON (ej: emisor, folio, role)...',
+        value: state.jsonFilter
+      });
+      var preOut = el('pre', { className: 'code-viewer font-mono', style: 'max-height:360px;' });
+      function paintFilteredJson() {
+        var f = state.jsonFilter.trim().toLowerCase();
+        if (!f) preOut.textContent = rawFormatted;
+        else {
+          var lines = rawFormatted.split('\n').filter(function (l) { return l.toLowerCase().indexOf(f) !== -1; });
+          preOut.textContent = lines.length ? lines.join('\n') : '// Sin coincidencias para "' + state.jsonFilter + '"';
+        }
+      }
+      filterInp.addEventListener('input', function () { state.jsonFilter = filterInp.value; paintFilteredJson(); });
+      paintFilteredJson();
+
+      var copyJsonBtn = el('button', { type: 'button', className: 'btn btn-outline btn-sm', textContent: 'Copiar Respuesta' });
+      copyJsonBtn.addEventListener('click', function () { copyText(rawFormatted, copyJsonBtn); });
+      respCard.appendChild(el('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px;' }, [
+        el('div', { style: 'flex:1;' }, filterInp),
+        copyJsonBtn
+      ]));
+      respCard.appendChild(preOut);
+    } else if (state.inspectorTab === 'ts') {
+      var tsCode = r && r.json ? generateTsInterface(r.json, 'NuamResponse') : '// Ejecuta una petición con respuesta JSON para generar interfaces TypeScript.';
+      var copyTsBtn = el('button', { type: 'button', className: 'btn btn-outline btn-sm', textContent: 'Copiar TypeScript' });
+      copyTsBtn.addEventListener('click', function () { copyText(tsCode, copyTsBtn); });
+      respCard.appendChild(el('div', { style: 'display:flex;justify-content:flex-end;margin-bottom:8px;' }, copyTsBtn));
+      respCard.appendChild(el('pre', { className: 'code-viewer font-mono', style: 'max-height:360px;', textContent: tsCode }));
+    } else if (state.inspectorTab === 'snippets') {
+      var snippet = buildSnippet(state.snippetLang);
+      var copySnipBtn = el('button', { type: 'button', className: 'btn btn-outline btn-sm', textContent: 'Copiar Snippet' });
+      copySnipBtn.addEventListener('click', function () { copyText(snippet, copySnipBtn); });
+      respCard.appendChild(el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;' }, [
+        el('div', { className: 'segmented' }, ['curl', 'fetch', 'python', 'httpie'].map(function (lg) {
+          return el('button', {
+            type: 'button',
+            className: 'seg-btn' + (state.snippetLang === lg ? ' active' : ''),
+            textContent: lg.toUpperCase(),
+            onClick: function () { state.snippetLang = lg; renderWorkspace(); }
+          });
+        })),
+        el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
+          el('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;' }, [
+            el('input', {
+              type: 'checkbox',
+              checked: state.includeTokenInSnippet,
+              onChange: function (e) { state.includeTokenInSnippet = Boolean(e.target.checked); renderWorkspace(); }
+            }),
+            'Incluir Token Bearer'
+          ]),
+          copySnipBtn
+        ])
+      ]));
+      respCard.appendChild(el('pre', { className: 'code-viewer font-mono', style: 'max-height:320px;', textContent: snippet }));
+    } else {
+      var hdrs = (r && r.headers && r.headers.length)
+        ? r.headers.map(function (h) { return h.key + ': ' + h.value; }).join('\n')
+        : '// Sin encabezados HTTP capturados aún.';
+      respCard.appendChild(el('pre', { className: 'code-viewer font-mono', style: 'max-height:320px;', textContent: hdrs }));
+    }
+    rightCol.appendChild(respCard);
+
+    if (state.history.length > 0) {
+      rightCol.appendChild(el('div', { className: 'card' }, [
+        el('h4', { className: 'font-display', style: 'font-size:15px;font-weight:700;margin-bottom:10px;', textContent: 'Historial Reciente de Sesión' }),
+        el('div', { style: 'display:flex;flex-direction:column;gap:6px;' }, state.history.slice(0, 6).map(function (h) {
+          return el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-soft);' }, [
+            el('div', { style: 'display:flex;align-items:center;gap:8px;min-width:0;' }, [
+              el('span', { className: methodBadgeClass(h.method), textContent: h.method }),
+              el('span', { className: 'font-mono', style: 'font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', textContent: h.path })
+            ]),
+            el('div', { style: 'display:flex;align-items:center;gap:10px;flex-shrink:0;' }, [
+              el('span', { className: 'font-mono tabular-nums', style: 'font-size:11px;color:' + (h.ok ? 'var(--olive)' : 'var(--crimson)'), textContent: h.status + ' · ' + h.latencyMs + ' ms' }),
+              el('button', {
+                type: 'button',
+                className: 'btn btn-outline btn-sm',
+                textContent: 'Replay',
+                onClick: function () {
+                  state.reqMethod = h.method;
+                  state.reqPath = h.path;
+                  void executeConsoleRequest();
+                }
+              })
+            ])
+          ]);
+        }))
+      ]));
+    }
+
+    container.appendChild(el('div', { className: 'studio-split' }, [leftList, rightCol]));
+  }
+
+  async function runWorkflow(wf) {
+    var logs = [];
+    state.workflowResults[wf.id] = { running: true, steps: logs };
+    renderWorkspace();
+    for (var i = 0; i < wf.steps.length; i++) {
+      var st = wf.steps[i];
+      var body = st.usePrompt ? JSON.stringify({ message: state.aiPrompt }) : undefined;
+      var res = await rawHttpCall(st.method, st.path, body);
+      logs.push({
+        method: st.method,
+        path: st.path,
+        status: res.status,
+        ok: res.ok,
+        latencyMs: res.latencyMs,
+        preview: res.json ? JSON.stringify(res.json, null, 2) : res.rawText
+      });
+      state.workflowResults[wf.id] = { running: i < wf.steps.length - 1, steps: logs.slice() };
+      renderWorkspace();
+    }
+  }
+
+  function renderWorkflows(container) {
+    container.appendChild(el('div', { style: 'display:flex;flex-direction:column;gap:18px;' }, E2E_WORKFLOWS.map(function (wf) {
+      var runState = state.workflowResults[wf.id];
+      var card = el('div', { className: 'card' });
+      card.appendChild(el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;' }, [
+        el('div', null, [
+          el('h3', { className: 'font-display', style: 'font-size:18px;font-weight:700;', textContent: wf.title }),
+          el('p', { style: 'font-size:12.5px;color:var(--text-soft);margin-top:2px;', textContent: wf.desc })
+        ]),
+        el('button', {
+          type: 'button',
+          className: 'btn btn-accent',
+          disabled: Boolean(runState && runState.running),
+          textContent: runState && runState.running ? 'Ejecutando...' : 'Ejecutar Flujo E2E',
+          onClick: function () { void runWorkflow(wf); }
+        })
+      ]));
+
+      if (wf.hasPrompt) {
+        card.appendChild(el('div', { style: 'margin-bottom:12px;' }, [
+          el('label', { className: 'form-label', textContent: 'Consulta para POST /api/ai/assistant' }),
+          el('input', {
+            type: 'text',
+            className: 'form-input',
+            value: state.aiPrompt,
+            onInput: function (e) { state.aiPrompt = e.target.value; }
+          })
+        ]));
+      }
+
+      card.appendChild(el('div', { className: 'font-mono', style: 'font-size:11.5px;color:var(--text-muted);margin-bottom:10px;', textContent: wf.steps.map(function (s) { return s.method + ' ' + s.path; }).join('  →  ') }));
+
+      if (runState && runState.steps && runState.steps.length) {
+        card.appendChild(el('div', { style: 'display:flex;flex-direction:column;gap:10px;margin-top:12px;' }, runState.steps.map(function (st, idx) {
+          return el('div', { style: 'border-top:1px solid var(--border-soft);padding-top:10px;' }, [
+            el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;' }, [
+              el('span', { className: 'font-mono', style: 'font-size:12px;font-weight:600;', textContent: 'Paso 0' + (idx + 1) + ' · ' + st.method + ' ' + st.path }),
+              el('span', { className: 'font-mono tabular-nums', style: 'font-size:11.5px;color:' + (st.ok ? 'var(--olive)' : 'var(--crimson)'), textContent: 'HTTP ' + st.status + ' · ' + st.latencyMs + ' ms' })
+            ]),
+            el('pre', { className: 'code-viewer font-mono', style: 'max-height:170px;', textContent: st.preview })
+          ]);
+        })));
+      }
+      return card;
+    })));
+  }
+
+  function renderAuthInspector(container) {
+    var s = state.session || {};
+    var u = s.user || {};
+    var perms = s.permissions || {};
+    var acc = s.accessToken || '';
+    var ref = s.refreshToken || '';
+
+    var tokenCard = el('div', { className: 'card', style: 'margin-bottom:20px;' }, [
+      el('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;' }, [
+        el('div', null, [
+          el('h3', { className: 'font-display', style: 'font-size:18px;font-weight:700;', textContent: (u.fullName || 'Usuario') + ' (' + (u.email || '') + ')' }),
+          el('div', { className: 'font-mono', style: 'font-size:12px;color:var(--accent);margin-top:2px;', textContent: 'ROL: ' + String(u.role || '').toUpperCase() + ' · MERCADO: ' + (u.market || 'REGIONAL') })
+        ]),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-outline btn-sm',
+            textContent: state.showTokens ? 'Ocultar Tokens' : 'Revelar Tokens',
+            onClick: function () { state.showTokens = !state.showTokens; renderWorkspace(); }
+          }),
+          el('button', {
+            type: 'button',
+            className: 'btn btn-primary btn-sm',
+            textContent: 'Renovar JWT (/api/auth/refresh)',
+            onClick: async function () {
+              try {
+                var next = await apiJson('/api/auth/refresh', {
+                  method: 'POST',
+                  body: JSON.stringify({ refreshToken: ref })
+                });
+                state.session = next;
+                renderWorkspace();
+              } catch (e) {}
+            }
+          })
+        ])
+      ]),
+      el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;' }, [
+        el('div', null, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;' }, [
+            el('span', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);', textContent: 'ACCESS TOKEN (HS256)' }),
+            el('button', { type: 'button', className: 'btn btn-outline btn-sm', textContent: 'Copiar', onClick: function (ev) { copyText(acc, ev.currentTarget); } })
+          ]),
+          el('pre', { className: 'code-viewer font-mono', style: 'max-height:110px;', textContent: state.showTokens ? acc : (acc.slice(0, 24) + '••••••••••••••••••••' + acc.slice(-12)) })
+        ]),
+        el('div', null, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;' }, [
+            el('span', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);', textContent: 'REFRESH TOKEN' }),
+            el('button', { type: 'button', className: 'btn btn-outline btn-sm', textContent: 'Copiar', onClick: function (ev) { copyText(ref, ev.currentTarget); } })
+          ]),
+          el('pre', { className: 'code-viewer font-mono', style: 'max-height:110px;', textContent: state.showTokens ? ref : (ref.slice(0, 24) + '••••••••••••••••••••' + ref.slice(-12)) })
+        ])
+      ])
+    ]);
+    container.appendChild(tokenCard);
+
+    var permKeys = Object.keys(perms);
+    container.appendChild(el('div', { className: 'data-table-wrap', style: 'margin-bottom:20px;' }, [
+      el('table', { className: 'data-table' }, [
+        el('thead', null, el('tr', null, [el('th', { textContent: 'Permiso RBAC Efectivo' }), el('th', { textContent: 'Estado' })])),
+        el('tbody', null, permKeys.map(function (k) {
+          return el('tr', null, [
+            el('td', { className: 'font-mono', textContent: k }),
+            el('td', { className: 'font-mono', style: 'font-weight:700;color:' + (perms[k] ? 'var(--olive)' : 'var(--text-muted)'), textContent: perms[k] ? 'PERMITIDO' : 'DENEGADO' })
+          ]);
+        }))
+      ])
+    ]));
+
+    if (state.roles && state.roles.length) {
+      container.appendChild(el('div', { className: 'kpi-grid' }, state.roles.map(function (roleItem) {
+        return el('div', { className: 'kpi-card' }, [
+          el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--accent);text-transform:uppercase;', textContent: roleItem.role }),
+          el('div', { className: 'font-display', style: 'font-size:16px;font-weight:700;margin-top:4px;', textContent: roleItem.label }),
+          el('p', { style: 'font-size:12px;color:var(--text-soft);margin-top:6px;', textContent: roleItem.description })
+        ]);
+      })));
+    }
+  }
+
+  function renderCatalog(container) {
+    var q = state.searchQuery.trim().toLowerCase();
+    var rows = API_CATALOG.filter(function (item) {
+      if (!q) return true;
+      return item.path.toLowerCase().indexOf(q) !== -1 || item.desc.toLowerCase().indexOf(q) !== -1 || item.category.toLowerCase().indexOf(q) !== -1;
+    });
+
+    container.appendChild(el('div', { className: 'data-table-wrap' }, [
       el('div', { style: 'overflow-x:auto;' }, [
         el('table', { className: 'data-table' }, [
           el('thead', null, el('tr', null, [
-            el('th', { textContent: 'Usuario' }),
-            el('th', { textContent: 'Rol RBAC' }),
-            el('th', { textContent: 'Plaza' }),
-            el('th', { textContent: 'Estado' }),
-            el('th', { style: 'text-align:right;', textContent: 'Acciones' })
+            el('th', { textContent: 'Método' }),
+            el('th', { textContent: 'Endpoint' }),
+            el('th', { textContent: 'Categoría' }),
+            el('th', { textContent: 'Autorización' }),
+            el('th', { textContent: 'Descripción' }),
+            el('th', { style: 'text-align:right;', textContent: 'Acción' })
           ])),
-          el('tbody', null, state.users.map(function (u) {
-            var act = el('td', { style: 'text-align:right;white-space:nowrap;' });
-            if (perms.manageUsers) {
-              act.appendChild(el('button', {
+          el('tbody', null, rows.map(function (item) {
+            return el('tr', null, [
+              el('td', null, el('span', { className: methodBadgeClass(item.method), textContent: item.method })),
+              el('td', { className: 'font-mono', style: 'font-weight:600;', textContent: item.path }),
+              el('td', null, item.category),
+              el('td', { className: 'font-mono', textContent: item.auth }),
+              el('td', null, item.desc),
+              el('td', { style: 'text-align:right;' }, el('button', {
                 type: 'button',
                 className: 'btn btn-outline btn-sm',
-                style: 'margin-right:6px;',
-                textContent: 'Editar',
-                onClick: function () { openUserModal(u); }
-              }));
-              if (state.session && u.id !== state.session.user.id) {
-                act.appendChild(el('button', {
-                  type: 'button',
-                  className: 'btn btn-outline btn-sm',
-                  style: 'margin-right:6px;',
-                  textContent: u.active ? 'Desactivar' : 'Activar',
-                  onClick: async function () {
-                    try {
-                      userErrBanner.classList.add('hidden');
-                      await apiFetch('/api/users/' + u.id, {
-                        method: 'PUT',
-                        body: JSON.stringify({ active: !u.active })
-                      });
-                      await refreshAllWorkspaceData();
-                    } catch (err) {
-                      userErrBanner.textContent = err.message || 'No se pudo actualizar el usuario.';
-                      userErrBanner.classList.remove('hidden');
-                    }
-                  }
-                }));
-                act.appendChild(el('button', {
-                  type: 'button',
-                  className: 'btn btn-outline btn-sm',
-                  textContent: 'Eliminar',
-                  onClick: async function () {
-                    try {
-                      userErrBanner.classList.add('hidden');
-                      await apiFetch('/api/users/' + u.id, { method: 'DELETE' });
-                      await refreshAllWorkspaceData();
-                    } catch (err) {
-                      userErrBanner.textContent = err.message || 'No se pudo eliminar el usuario.';
-                      userErrBanner.classList.remove('hidden');
-                    }
-                  }
-                }));
-              }
-            } else {
-              act.appendChild(el('span', { textContent: 'Solo lectura' }));
-            }
-            return el('tr', null, [
-              el('td', null, [
-                el('div', { style: 'font-weight:600;', textContent: u.fullName }),
-                el('div', { className: 'font-mono', style: 'font-size:11px;color:var(--text-muted);', textContent: u.email })
-              ]),
-              el('td', { className: 'font-mono', textContent: u.role }),
-              el('td', { className: 'font-mono', textContent: u.market }),
-              el('td', { className: 'font-mono', textContent: u.active ? 'ACTIVO' : 'INACTIVO' }),
-              act
+                textContent: 'Probar en Consola',
+                onClick: function () {
+                  selectCatalogEndpoint(item.id);
+                  state.activeSection = 'console';
+                  renderWorkspace();
+                }
+              }))
             ]);
           }))
         ])
       ])
-    ]);
-    container.appendChild(table);
-  }
-
-  function renderAssistant(container) {
-    var chatBox = el('div', { className: 'chat-box' });
-    function repaintMessages() {
-      clearNode(chatBox);
-      state.chatMessages.forEach(function (m) {
-        chatBox.appendChild(el('div', {
-          className: 'chat-bubble ' + m.sender,
-          textContent: m.text
-        }));
-      });
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-    repaintMessages();
-
-    var msgInput = el('input', {
-      type: 'text',
-      className: 'form-input',
-      placeholder: 'Consulta sobre calificaciones vigentes, borradores o DJ1948...'
-    });
-
-    function buildLocalAssistantReply(queryText) {
-      var lower = String(queryText || '').toLowerCase();
-      var quals = state.qualifications || [];
-      var batches = state.batches || [];
-      if (lower.indexOf('borrador') !== -1) {
-        var drafts = quals.filter(function (q) { return q.estado === 'BORRADOR'; });
-        return 'Existen ' + drafts.length + ' calificaciones en estado BORRADOR en el sistema:\n' +
-          (drafts.length
-            ? drafts.slice(0, 6).map(function (q) { return '- ' + q.emisor + ' (' + q.mercado + ' ' + q.ejercicio + '): ' + formatMoney(q.montoBruto); }).join('\n')
-            : 'Sin borradores pendientes.');
-      }
-      if (lower.indexOf('1948') !== -1 || lower.indexOf('lote') !== -1 || lower.indexOf('carga') !== -1) {
-        return 'Lotes DJ1948 registrados (' + batches.length + '):\n' +
-          (batches.length
-            ? batches.slice(0, 5).map(function (b) { return '- #' + b.displayId + ' ' + b.fileName + ': ' + b.successCount + '/' + b.processedCount + ' (' + b.estado + ')'; }).join('\n')
-            : 'No hay lotes cargados aún.');
-      }
-      var s = state.summary || {};
-      return 'Resumen operativo local (sin API externa de pago):\n' +
-        '• Total calificaciones: ' + (s.totalCalificaciones || quals.length) +
-        ' (' + (s.vigentes || 0) + ' vigentes, ' + (s.borrador || 0) + ' en borrador, ' + (s.presentadas || 0) + ' presentadas)\n' +
-        '• Monto bruto consolidado: ' + formatMoney(s.totalMontoBruto || 0) + '\n' +
-        '• Lotes DJ1948: ' + batches.length;
-    }
-
-    async function sendPrompt(text) {
-      var trimmed = (text || '').trim();
-      if (!trimmed) return;
-      state.chatMessages.push({ sender: 'user', text: trimmed });
-      msgInput.value = '';
-      repaintMessages();
-      try {
-        var res = await apiFetch('/api/ai/assistant', {
-          method: 'POST',
-          body: JSON.stringify({ message: trimmed })
-        });
-        state.chatMessages.push({ sender: 'assistant', text: res.response || 'Sin respuesta.' });
-      } catch (err) {
-        state.chatMessages.push({
-          sender: 'assistant',
-          text: buildLocalAssistantReply(trimmed)
-        });
-      }
-      repaintMessages();
-    }
-
-    var form = el('form', {
-      style: 'display:flex;gap:10px;margin-top:12px;',
-      onSubmit: function (e) {
-        e.preventDefault();
-        void sendPrompt(msgInput.value);
-      }
-    }, [
-      msgInput,
-      el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Consultar' })
-    ]);
-
-    var prompts = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;' }, [
-      'Resume las calificaciones vigentes',
-      '¿Qué registros están en borrador?',
-      'Estado de lotes DJ1948'
-    ].map(function (p) {
-      return el('button', {
-        type: 'button',
-        className: 'btn btn-outline btn-sm',
-        textContent: p,
-        onClick: function () { void sendPrompt(p); }
-      });
-    }));
-
-    container.appendChild(el('div', { className: 'card' }, [
-      el('h3', { className: 'font-display', style: 'font-size:19px;font-weight:600;margin-bottom:10px;', textContent: 'Asistente Operativo Tributario' }),
-      prompts,
-      chatBox,
-      form
     ]));
-  }
-
-  // Modals
-  function openModal(title, bodyBuilder) {
-    var root = document.getElementById('modal-root');
-    if (!root) return;
-    clearNode(root);
-    function close() { clearNode(root); }
-
-    var backdrop = el('div', {
-      className: 'modal-backdrop',
-      onClick: function (e) { if (e.target === backdrop) close(); }
-    });
-    var card = el('div', { className: 'modal-card' }, [
-      el('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--border);' }, [
-        el('h3', { className: 'font-display', style: 'font-size:18px;font-weight:600;', textContent: title }),
-        el('button', { type: 'button', className: 'btn btn-ghost btn-sm', textContent: 'Cerrar', onClick: close })
-      ]),
-      bodyBuilder(close)
-    ]);
-    backdrop.appendChild(card);
-    root.appendChild(backdrop);
-  }
-
-  function openQualificationModal(editing) {
-    openModal(editing ? 'Editar Calificación Tributaria' : 'Nueva Calificación Tributaria', function (close) {
-      var emisor = el('input', { className: 'form-input', required: true, value: editing ? editing.emisor : '' });
-      var rut = el('input', { className: 'form-input font-mono', required: true, value: editing ? editing.rutEmisor : '' });
-      var mercado = el('select', { className: 'form-select' }, ['CL', 'PE', 'CO'].map(function (m) {
-        return el('option', { value: m, textContent: m, selected: editing ? editing.mercado === m : m === 'CL' });
-      }));
-      var ejercicio = el('input', { type: 'number', className: 'form-input font-mono', value: editing ? editing.ejercicio : 2025 });
-      var monto = el('input', { type: 'number', className: 'form-input font-mono', value: editing ? editing.montoBruto : 75000000 });
-      var estado = el('select', { className: 'form-select' }, ['VIGENTE', 'BORRADOR', 'PRESENTADO'].map(function (st) {
-        return el('option', { value: st, textContent: st, selected: editing ? editing.estado === st : st === 'VIGENTE' });
-      }));
-      var errBox = el('div', { className: 'alert-box alert-error hidden' });
-      var saveBtn = el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar' });
-
-      return el('form', {
-        onSubmit: async function (e) {
-          e.preventDefault();
-          errBox.classList.add('hidden');
-          saveBtn.disabled = true;
-          saveBtn.textContent = 'Guardando...';
-          try {
-            var payload = {
-              emisor: emisor.value.trim(),
-              rutEmisor: rut.value.trim(),
-              mercado: mercado.value,
-              ejercicio: Number(ejercicio.value),
-              tipoRenta: editing ? editing.tipoRenta : 'Dividendos Ordinarios DJ1948',
-              montoBruto: Number(monto.value),
-              factor8: editing ? editing.factor8 : 0.273972,
-              factor10: editing ? editing.factor10 : 0.145,
-              factor15: editing ? editing.factor15 : 0.05,
-              estado: estado.value
-            };
-            if (editing) {
-              await apiFetch('/api/qualifications/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
-            } else {
-              await apiFetch('/api/qualifications', { method: 'POST', body: JSON.stringify(payload) });
-            }
-            close();
-            await refreshAllWorkspaceData();
-          } catch (err) {
-            errBox.textContent = err.message || 'No se pudo guardar la calificación.';
-            errBox.classList.remove('hidden');
-          } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = 'Guardar';
-          }
-        }
-      }, [
-        errBox,
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Razón Social Emisor' }), emisor]),
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'RUT / RUC / NIT' }), rut]),
-        el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;' }, [
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Plaza' }), mercado]),
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Año' }), ejercicio])
-        ]),
-        el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;' }, [
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Monto Bruto' }), monto]),
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Estado' }), estado])
-        ]),
-        el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px;' }, [
-          el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cancelar', onClick: close }),
-          saveBtn
-        ])
-      ]);
-    });
-  }
-
-  function openPresentModal() {
-    openModal('Presentar Declaración Jurada DJ1948', function (close) {
-      var yearSel = el('select', { className: 'form-select font-mono' }, [2026, 2025, 2024, 2023].map(function (y) {
-        return el('option', { value: y, textContent: y, selected: y === 2025 });
-      }));
-      var out = el('div', { className: 'alert-box hidden' });
-      var submitBtn = el('button', {
-        type: 'button',
-        className: 'btn btn-accent',
-        textContent: 'Emitir Presentación',
-        onClick: async function () {
-          submitBtn.disabled = true;
-          submitBtn.textContent = 'Emitiendo...';
-          try {
-            var res = await apiFetch('/api/dj1948/present', {
-              method: 'POST',
-              body: JSON.stringify({ year: Number(yearSel.value) })
-            });
-            out.textContent = 'Folio emitido: ' + res.folio + ' (' + res.presentedCount + ' registros).';
-            out.className = 'alert-box alert-success';
-            await refreshAllWorkspaceData();
-          } catch (err) {
-            out.textContent = err.message || 'No se pudo emitir la presentación.';
-            out.className = 'alert-box alert-error';
-          } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Emitir Presentación';
-          }
-        }
-      });
-
-      return el('div', null, [
-        el('p', { style: 'font-size:12.5px;color:var(--text-soft);margin-bottom:14px;', textContent: 'Consolida las calificaciones vigentes del año tributario y emite folio oficial regional.' }),
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Ejercicio Tributario' }), yearSel]),
-        out,
-        el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;' }, [
-          el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cerrar', onClick: close }),
-          submitBtn
-        ])
-      ]);
-    });
-  }
-
-  function openUserModal(editing) {
-    openModal(editing ? 'Editar Usuario Corporativo' : 'Registrar Nuevo Usuario', function (close) {
-      var fullName = el('input', { className: 'form-input', required: true, value: editing ? editing.fullName : '' });
-      var email = el('input', { type: 'email', className: 'form-input', required: true, disabled: Boolean(editing), value: editing ? editing.email : '' });
-      var pass = el('input', { type: 'password', className: 'form-input', required: !editing, placeholder: editing ? 'Dejar vacío para mantener' : 'Contraseña inicial' });
-      var role = el('select', { className: 'form-select' }, ['admin', 'operador', 'consultor', 'cliente'].map(function (r) {
-        return el('option', { value: r, textContent: r.toUpperCase(), selected: editing ? editing.role === r : r === 'operador' });
-      }));
-      var market = el('select', { className: 'form-select' }, ['REGIONAL', 'CL', 'PE', 'CO'].map(function (m) {
-        return el('option', { value: m, textContent: m, selected: editing ? editing.market === m : m === 'REGIONAL' });
-      }));
-      var activeChk = el('input', { type: 'checkbox', checked: editing ? Boolean(editing.active) : true });
-      var errBox = el('div', { className: 'alert-box alert-error hidden' });
-      var saveBtn = el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Guardar Usuario' });
-
-      return el('form', {
-        onSubmit: async function (e) {
-          e.preventDefault();
-          errBox.classList.add('hidden');
-          saveBtn.disabled = true;
-          saveBtn.textContent = 'Guardando...';
-          try {
-            var payload = {
-              fullName: fullName.value.trim(),
-              role: role.value,
-              market: market.value,
-              active: Boolean(activeChk.checked)
-            };
-            if (!editing) payload.email = email.value.trim().toLowerCase();
-            if (pass.value.trim()) payload.password = pass.value.trim();
-
-            if (editing) {
-              await apiFetch('/api/users/' + editing.id, { method: 'PUT', body: JSON.stringify(payload) });
-            } else {
-              await apiFetch('/api/users', { method: 'POST', body: JSON.stringify(payload) });
-            }
-            close();
-            await refreshAllWorkspaceData();
-          } catch (err) {
-            errBox.textContent = err.message || 'No se pudo guardar el usuario.';
-            errBox.classList.remove('hidden');
-          } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = 'Guardar Usuario';
-          }
-        }
-      }, [
-        errBox,
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Nombre Completo' }), fullName]),
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Correo Institucional' }), email]),
-        el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Contraseña' }), pass]),
-        el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;' }, [
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Rol' }), role]),
-          el('div', { className: 'form-field' }, [el('label', { className: 'form-label', textContent: 'Plaza' }), market])
-        ]),
-        el('label', { style: 'display:inline-flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0 12px;cursor:pointer;' }, [
-          activeChk,
-          el('span', { textContent: 'Cuenta activa para iniciar sesión' })
-        ]),
-        el('div', { style: 'display:flex;justify-content:flex-end;gap:8px;margin-top:8px;' }, [
-          el('button', { type: 'button', className: 'btn btn-outline', textContent: 'Cancelar', onClick: close }),
-          saveBtn
-        ])
-      ]);
-    });
   }
 
   function initWorkspaceControls() {
@@ -1366,12 +1268,6 @@
     var syncBtn = document.getElementById('ws-btn-sync');
     if (syncBtn) syncBtn.addEventListener('click', function () { void refreshAllWorkspaceData(); });
 
-    var newQualBtn = document.getElementById('ws-btn-new-qual');
-    if (newQualBtn) newQualBtn.addEventListener('click', function () { openQualificationModal(null); });
-
-    var presentBtn = document.getElementById('ws-btn-present');
-    if (presentBtn) presentBtn.addEventListener('click', function () { openPresentModal(); });
-
     var mobileMenuBtn = document.getElementById('ws-mobile-menu');
     if (mobileMenuBtn) {
       mobileMenuBtn.addEventListener('click', function () {
@@ -1383,9 +1279,7 @@
     var logoutBtn = document.getElementById('ws-btn-logout');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async function () {
-        try {
-          await apiFetch('/api/auth/portal-logout', { method: 'POST' });
-        } catch (e) {}
+        try { await apiJson('/api/auth/portal-logout', { method: 'POST' }); } catch (e) {}
         state.session = null;
         showStage(false);
       });
