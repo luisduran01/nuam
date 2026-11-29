@@ -130,11 +130,27 @@ const usersStore: NuamUser[] = [
   },
 ];
 
-const userPasswords = new Map<string, string>([
-  ['admin@nuam.com', 'nuam2026'],
-  ['operador@nuam.com', 'nuam2026'],
-  ['consultor@nuam.com', 'nuam2026'],
-  ['emisor.lima@nuam.com', 'nuam2026'],
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  const [salt, expectedHex] = storedHash.split(':');
+  if (!salt || !expectedHex) return false;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+const seedPassphrase = process.env.NUAM_SEED_PASSWORD || 'nuam2026';
+const userPasswordHashes = new Map<string, string>([
+  ['admin@nuam.com', hashPassword(seedPassphrase)],
+  ['operador@nuam.com', hashPassword(seedPassphrase)],
+  ['consultor@nuam.com', hashPassword(seedPassphrase)],
+  ['emisor.lima@nuam.com', hashPassword(seedPassphrase)],
 ]);
 
 const qualificationsStore: TaxQualification[] = [
@@ -594,11 +610,203 @@ async function createApp() {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
 
+  // API Catalog
+  app.get('/api/endpoints', (_req, res) => {
+    res.json({
+      service: 'NUAM API Gateway',
+      version: '2026.1',
+      total: 18,
+      endpoints: [
+        {
+          id: 'health',
+          category: 'Salud',
+          method: 'GET',
+          path: '/api/health',
+          auth: 'Público',
+          description: 'Verifica disponibilidad, motor activo y marca temporal del servidor API.',
+        },
+        {
+          id: 'endpoints',
+          category: 'Salud',
+          method: 'GET',
+          path: '/api/endpoints',
+          auth: 'Público',
+          description: 'Devuelve el catálogo completo de endpoints REST y esquemas disponibles.',
+        },
+        {
+          id: 'auth-login',
+          category: 'Auth JWT',
+          method: 'POST',
+          path: '/api/auth/login',
+          auth: 'Público',
+          description: 'Emite tokens JWT HS256 mediante credenciales corporativas o token Supabase.',
+          sampleBody: {
+            email: 'admin@nuam.com',
+            password: 'nuam2026',
+          },
+        },
+        {
+          id: 'auth-refresh',
+          category: 'Auth JWT',
+          method: 'POST',
+          path: '/api/auth/refresh',
+          auth: 'Público',
+          description: 'Renueva accessToken a partir de un refreshToken vigente.',
+          sampleBody: { refreshToken: '' },
+        },
+        {
+          id: 'auth-me',
+          category: 'Auth JWT',
+          method: 'GET',
+          path: '/api/auth/me',
+          auth: 'Bearer JWT',
+          description: 'Retorna el perfil autenticado y matriz de permisos RBAC activos.',
+        },
+        {
+          id: 'auth-logout',
+          category: 'Auth JWT',
+          method: 'POST',
+          path: '/api/auth/logout',
+          auth: 'Bearer JWT',
+          description: 'Revoca el token Bearer activo y registra el evento en auditoría.',
+        },
+        {
+          id: 'roles',
+          category: 'Usuarios y RBAC',
+          method: 'GET',
+          path: '/api/roles',
+          auth: 'Bearer JWT',
+          description: 'Catálogo de roles institucionales (admin, operador, consultor, cliente).',
+        },
+        {
+          id: 'dashboard-summary',
+          category: 'Reportes',
+          method: 'GET',
+          path: '/api/dashboard/summary',
+          auth: 'Bearer JWT',
+          description: 'KPIs consolidados por mercado (CL, PE, CO), estado y ejercicio anual.',
+        },
+        {
+          id: 'qual-list',
+          category: 'Calificaciones',
+          method: 'GET',
+          path: '/api/qualifications',
+          auth: 'Bearer JWT',
+          description: 'Lista completa de calificaciones tributarias multi-plaza y factores 8, 10 y 15.',
+        },
+        {
+          id: 'qual-create',
+          category: 'Calificaciones',
+          method: 'POST',
+          path: '/api/qualifications',
+          auth: 'Operador / Admin',
+          description: 'Registra una nueva calificación tributaria con trazabilidad de auditoría.',
+          sampleBody: {
+            emisor: 'Falabella S.A.',
+            rutEmisor: '90.749.000-9',
+            mercado: 'CL',
+            ejercicio: 2025,
+            tipoRenta: 'Dividendos Ordinarios DJ1948',
+            montoBruto: 95000000,
+            factor8: 0.273972,
+            factor10: 0.145,
+            factor15: 0.05,
+            estado: 'VIGENTE',
+          },
+        },
+        {
+          id: 'qual-update',
+          category: 'Calificaciones',
+          method: 'PUT',
+          path: '/api/qualifications/qual-cl-003',
+          auth: 'Operador / Admin',
+          description: 'Actualiza estado o factores de una calificación tributaria existente.',
+          sampleBody: {
+            estado: 'VIGENTE',
+            montoBruto: 89000000,
+          },
+        },
+        {
+          id: 'dj-template',
+          category: 'DJ1948',
+          method: 'GET',
+          path: '/api/dj1948/template',
+          auth: 'Público',
+          description: 'Descarga plantilla oficial CSV UTF-8 delimitada por punto y coma para DJ1948.',
+        },
+        {
+          id: 'dj-batches',
+          category: 'DJ1948',
+          method: 'GET',
+          path: '/api/dj1948/batches',
+          auth: 'Bearer JWT',
+          description: 'Historial de lotes procesados de Declaración Jurada 1948.',
+        },
+        {
+          id: 'dj-upload',
+          category: 'DJ1948',
+          method: 'POST',
+          path: '/api/dj1948/batches/upload',
+          auth: 'Operador / Admin',
+          description: 'Procesa carga masiva CSV de calificaciones DJ1948 y genera lote de control.',
+          sampleBody: {
+            fileName: 'DJ1948_API_TEST.csv',
+            ejercicio: 2025,
+            processType: 'Declaración Jurada 1948',
+            content: 'EMISOR;RUT_EMISOR;MERCADO;EJERCICIO;TIPO_RENTA;MONTO_BRUTO;FACTOR_8;FACTOR_10;FACTOR_15;ESTADO\nEnel Chile S.A.;76.536.353-5;CL;2025;Dividendos Ordinarios DJ1948;64000000;0.273972;0.145;0.05;VIGENTE',
+          },
+        },
+        {
+          id: 'dj-present',
+          category: 'DJ1948',
+          method: 'POST',
+          path: '/api/dj1948/present',
+          auth: 'Operador / Admin',
+          description: 'Consolida calificaciones vigentes del año y emite folio oficial DJ1948.',
+          sampleBody: { year: 2025 },
+        },
+        {
+          id: 'reports-realtime',
+          category: 'Reportes',
+          method: 'GET',
+          path: '/api/reports/realtime',
+          auth: 'Bearer JWT',
+          description: 'Instantánea en tiempo real de resumen, lotes recientes y bitácora de auditoría.',
+        },
+        {
+          id: 'audit-logs',
+          category: 'Reportes',
+          method: 'GET',
+          path: '/api/audit',
+          auth: 'Bearer JWT',
+          description: 'Bitácora inmutable con sellos SHA-256 de acciones en la plataforma.',
+        },
+        {
+          id: 'users-list',
+          category: 'Usuarios y RBAC',
+          method: 'GET',
+          path: '/api/users',
+          auth: 'Bearer JWT',
+          description: 'Listado de cuentas corporativas, roles RBAC y plazas asignadas.',
+        },
+        {
+          id: 'ai-assistant',
+          category: 'Asistente IA',
+          method: 'POST',
+          path: '/api/ai/assistant',
+          auth: 'Bearer JWT',
+          description: 'Consulta operativa contextualizada sobre calificaciones y lotes DJ1948.',
+          sampleBody: { message: 'Resume el estado de las calificaciones vigentes y en borrador.' },
+        },
+      ],
+    });
+  });
+
   // Health
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
-      engine: 'express-node + in-memory',
+      engine: 'express-node + nuam-api-gateway',
       timestamp: new Date().toISOString(),
     });
   });
@@ -606,20 +814,43 @@ async function createApp() {
   // Auth
   app.get('/api/auth/login', (_req, res) => {
     res.json({
-      detail: 'Autentique la cuenta en Supabase Auth y canjee su token por una sesión de NUAM.',
+      detail: 'Autentique con email/password corporativo o canjee supabaseAccessToken por JWT NUAM.',
       method: 'POST',
-      required_fields: ['supabaseAccessToken'],
+      required_fields: ['email + password | supabaseAccessToken'],
     });
   });
 
   app.post('/api/auth/login', async (req, res) => {
+    const bodyEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const bodyPassword = typeof req.body?.password === 'string' ? req.body.password : '';
     const supabaseAccessToken =
       typeof req.body?.supabaseAccessToken === 'string'
         ? req.body.supabaseAccessToken.trim()
         : '';
 
+    if (bodyEmail && bodyPassword) {
+      const matchedUser = usersStore.find((u) => u.email.toLowerCase() === bodyEmail);
+      const storedHash = userPasswordHashes.get(bodyEmail);
+      if (!matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
+        return res.status(401).json({ error: 'Credenciales corporativas inválidas.' });
+      }
+      if (!matchedUser.active) {
+        return res.status(403).json({ error: 'La cuenta corporativa está desactivada.' });
+      }
+      matchedUser.lastLoginAt = new Date().toISOString();
+      const session = issueSessionForUser(matchedUser);
+      appendAudit(
+        req,
+        'LOGIN',
+        'API_GATEWAY',
+        `Token JWT emitido vía API (${matchedUser.role.toUpperCase()}).`,
+        matchedUser
+      );
+      return res.json(session);
+    }
+
     if (!supabaseAccessToken) {
-      return res.status(400).json({ error: 'supabaseAccessToken es obligatorio.' });
+      return res.status(400).json({ error: 'Debe enviar email y password o supabaseAccessToken.' });
     }
 
     let email = '';
@@ -1022,7 +1253,7 @@ async function createApp() {
       createdAt: new Date().toISOString(),
     };
     usersStore.unshift(created);
-    userPasswords.set(email, password);
+    userPasswordHashes.set(email, hashPassword(password));
 
     appendAudit(
       req,
@@ -1046,7 +1277,7 @@ async function createApp() {
     }
     if (body.active !== undefined) target.active = Boolean(body.active);
     if (body.password && body.password.trim()) {
-      userPasswords.set(target.email.toLowerCase(), body.password.trim());
+      userPasswordHashes.set(target.email.toLowerCase(), hashPassword(body.password.trim()));
     }
 
     appendAudit(
@@ -1064,7 +1295,7 @@ async function createApp() {
       return res.status(404).json({ error: 'Usuario no encontrado.' });
     }
     const [removed] = usersStore.splice(idx, 1);
-    userPasswords.delete(removed.email.toLowerCase());
+    userPasswordHashes.delete(removed.email.toLowerCase());
     appendAudit(req, 'ELIMINAR_USUARIO', 'ADMIN_USUARIOS', `Usuario eliminado: ${removed.email}`);
     return res.json({ ok: true });
   });

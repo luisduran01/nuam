@@ -7,16 +7,19 @@ import os
 import uuid
 
 import httpx
+from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.utils import timezone
 from groq import APIConnectionError, APIStatusError, Groq, RateLimitError
 from rest_framework import status, viewsets
-from rest_framework.decorators import action, api_view, permission_classes, throttle_classes
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import action, api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
 try:
     from supabase_auth.errors import AuthApiError, AuthInvalidJwtError, AuthRetryableError
@@ -388,6 +391,79 @@ def login_view(request):
         'user': NuamUserSerializer(user).data,
         'permissions': ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS['consultor']),
     })
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def portal_login_view(request):
+    email = request.data.get('email')
+    password = request.data.get('password')
+    if not isinstance(email, str) or not isinstance(password, str) or not email.strip() or not password:
+        return Response(
+            {'error': 'Debe ingresar su correo institucional y contraseña.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    normalized_email = email.strip().lower()
+    user = authenticate(request._request, username=normalized_email, password=password)
+    if user is None:
+        return Response(
+            {'error': 'Credenciales corporativas inválidas.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    if not user.active or not user.is_active:
+        return Response(
+            {'error': 'La cuenta corporativa está desactivada.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    django_login(request._request, user)
+    if not request.data.get('remember', True):
+        request._request.session.set_expiry(0)
+
+    user.last_login_at = timezone.now()
+    user.save(update_fields=['last_login_at'])
+    refresh = RefreshToken.for_user(user)
+    _log_audit(request, 'LOGIN', 'PORTAL_BACKEND', f'Inicio de sesión en portal Django ({user.role.upper()}).', user)
+
+    return Response({
+        'accessToken': str(refresh.access_token),
+        'refreshToken': str(refresh),
+        'expiresIn': 3600,
+        'user': NuamUserSerializer(user).data,
+        'permissions': ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS['consultor']),
+    })
+
+
+@api_view(['GET'])
+@authentication_classes([SessionAuthentication, JWTAuthentication])
+@permission_classes([AllowAny])
+def portal_session_view(request):
+    user = getattr(request, 'user', None)
+    if not user or not user.is_authenticated or not getattr(user, 'active', True):
+        return Response({'authenticated': False})
+
+    refresh = RefreshToken.for_user(user)
+    return Response({
+        'authenticated': True,
+        'accessToken': str(refresh.access_token),
+        'refreshToken': str(refresh),
+        'expiresIn': 3600,
+        'user': NuamUserSerializer(user).data,
+        'permissions': ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS['consultor']),
+    })
+
+
+@api_view(['POST'])
+@authentication_classes([SessionAuthentication, JWTAuthentication])
+@permission_classes([AllowAny])
+def portal_logout_view(request):
+    user = getattr(request, 'user', None)
+    if user and user.is_authenticated:
+        _log_audit(request, 'LOGOUT', 'PORTAL_BACKEND', 'Cierre de sesión en portal Django.', user)
+    django_logout(request._request)
+    return Response({'ok': True})
 
 
 @api_view(['POST'])
