@@ -256,14 +256,16 @@ class AssistantApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     @patch.dict(os.environ, {'GROQ_API_KEY': ''})
-    def test_assistant_reports_missing_provider_key(self):
+    def test_assistant_uses_free_local_fallback_without_provider_key(self):
         response = self.client.post(
             '/api/ai/assistant',
             {'message': 'Resume mis calificaciones.'},
             format='json',
         )
 
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['model'], 'nuam-local-context')
+        self.assertIn('Resumen operativo NUAM', response.data['response'])
 
     @patch.dict(os.environ, {'GROQ_API_KEY': 'test-key'})
     @patch('core.views.Groq')

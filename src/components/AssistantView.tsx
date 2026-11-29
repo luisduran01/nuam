@@ -72,7 +72,7 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
             </motion.div>
             <div>
               <p className="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-rosegold-600 dark:text-rosegold-300">
-                Groq · Asistente NUAM
+                Asistente Operativo NUAM
               </p>
               <h1 className="mt-1 text-xl font-bold font-display text-graphite-900 dark:text-white">
                 Consulta tus datos tributarios

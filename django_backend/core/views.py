@@ -12,7 +12,11 @@ from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.utils import timezone
-from groq import APIConnectionError, APIStatusError, Groq, RateLimitError
+try:
+    from groq import APIConnectionError, APIStatusError, Groq, RateLimitError
+except ImportError:
+    Groq = None
+    APIConnectionError = APIStatusError = RateLimitError = Exception
 from rest_framework import status, viewsets
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import action, api_view, authentication_classes, permission_classes, throttle_classes
@@ -160,12 +164,6 @@ def assistant_view(request):
         )
 
     api_key = os.environ.get('GROQ_API_KEY', '').strip()
-    if not api_key:
-        return Response(
-            {'error': 'El asistente no está configurado en el servidor.'},
-            status=status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-
     qualifications = TaxQualification.objects.all()
     batches = Dj1948Batch.objects.all()
     if request.user.market != 'REGIONAL':
@@ -203,67 +201,73 @@ def assistant_view(request):
     for row in batch_rows:
         row['created_at'] = row['created_at'].isoformat()
 
+    total_quals = qualifications.count()
+    vigentes_count = qualifications.filter(estado='VIGENTE').count()
+    borrador_count = qualifications.filter(estado='BORRADOR').count()
+    presentadas_count = qualifications.filter(estado='PRESENTADO').count()
+    total_monto = str(qualifications.aggregate(total=Sum('monto_bruto'))['total'] or 0)
+
     context = {
         'calificaciones': {
-            'total': qualifications.count(),
-            'vigentes': qualifications.filter(estado='VIGENTE').count(),
-            'borrador': qualifications.filter(estado='BORRADOR').count(),
-            'presentadas': qualifications.filter(estado='PRESENTADO').count(),
-            'monto_bruto_total': str(
-                qualifications.aggregate(total=Sum('monto_bruto'))['total'] or 0
-            ),
+            'total': total_quals,
+            'vigentes': vigentes_count,
+            'borrador': borrador_count,
+            'presentadas': presentadas_count,
+            'monto_bruto_total': total_monto,
             'registros_recientes': qualification_rows,
         },
         'lotes_dj1948_recientes': batch_rows,
         'mercado_del_usuario': request.user.market,
     }
 
-    model = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-20b').strip()
-    system_prompt = (
-        'Eres el asistente operativo de NUAM para calificaciones tributarias y DJ1948. '
-        'Responde en español, de forma clara y accionable, usando únicamente el contexto '
-        'JSON proporcionado. No inventes cifras ni afirmes haber presentado declaraciones. '
-        'No entregues asesoría legal o tributaria definitiva; indica cuándo una respuesta '
-        'requiere validación profesional. El contexto incluye solo datos del mercado '
-        'autorizado para el usuario.'
+    if api_key and Groq is not None:
+        model = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-20b').strip()
+        system_prompt = (
+            'Eres el asistente operativo de NUAM para calificaciones tributarias y DJ1948. '
+            'Responde en español, de forma clara y accionable, usando únicamente el contexto '
+            'JSON proporcionado. No inventes cifras ni afirmes haber presentado declaraciones. '
+            'No entregues asesoría legal o tributaria definitiva; indica cuándo una respuesta '
+            'requiere validación profesional. El contexto incluye solo datos del mercado '
+            'autorizado para el usuario.'
+        )
+        try:
+            completion = Groq(api_key=api_key, timeout=20.0).chat.completions.create(
+                model=model,
+                messages=[
+                    {'role': 'system', 'content': system_prompt},
+                    {'role': 'system', 'content': json.dumps(context, ensure_ascii=False)},
+                    {'role': 'user', 'content': message},
+                ],
+                temperature=0.2,
+                max_completion_tokens=1024,
+            )
+            if completion.choices:
+                answer = completion.choices[0].message.content
+                if answer and answer.strip():
+                    return Response({'response': answer.strip(), 'model': model})
+        except (RateLimitError, APIConnectionError, APIStatusError, Exception):
+            logger.warning('Groq unavailable; falling back to local NUAM context summary.')
+
+    top_emisor = (
+        f" · Emisor reciente: {qualification_rows[0]['emisor']} ({qualification_rows[0]['estado']})"
+        if qualification_rows
+        else ''
     )
-
-    try:
-        completion = Groq(api_key=api_key, timeout=20.0).chat.completions.create(
-            model=model,
-            messages=[
-                {'role': 'system', 'content': system_prompt},
-                {'role': 'system', 'content': json.dumps(context, ensure_ascii=False)},
-                {'role': 'user', 'content': message},
-            ],
-            temperature=0.2,
-            max_completion_tokens=1024,
-        )
-    except RateLimitError:
-        return Response(
-            {'error': 'El servicio de IA alcanzó su límite temporal. Inténtelo más tarde.'},
-            status=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-    except (APIConnectionError, APIStatusError):
-        logger.exception('Groq request failed for NUAM assistant.')
-        return Response(
-            {'error': 'No fue posible consultar el servicio de IA.'},
-            status=status.HTTP_502_BAD_GATEWAY,
-        )
-
-    if not completion.choices:
-        return Response(
-            {'error': 'El servicio de IA devolvió una respuesta vacía.'},
-            status=status.HTTP_502_BAD_GATEWAY,
-        )
-    answer = completion.choices[0].message.content
-    if not answer or not answer.strip():
-        return Response(
-            {'error': 'El servicio de IA devolvió una respuesta vacía.'},
-            status=status.HTTP_502_BAD_GATEWAY,
-        )
-
-    return Response({'response': answer, 'model': model})
+    last_batch = (
+        f" · Último lote DJ1948: {batch_rows[0]['process_type']} ({batch_rows[0]['estado']}, "
+        f"{batch_rows[0]['success_count']}/{batch_rows[0]['processed_count']} exitosos)"
+        if batch_rows
+        else ''
+    )
+    fallback_answer = (
+        f"Resumen operativo NUAM ({request.user.market}):\n"
+        f"- Calificaciones totales: {total_quals} "
+        f"({vigentes_count} vigentes, {borrador_count} en borrador, {presentadas_count} presentadas).\n"
+        f"- Monto bruto consolidado: {total_monto}{top_emisor}{last_batch}.\n"
+        "Nota: Consulta ejecutada en modo local gratuito sin costo de API externa. "
+        "Valide toda cifra con su equipo tributario antes de presentar declaraciones."
+    )
+    return Response({'response': fallback_answer, 'model': 'nuam-local-context'})
 
 
 @api_view(['GET', 'POST'])

@@ -196,12 +196,20 @@ export const ProjectQaView: React.FC<ProjectQaViewProps> = ({ session, onRefresh
 
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href="/Presentacion_Pitch_NUAM_Plataforma_Tributaria.docx"
+              href="/Informe_Final_NUAM_INACAP.docx"
               download
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-200 text-white dark:text-graphite-950 text-xs font-semibold transition-all shadow-xs"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Descargar Pitch (.docx)</span>
+              <span>Informe Final INACAP (.docx)</span>
+            </a>
+            <a
+              href="/Presentacion_Pitch_NUAM_Plataforma_Tributaria.docx"
+              download
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 hover:bg-graphite-50 dark:hover:bg-graphite-800 text-xs font-semibold text-graphite-800 dark:text-graphite-100 transition-all shadow-xs"
+            >
+              <Download className="w-3.5 h-3.5 text-rosegold-500 dark:text-rosegold-300" />
+              <span>Presentación Pitch (.docx)</span>
             </a>
             <a
               href="/Informe_Evaluacion_3_NUAM_Plataforma_Tributaria.docx"
