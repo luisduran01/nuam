@@ -16,3 +16,4 @@ venv/
 !.env.example
 !**/.env.example
 .env.example
+/NuamEval
