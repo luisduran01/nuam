@@ -4,7 +4,10 @@ import io
 import json
 import logging
 import os
-from django.contrib.auth import authenticate
+import uuid
+
+import httpx
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.utils import timezone
@@ -15,6 +18,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
+from supabase_auth.errors import AuthApiError, AuthInvalidJwtError, AuthRetryableError
 
 from .models import AuditLog, Dj1948Batch, NuamUser, TaxQualification
 from .permissions import IsNuamAdmin, IsNuamOperatorOrAdmin
@@ -25,7 +29,7 @@ from .serializers import (
     NuamUserSerializer,
     TaxQualificationSerializer,
 )
-from .supabase_client import sync_audit_to_supabase
+from .supabase_client import get_supabase_client, sync_audit_to_supabase
 
 ROLE_CATALOG = [
     {
@@ -237,18 +241,125 @@ def assistant_view(request):
 def login_view(request):
     if request.method == 'GET':
         return Response({
-            'detail': 'La autenticación se realiza enviando credenciales desde la plataforma NUAM.',
+            'detail': 'Autentique la cuenta en Supabase Auth y canjee su token por una sesión de NUAM.',
             'method': 'POST',
-            'required_fields': ['email', 'password'],
+            'required_fields': ['supabaseAccessToken'],
         })
 
-    email = (request.data.get('email') or '').strip().lower()
-    password = request.data.get('password') or ''
-    user = authenticate(request, username=email, password=password)
-    if not user:
-        return Response({'error': 'Credenciales institucionales inválidas.'}, status=status.HTTP_401_UNAUTHORIZED)
-    if not user.active:
-        return Response({'error': 'Cuenta corporativa desactivada.'}, status=status.HTTP_403_FORBIDDEN)
+    access_token = request.data.get('supabaseAccessToken')
+    if not isinstance(access_token, str) or not access_token.strip():
+        return Response(
+            {'error': 'supabaseAccessToken es obligatorio.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    supabase_client = get_supabase_client()
+    if not supabase_client:
+        return Response(
+            {'error': 'La autenticación Supabase no está configurada en el servidor.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    try:
+        auth_response = supabase_client.auth.get_user(access_token.strip())
+    except AuthInvalidJwtError:
+        return Response(
+            {'error': 'La sesión de Supabase es inválida o expiró.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+    except AuthRetryableError:
+        logger.exception('Supabase Auth is temporarily unavailable.')
+        return Response(
+            {'error': 'Supabase Auth no está disponible temporalmente.'},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    except AuthApiError as exc:
+        if exc.status in (400, 401, 403):
+            return Response(
+                {'error': 'La sesión de Supabase es inválida o expiró.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        logger.error('Supabase Auth token validation failed with status %s.', exc.status)
+        return Response(
+            {'error': 'No fue posible validar la cuenta con Supabase Auth.'},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+    except httpx.HTTPError:
+        logger.exception('Network error while validating a Supabase Auth token.')
+        return Response(
+            {'error': 'No fue posible conectar con Supabase Auth.'},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    auth_user = auth_response.user if auth_response else None
+    if auth_user is None:
+        return Response(
+            {'error': 'Supabase no devolvió una cuenta válida.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    try:
+        auth_uid = uuid.UUID(str(auth_user.id))
+    except (AttributeError, TypeError, ValueError):
+        return Response(
+            {'error': 'Supabase devolvió un identificador de cuenta inválido.'},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    email = (getattr(auth_user, 'email', None) or '').strip().lower()
+    if not email:
+        return Response(
+            {'error': 'La cuenta Supabase debe tener un correo electrónico.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    user_metadata = getattr(auth_user, 'user_metadata', None)
+    if not isinstance(user_metadata, dict):
+        user_metadata = {}
+    full_name = (
+        user_metadata.get('full_name')
+        or user_metadata.get('name')
+        or email.partition('@')[0]
+    )
+    if not isinstance(full_name, str):
+        full_name = email.partition('@')[0]
+    full_name = full_name.strip()[:160] or email.partition('@')[0][:160]
+
+    try:
+        with transaction.atomic():
+            user = NuamUser.objects.select_for_update().filter(auth_uid=auth_uid).first()
+            if user is None:
+                user = NuamUser.objects.select_for_update().filter(email__iexact=email).first()
+                if user and user.auth_uid and user.auth_uid != auth_uid:
+                    return Response(
+                        {'error': 'La cuenta ya está vinculada a otra identidad.'},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                if user:
+                    user.auth_uid = auth_uid
+                    user.save(update_fields=['auth_uid', 'updated_at'])
+                else:
+                    user = NuamUser.objects.create_user(
+                        email=email,
+                        password=None,
+                        full_name=full_name,
+                        role='consultor',
+                        market='REGIONAL',
+                        auth_uid=auth_uid,
+                    )
+    except IntegrityError:
+        user = NuamUser.objects.filter(auth_uid=auth_uid).first()
+        if user is None:
+            return Response(
+                {'error': 'No fue posible vincular la cuenta Supabase con NUAM.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+    if not user.active or not user.is_active:
+        return Response(
+            {'error': 'La cuenta corporativa está desactivada.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     user.last_login_at = timezone.now()
     user.save(update_fields=['last_login_at'])
@@ -283,17 +394,6 @@ def refresh_view(request):
         })
     except Exception:
         return Response({'error': 'Token de refresco inválido o expirado.'}, status=status.HTTP_401_UNAUTHORIZED)
-
-
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def forgot_password_view(request):
-    email = (request.data.get('email') or '').strip().lower()
-    if not email:
-        return Response({'error': 'Debe ingresar un correo válido.'}, status=status.HTTP_400_BAD_REQUEST)
-    return Response({
-        'message': f'Se enviaron instrucciones de restablecimiento corporativo a {email}.'
-    })
 
 
 @api_view(['POST'])

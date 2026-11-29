@@ -204,17 +204,10 @@ async function requestJson<T>(
 }
 
 export const nuamApi = {
-  async login(email: string, password: string): Promise<AuthSession> {
-    const normalizedEmail = email.trim().toLowerCase();
+  async login(supabaseAccessToken: string): Promise<AuthSession> {
     return requestJson<AuthSession>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: normalizedEmail, password }),
-    });
-  },
-  forgotPassword(email: string) {
-    return requestJson<{ message: string }>('/api/auth/forgot-password', {
-      method: 'POST',
-      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      body: JSON.stringify({ supabaseAccessToken }),
     });
   },
   logout(session: AuthSession) {

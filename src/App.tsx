@@ -18,7 +18,7 @@ import {
   nuamApi,
   saveStoredSession,
 } from './lib/api.ts';
-import { subscribeSupabaseRealtime } from './lib/supabase.ts';
+import { supabase, subscribeSupabaseRealtime } from './lib/supabase.ts';
 import type {
   AuditLog,
   AuthSession,
@@ -62,6 +62,7 @@ export default function App() {
   const [session, setSession] = useState<AuthSession | null>(() => loadStoredSession());
   const [rememberSession, setRememberSession] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [passwordRecoveryRequested, setPasswordRecoveryRequested] = useState(false);
 
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [darkMode, setDarkMode] = useState<boolean>(() => readDarkModePreference());
@@ -80,6 +81,27 @@ export default function App() {
   const [qualModalOpen, setQualModalOpen] = useState(false);
   const [editingQual, setEditingQual] = useState<TaxQualification | null>(null);
   const [presentModalOpen, setPresentModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        clearStoredSession();
+        setSession(null);
+        setSummary(null);
+        setQualifications([]);
+        setBatches([]);
+        setAuditLogs([]);
+        setUsers([]);
+        setPasswordRecoveryRequested(true);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (darkMode) {
@@ -164,11 +186,21 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    let supabaseLogoutError: string | null = null;
     if (session) {
       try {
         await nuamApi.logout(session);
       } catch {
         // Ignore network errors on logout
+      }
+    }
+    if (supabase) {
+      try {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) supabaseLogoutError = error.message;
+      } catch (err) {
+        supabaseLogoutError =
+          err instanceof Error ? err.message : 'No se pudo cerrar la sesión de Supabase.';
       }
     }
     clearStoredSession();
@@ -179,6 +211,11 @@ export default function App() {
     setAuditLogs([]);
     setUsers([]);
     setDataError(null);
+    setAuthError(
+      supabaseLogoutError
+        ? `Se cerró la sesión NUAM, pero no la sesión de autenticación: ${supabaseLogoutError}`
+        : null
+    );
   };
 
   if (!session) {
@@ -188,6 +225,8 @@ export default function App() {
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         onAuthenticated={handleAuthenticated}
+        passwordRecoveryRequested={passwordRecoveryRequested}
+        onPasswordRecoveryComplete={() => setPasswordRecoveryRequested(false)}
       />
     );
   }

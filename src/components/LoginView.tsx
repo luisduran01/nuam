@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -28,6 +29,7 @@ import {
 } from 'motion/react';
 import exchangePavilionImg from '../assets/images/nuam_exchange_pavilion_1795490527218.jpg';
 import { nuamApi } from '../lib/api.ts';
+import { supabase } from '../lib/supabase.ts';
 import type { AuthSession } from '../types/nuam.ts';
 
 interface LoginViewProps {
@@ -35,6 +37,8 @@ interface LoginViewProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onAuthenticated: (session: AuthSession, rememberMe: boolean) => void;
+  passwordRecoveryRequested?: boolean;
+  onPasswordRecoveryComplete?: () => void;
 }
 
 type MarketPreviewCode = 'CL' | 'PE' | 'CO';
@@ -185,6 +189,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
   darkMode,
   onToggleDarkMode,
   onAuthenticated,
+  passwordRecoveryRequested = false,
+  onPasswordRecoveryComplete,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -208,7 +214,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotStatus, setForgotStatus] = useState<string | null>(null);
+  const [forgotStatusIsError, setForgotStatusIsError] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [recoveryPasswordConfirm, setRecoveryPasswordConfirm] = useState('');
+  const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
+  const [recoveryStatusIsError, setRecoveryStatusIsError] = useState(false);
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+
+  useEffect(() => {
+    if (passwordRecoveryRequested) setRecoveryOpen(true);
+  }, [passwordRecoveryRequested]);
 
   const { scrollYProgress } = useScroll();
   const scrollScaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
@@ -217,7 +234,22 @@ export const LoginView: React.FC<LoginViewProps> = ({
     setError(null);
     setLoading(true);
     try {
-      const session = await nuamApi.login(targetEmail, targetPassword);
+      if (!supabase) {
+        throw new Error(
+          'Falta configurar VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY para autenticar las cuentas.'
+        );
+      }
+
+      const { data, error: supabaseError } = await supabase.auth.signInWithPassword({
+        email: targetEmail.trim().toLowerCase(),
+        password: targetPassword,
+      });
+      if (supabaseError) throw supabaseError;
+      if (!data.session) {
+        throw new Error('Supabase no devolvió una sesión válida para esta cuenta.');
+      }
+
+      const session = await nuamApi.login(data.session.access_token);
       onAuthenticated(session, rememberMe);
     } catch (err) {
       setError(
@@ -239,16 +271,65 @@ export const LoginView: React.FC<LoginViewProps> = ({
     e.preventDefault();
     setForgotLoading(true);
     setForgotStatus(null);
+    setForgotStatusIsError(false);
     try {
-      const res = await nuamApi.forgotPassword(forgotEmail);
-      setForgotStatus(res.message);
+      if (!supabase) {
+        throw new Error('La recuperación de contraseña no está configurada.');
+      }
+      const { error: supabaseError } = await supabase.auth.resetPasswordForEmail(
+        forgotEmail.trim(),
+        { redirectTo: window.location.origin }
+      );
+      if (supabaseError) throw supabaseError;
+      setForgotStatus(
+        'Si el correo pertenece a una cuenta autorizada, recibirá un enlace para cambiar la contraseña.'
+      );
     } catch (err) {
+      setForgotStatusIsError(true);
       setForgotStatus(
         err instanceof Error ? err.message : 'No se pudo enviar la solicitud.'
       );
     } finally {
       setForgotLoading(false);
     }
+  };
+
+  const handleRecoverySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryStatus(null);
+    setRecoveryStatusIsError(false);
+    if (recoveryPassword !== recoveryPasswordConfirm) {
+      setRecoveryStatusIsError(true);
+      setRecoveryStatus('Las contraseñas no coinciden.');
+      return;
+    }
+
+    setRecoveryLoading(true);
+    try {
+      if (!supabase) {
+        throw new Error('La actualización de contraseña no está configurada.');
+      }
+      const { error: supabaseError } = await supabase.auth.updateUser({
+        password: recoveryPassword,
+      });
+      if (supabaseError) throw supabaseError;
+      setRecoveryStatus('Contraseña actualizada. Ya puede ingresar con la nueva contraseña.');
+      setRecoveryPassword('');
+      setRecoveryPasswordConfirm('');
+    } catch (err) {
+      setRecoveryStatusIsError(true);
+      setRecoveryStatus(
+        err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.'
+      );
+    } finally {
+      setRecoveryLoading(false);
+    }
+  };
+
+  const closeRecovery = () => {
+    setRecoveryOpen(false);
+    setRecoveryStatus(null);
+    onPasswordRecoveryComplete?.();
   };
 
   const displayError = error || externalError;
@@ -593,12 +674,12 @@ export const LoginView: React.FC<LoginViewProps> = ({
                     <div className="flex items-start gap-2.5">
                       <Lock className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300 shrink-0 mt-0.5" />
                       <span>
-                        Acceso restringido a cuentas corporativas autorizadas mediante tokens JWT
-                        HS256 y control de permisos por rol (RBAC).
+                        Acceso restringido a cuentas Supabase Auth autorizadas, con permisos por rol
+                        (RBAC) y sesión de API protegida por Django.
                       </span>
                     </div>
                     <div className="pt-2.5 border-t border-diamond-200/70 dark:border-petrol-800/70 flex items-center justify-between gap-2 font-mono text-xs text-petrol-700 dark:text-diamond-200">
-                      <span>Django REST + Supabase PostgreSQL</span>
+                      <span>Supabase Auth + Django REST</span>
                       <span className="text-rosegold-600 dark:text-rosegold-300 font-semibold shrink-0">
                         TLS / JWT
                       </span>
@@ -1294,6 +1375,102 @@ export const LoginView: React.FC<LoginViewProps> = ({
                         </div>
                       </motion.div>
                     </AnimatePresence>
+
+                    {createPortal(
+                      <AnimatePresence>
+                        {recoveryOpen && (
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.16 }}
+                          className="fixed inset-0 z-50 bg-petrol-950/70 backdrop-blur-xs flex items-center justify-center p-4"
+                          role="dialog"
+                          aria-modal="true"
+                          onClick={closeRecovery}
+                        >
+                          <motion.div
+                            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-2xl"
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="font-display font-bold text-base text-petrol-950 dark:text-white flex items-center gap-2">
+                                <KeyRound className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300" />
+                                <span>Nueva contraseña</span>
+                              </h3>
+                              <button
+                                type="button"
+                                onClick={closeRecovery}
+                                aria-label="Cerrar recuperación de contraseña"
+                                className="p-1 rounded-lg text-slate-400 hover:bg-diamond-50 dark:hover:bg-petrol-800 cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-petrol-200/75 mb-4 leading-relaxed">
+                              Ingrese y confirme la nueva contraseña de su cuenta.
+                            </p>
+                            {recoveryStatus && (
+                              <div
+                                role={recoveryStatusIsError ? 'alert' : 'status'}
+                                className={`mb-4 p-3 rounded-lg border text-xs ${
+                                  recoveryStatusIsError
+                                    ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300'
+                                }`}
+                              >
+                                {recoveryStatus}
+                              </div>
+                            )}
+                            {recoveryStatusIsError || !recoveryStatus ? (
+                              <form onSubmit={handleRecoverySubmit} className="space-y-4">
+                                <input
+                                  type="password"
+                                  required
+                                  autoComplete="new-password"
+                                  value={recoveryPassword}
+                                  onChange={(e) => setRecoveryPassword(e.target.value)}
+                                  placeholder="Nueva contraseña"
+                                  aria-label="Nueva contraseña"
+                                  className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                                />
+                                <input
+                                  type="password"
+                                  required
+                                  autoComplete="new-password"
+                                  value={recoveryPasswordConfirm}
+                                  onChange={(e) => setRecoveryPasswordConfirm(e.target.value)}
+                                  placeholder="Confirmar contraseña"
+                                  aria-label="Confirmar contraseña"
+                                  className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={recoveryLoading}
+                                  className="w-full px-4 py-2 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 disabled:opacity-60 text-white dark:text-petrol-950 text-xs font-semibold transition-all duration-150 cursor-pointer"
+                                >
+                                  {recoveryLoading ? 'Actualizando...' : 'Guardar nueva contraseña'}
+                                </button>
+                              </form>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={closeRecovery}
+                                className="w-full px-4 py-2 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 text-white dark:text-petrol-950 text-xs font-semibold transition-all duration-150 cursor-pointer"
+                              >
+                                Volver al inicio de sesión
+                              </button>
+                            )}
+                          </motion.div>
+                        </motion.div>
+                        )}
+                      </AnimatePresence>,
+                      document.body
+                    )}
                   </div>
                 </div>
               </div>
@@ -1366,8 +1543,18 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   restablecimiento seguro.
                 </p>
                 {forgotStatus && (
-                  <div className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <div
+                    className={`mb-4 p-3 rounded-lg border text-xs flex items-center gap-2 ${
+                      forgotStatusIsError
+                        ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {forgotStatusIsError ? (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    )}
                     <span>{forgotStatus}</span>
                   </div>
                 )}
