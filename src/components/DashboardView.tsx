@@ -3,12 +3,14 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  CalendarClock,
   Check,
   CheckCircle2,
   ChevronRight,
   Clock,
   Copy,
   FileCheck2,
+  FileJson2,
   FolderKanban,
   RefreshCw,
   ShieldAlert,
@@ -19,9 +21,19 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import type { AuditLog, DashboardSummary } from '../types/nuam.ts';
+import vaultImg from '../assets/images/nuam_rosegold_vault_1795973162471.jpg';
+import { nuamApi } from '../lib/api.ts';
+import type {
+  AuditIntegrityReport,
+  AuditLog,
+  AuthSession,
+  ComplianceDeadline,
+  DashboardSummary,
+} from '../types/nuam.ts';
 
 interface DashboardViewProps {
+  session: AuthSession;
+  onRefreshed: (session: AuthSession) => void;
   summary: DashboardSummary | null;
   auditLogs: AuditLog[];
   loading: boolean;
@@ -29,6 +41,9 @@ interface DashboardViewProps {
   onRefresh: () => void;
   searchQuery: string;
   onClearSearch?: () => void;
+  anomaliesCount?: number;
+  deadlines?: ComplianceDeadline[];
+  onNavigate?: (section: 'governance' | 'qualifications') => void;
 }
 
 type DashboardTab = 'overview' | 'analytics' | 'simulation';
@@ -102,6 +117,8 @@ const SIM_PRESETS: Array<{
 ];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
+  session,
+  onRefreshed,
   summary,
   auditLogs,
   loading,
@@ -109,6 +126,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onRefresh,
   searchQuery,
   onClearSearch,
+  anomaliesCount = 0,
+  deadlines = [],
+  onNavigate,
 }) => {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [auditMode, setAuditMode] = useState<AuditMode>('table');
@@ -119,6 +139,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     null
   );
   const [copiedSimReport, setCopiedSimReport] = useState(false);
+
+  // Audit Integrity Verifier state
+  const [verifyingAudit, setVerifyingAudit] = useState(false);
+  const [integrityReport, setIntegrityReport] = useState<AuditIntegrityReport | null>(null);
 
   const [simMarket, setSimMarket] = useState<'CL' | 'PE' | 'CO'>('CL');
   const [simMonto, setSimMonto] = useState(125000000);
@@ -180,6 +204,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   };
 
+  const handleVerifyIntegrity = async () => {
+    setVerifyingAudit(true);
+    try {
+      const report = await nuamApi.verifyAuditIntegrity(session, onRefreshed);
+      setIntegrityReport(report);
+    } catch {
+      setIntegrityReport(null);
+    } finally {
+      setVerifyingAudit(false);
+    }
+  };
+
+  const handleExportAuditJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      integrityReport,
+      entries: filteredLogs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `auditoria_nuam_${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const simCredit = Math.round(simMonto * simFactor8);
   const simWithholding = Math.round(simMonto * simFactor10);
   const simNet = simMonto - simWithholding + simCredit;
@@ -221,6 +274,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       ? Math.round(totalMonto / (summary?.totalCalificaciones ?? 1))
       : 0;
   const topMarket = [...(summary?.byMarket ?? [])].sort((a, b) => b.montoTotal - a.montoTotal)[0];
+  const nextDeadline = [...deadlines].sort((a, b) => a.daysRemaining - b.daysRemaining)[0];
 
   const dashboardTabs: Array<{ id: DashboardTab; label: string; icon: React.ReactNode }> = [
     {
@@ -254,13 +308,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Page Header & Single-Row Segmented Tab Switcher */}
         <div className="flex flex-col 2xl:flex-row 2xl:items-end 2xl:justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
+            <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-500 dark:text-rosegold-300">
               Consolidado Regional · CL · PE · CO
             </div>
-            <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-petrol-950 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-graphite-900 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
               Panel de Control Tributario
             </h1>
-            <p className="text-sm text-slate-600 dark:text-diamond-100/80 mt-1 max-w-prose leading-relaxed">
+            <p className="text-sm text-graphite-500 dark:text-graphite-300 mt-1 max-w-prose leading-relaxed">
               Supervisión ejecutiva de calificaciones, declaraciones juradas DJ1948 y bitácora de auditoría
             </p>
           </div>
@@ -269,7 +323,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div
             role="tablist"
             aria-label="Vistas del panel tributario"
-            className="inline-flex flex-nowrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800/80 shadow-xs self-start max-w-full overflow-x-auto shrink-0"
+            className="inline-flex flex-nowrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-700 shadow-xs self-start max-w-full overflow-x-auto shrink-0"
           >
             {dashboardTabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -282,15 +336,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'text-white dark:text-petrol-950'
-                      : 'text-petrol-700 dark:text-diamond-200 hover:text-petrol-950 dark:hover:text-white'
+                      ? 'text-white dark:text-graphite-950'
+                      : 'text-graphite-700 dark:text-graphite-200 hover:text-graphite-950 dark:hover:text-white'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="dashboardActiveTab"
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-petrol-800 to-petrol-700 dark:from-rosegold-300 dark:to-peach-300 shadow-xs"
+                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-galaxy-900 to-galaxy-700 dark:from-rosegold-300 dark:to-rosegold-200 shadow-xs"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -307,19 +361,68 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {error && (
           <div
             role="alert"
-            className="rounded-xl border border-red-200/90 dark:border-red-900/70 bg-red-50/90 dark:bg-red-950/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-red-800 dark:text-red-200 shadow-xs"
+            className="rounded-xl border border-crimson-200 dark:border-crimson-700/50 bg-crimson-50 dark:bg-crimson-950/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-crimson-700 dark:text-crimson-200 shadow-xs"
           >
             <div className="flex items-center gap-2.5">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 text-crimson-600 dark:text-crimson-400" />
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-petrol-900 border border-red-200 dark:border-red-800 font-semibold text-red-700 dark:text-red-300 hover:bg-red-100/60 active:scale-[0.98] transition-all cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-graphite-900 border border-crimson-200 dark:border-crimson-700 font-semibold text-crimson-700 dark:text-crimson-300 hover:bg-crimson-100/60 active:scale-[0.98] transition-all cursor-pointer self-start sm:self-auto"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Reintentar</span>
+            </button>
+          </div>
+        )}
+
+        {/* Alertas & Próximos Vencimientos Strip */}
+        {(anomaliesCount > 0 || nextDeadline) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('governance')}
+              className="text-left rounded-xl border border-crimson-200 dark:border-crimson-700/40 bg-white dark:bg-graphite-900 hover:border-crimson-400 px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer shadow-xs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <ShieldAlert className="w-4 h-4 text-crimson-600 dark:text-crimson-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-graphite-900 dark:text-white truncate">
+                    Escáner de Anomalías Tributarias
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-crimson-600 dark:text-crimson-300">
+                    {anomaliesCount > 0
+                      ? `${anomaliesCount} alerta(s) detectada(s) en factores o IDs`
+                      : 'Sin anomalías críticas pendientes'}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-graphite-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate?.('governance')}
+              className="text-left rounded-xl border border-celeste-200 dark:border-celeste-700/40 bg-white dark:bg-graphite-900 hover:border-celeste-400 px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer shadow-xs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <CalendarClock className="w-4 h-4 text-celeste-600 dark:text-celeste-300 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-graphite-900 dark:text-white truncate">
+                    {nextDeadline
+                      ? `Próximo Vencimiento: ${nextDeadline.authority} · ${nextDeadline.formCode}`
+                      : 'Calendario Regulatorio SII / SUNAT / DIAN'}
+                  </div>
+                  <div className="text-[11px] font-mono tabular-nums text-rosegold-500 dark:text-rosegold-300 truncate">
+                    {nextDeadline
+                      ? `${nextDeadline.dueDate} (${nextDeadline.daysRemaining} días restantes)`
+                      : 'Consultar hitos regulatorios regionales'}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-graphite-400 shrink-0" />
             </button>
           </div>
         )}
@@ -335,21 +438,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-6"
             >
-              {/* Executive KPI Grid with Diamond Facet Sheen */}
+              {/* Executive KPI Grid */}
               {isInitialSkeleton ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-busy="true">
                   {[0, 1, 2, 3].map((idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs animate-pulse"
+                      className="rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs animate-pulse"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="h-3 w-28 rounded bg-diamond-100 dark:bg-petrol-800" />
-                        <div className="h-4 w-4 rounded bg-diamond-100 dark:bg-petrol-800" />
+                        <div className="h-3 w-28 rounded bg-graphite-100 dark:bg-graphite-800" />
+                        <div className="h-4 w-4 rounded bg-graphite-100 dark:bg-graphite-800" />
                       </div>
                       <div className="mt-4 space-y-2.5">
-                        <div className="h-8 w-16 rounded bg-diamond-100 dark:bg-petrol-800" />
-                        <div className="h-3 w-40 rounded bg-diamond-50 dark:bg-petrol-800/70" />
+                        <div className="h-8 w-16 rounded bg-graphite-100 dark:bg-graphite-800" />
+                        <div className="h-3 w-40 rounded bg-graphite-50 dark:bg-graphite-800/70" />
                       </div>
                     </div>
                   ))}
@@ -357,23 +460,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   <div
+                    onClick={() => onNavigate?.('qualifications')}
                     style={{ animationDelay: '0ms' }}
-                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-celeste-400 hover:shadow-md cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold tracking-wider text-diamond-700 dark:text-diamond-300">
+                      <span className="text-[11px] font-semibold tracking-wider text-galaxy-800 dark:text-celeste-300">
                         TOTAL CALIFICACIONES
                       </span>
-                      <FolderKanban className="w-4 h-4 text-diamond-600 dark:text-diamond-300 shrink-0" />
+                      <FolderKanban className="w-4 h-4 text-celeste-600 dark:text-celeste-300 shrink-0" />
                     </div>
                     <div className="mt-4">
-                      <div className="font-mono text-3xl font-bold text-petrol-950 dark:text-white tabular-nums tracking-tight">
+                      <div className="font-mono text-3xl font-bold text-graphite-900 dark:text-white tabular-nums tracking-tight">
                         <AnimatedNumber value={summary?.totalCalificaciones ?? 0} />
                       </div>
-                      <div className="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-petrol-200/75">
+                      <div className="mt-2 flex items-center gap-2 text-xs text-graphite-500 dark:text-graphite-300">
                         <span>Registradas en plataforma</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        <span className="font-mono font-semibold text-celeste-600 dark:text-celeste-300 tabular-nums">
                           +{summary?.yoyGrowthPct ?? 20}% YoY
                         </span>
                       </div>
@@ -382,19 +486,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '40ms' }}
-                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-diamond-200/85 dark:border-petrol-800/80 bg-diamond-50/50 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-diamond-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-celeste-200 dark:border-graphite-700 bg-celeste-50/45 dark:bg-graphite-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-celeste-400 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-300">
+                      <span className="text-[11px] font-semibold tracking-wider text-celeste-700 dark:text-celeste-300">
                         CALIFICACIONES VIGENTES
                       </span>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-celeste-600 dark:text-celeste-300 shrink-0" />
                     </div>
                     <div className="mt-4">
-                      <div className="font-mono text-3xl font-bold text-petrol-950 dark:text-white tabular-nums tracking-tight">
+                      <div className="font-mono text-3xl font-bold text-graphite-900 dark:text-white tabular-nums tracking-tight">
                         <AnimatedNumber value={summary?.vigentes ?? 0} />
                       </div>
-                      <div className="mt-2 text-xs text-slate-600 dark:text-petrol-200/75">
+                      <div className="mt-2 text-xs text-graphite-600 dark:text-graphite-300">
                         Aprobadas y aplicables en ejercicio
                       </div>
                     </div>
@@ -402,19 +506,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '80ms' }}
-                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-rosegold-200/90 dark:border-rosegold-400/35 bg-rosegold-50/65 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-rosegold-300 dark:hover:border-rosegold-400/60 hover:shadow-md cursor-default"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-rosegold-200 dark:border-rosegold-400/35 bg-rosegold-50/70 dark:bg-graphite-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-rosegold-300 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300">
                         EN BORRADOR
                       </span>
-                      <Clock className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300 shrink-0" />
+                      <Clock className="w-4 h-4 text-rosegold-500 dark:text-rosegold-300 shrink-0" />
                     </div>
                     <div className="mt-4">
                       <div className="font-mono text-3xl font-bold text-rosegold-600 dark:text-rosegold-300 tabular-nums tracking-tight">
                         <AnimatedNumber value={summary?.borrador ?? 0} />
                       </div>
-                      <div className="mt-2 text-xs text-rosegold-700 dark:text-rosegold-200 font-medium">
+                      <div className="mt-2 text-xs text-rosegold-600 dark:text-rosegold-200 font-medium">
                         Pendientes de aprobación normativa
                       </div>
                     </div>
@@ -422,19 +526,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                   <div
                     style={{ animationDelay: '120ms' }}
-                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-peach-200/85 dark:border-petrol-800/80 bg-peach-50/45 dark:bg-petrol-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-peach-300 dark:hover:border-petrol-700 hover:shadow-md cursor-default"
+                    className="nuam-enter nuam-card-glow nuam-facet-card rounded-xl border border-crimson-200 dark:border-crimson-700/35 bg-crimson-50/45 dark:bg-graphite-900 p-5 min-h-[132px] flex flex-col justify-between shadow-xs transition-all duration-200 hover:border-crimson-300 hover:shadow-md cursor-default"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-semibold tracking-wider text-peach-700 dark:text-peach-300">
+                      <span className="text-[11px] font-semibold tracking-wider text-crimson-700 dark:text-crimson-300">
                         CARGAS DJ1948
                       </span>
-                      <FileCheck2 className="w-4 h-4 text-peach-600 dark:text-peach-300 shrink-0" />
+                      <FileCheck2 className="w-4 h-4 text-crimson-600 dark:text-crimson-400 shrink-0" />
                     </div>
                     <div className="mt-4">
-                      <div className="font-mono text-3xl font-bold text-petrol-950 dark:text-white tabular-nums tracking-tight">
+                      <div className="font-mono text-3xl font-bold text-graphite-900 dark:text-white tabular-nums tracking-tight">
                         <AnimatedNumber value={summary?.cargasDj1948 ?? 0} />
                       </div>
-                      <div className="mt-2 text-xs text-slate-600 dark:text-petrol-200/75">
+                      <div className="mt-2 text-xs text-graphite-600 dark:text-graphite-300">
                         Lotes procesados en PostgreSQL
                       </div>
                     </div>
@@ -442,14 +546,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               )}
 
-              {/* High-Contrast Executive Portfolio Bento: Donut Chart + Deep Petrol Regional Capital */}
+              {/* High-Contrast Executive Portfolio Bento: Donut Chart + Galaxy Rosegold Capital Vault */}
               {!isInitialSkeleton && summary && (
                 <div
                   style={{ animationDelay: '140ms' }}
                   className="nuam-enter grid grid-cols-1 lg:grid-cols-12 gap-4"
                 >
                   {/* Interactive Animated SVG Donut Card */}
-                  <div className="lg:col-span-5 rounded-xl border border-diamond-200/85 dark:border-petrol-800 bg-white dark:bg-petrol-900 p-5 shadow-xs flex items-center gap-5">
+                  <div className="lg:col-span-5 rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-5 shadow-xs flex items-center gap-5">
                     <div className="relative w-24 h-24 shrink-0">
                       <svg viewBox="0 0 96 96" className="w-full h-full -rotate-90">
                         <circle
@@ -459,14 +563,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="10"
-                          className="text-diamond-100 dark:text-petrol-950"
+                          className="text-graphite-100 dark:text-graphite-800"
                         />
                         <motion.circle
                           cx="48"
                           cy="48"
                           r="36"
                           fill="none"
-                          stroke="#0e475c"
+                          stroke="#0B184B"
                           strokeWidth={hoveredSlice === 'vigentes' ? '13' : '10'}
                           strokeDashoffset={0}
                           initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
@@ -484,7 +588,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           cy="48"
                           r="36"
                           fill="none"
-                          stroke="#4b96c0"
+                          stroke="#38BDF8"
                           strokeWidth={hoveredSlice === 'presentadas' ? '13' : '10'}
                           strokeDashoffset={-vigArc}
                           initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
@@ -502,7 +606,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           cy="48"
                           r="36"
                           fill="none"
-                          stroke="#d4897f"
+                          stroke="#D4897F"
                           strokeWidth={hoveredSlice === 'borrador' ? '13' : '10'}
                           strokeDashoffset={-(vigArc + presArc)}
                           initial={{ strokeDasharray: `0 ${donutC}`, opacity: 0 }}
@@ -517,14 +621,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         />
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span className="font-mono text-base font-bold text-petrol-950 dark:text-white tabular-nums leading-none">
+                        <span className="font-mono text-base font-bold text-graphite-900 dark:text-white tabular-nums leading-none">
                           {hoveredSlice === 'presentadas'
                             ? `${presentadasPct}%`
                             : hoveredSlice === 'borrador'
                               ? `${borradorPct}%`
                               : `${vigentesPct}%`}
                         </span>
-                        <span className="text-[10px] text-slate-500 dark:text-diamond-200/70 mt-0.5">
+                        <span className="text-[10px] text-graphite-500 dark:text-graphite-300 mt-0.5">
                           {hoveredSlice === 'presentadas'
                             ? 'pres.'
                             : hoveredSlice === 'borrador'
@@ -536,10 +640,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-2">
                       <div>
-                        <h2 className="font-display text-sm font-bold text-petrol-950 dark:text-white tracking-[-0.01em]">
+                        <h2 className="font-display text-sm font-bold text-graphite-900 dark:text-white tracking-[-0.01em]">
                           Composición de Cartera
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-diamond-200/70">
+                        <p className="text-xs text-graphite-500 dark:text-graphite-300">
                           Pase el cursor para inspeccionar estado
                         </p>
                       </div>
@@ -548,11 +652,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           onMouseEnter={() => setHoveredSlice('vigentes')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className={`rounded-md p-1 -m-1 transition-colors cursor-pointer ${
-                            hoveredSlice === 'vigentes' ? 'bg-diamond-50 dark:bg-petrol-800/60' : ''
+                            hoveredSlice === 'vigentes' ? 'bg-graphite-100 dark:bg-graphite-800' : ''
                           }`}
                         >
-                          <div className="text-[11px] text-slate-500 dark:text-diamond-200/70">Vigentes</div>
-                          <div className="font-mono font-bold text-petrol-800 dark:text-diamond-300 tabular-nums">
+                          <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Vigentes</div>
+                          <div className="font-mono font-bold text-galaxy-900 dark:text-celeste-300 tabular-nums">
                             {summary.vigentes}
                           </div>
                         </div>
@@ -560,11 +664,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           onMouseEnter={() => setHoveredSlice('presentadas')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className={`rounded-md p-1 -m-1 transition-colors cursor-pointer ${
-                            hoveredSlice === 'presentadas' ? 'bg-diamond-50 dark:bg-petrol-800/60' : ''
+                            hoveredSlice === 'presentadas' ? 'bg-celeste-50 dark:bg-graphite-800' : ''
                           }`}
                         >
-                          <div className="text-[11px] text-slate-500 dark:text-diamond-200/70">Presentadas</div>
-                          <div className="font-mono font-bold text-diamond-600 dark:text-diamond-300 tabular-nums">
+                          <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Presentadas</div>
+                          <div className="font-mono font-bold text-celeste-600 dark:text-celeste-300 tabular-nums">
                             {summary.presentadas}
                           </div>
                         </div>
@@ -572,11 +676,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           onMouseEnter={() => setHoveredSlice('borrador')}
                           onMouseLeave={() => setHoveredSlice(null)}
                           className={`rounded-md p-1 -m-1 transition-colors cursor-pointer ${
-                            hoveredSlice === 'borrador' ? 'bg-rosegold-50 dark:bg-petrol-800/60' : ''
+                            hoveredSlice === 'borrador' ? 'bg-rosegold-50 dark:bg-graphite-800' : ''
                           }`}
                         >
-                          <div className="text-[11px] text-slate-500 dark:text-diamond-200/70">Borrador</div>
-                          <div className="font-mono font-bold text-rosegold-600 dark:text-rosegold-300 tabular-nums">
+                          <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Borrador</div>
+                          <div className="font-mono font-bold text-rosegold-500 dark:text-rosegold-300 tabular-nums">
                             {summary.borrador}
                           </div>
                         </div>
@@ -584,14 +688,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Deep Petrol & Rosegold Capital Showcase Card */}
-                  <div className="lg:col-span-7 rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 via-petrol-900 to-[#0B3545] text-white p-5 shadow-sm flex flex-col justify-between gap-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* Galaxy & Rosegold Capital Showcase Card with Subtle Architectural Texture */}
+                  <div className="relative lg:col-span-7 rounded-xl border border-galaxy-700 overflow-hidden bg-graphite-950 text-white p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <img
+                      src={vaultImg}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-br from-graphite-950/90 via-galaxy-900/90 to-galaxy-800/85 pointer-events-none"
+                      aria-hidden="true"
+                    />
+
+                    <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="font-display text-sm font-bold text-white tracking-[-0.01em]">
                           Capital Declarado por Bolsa Regional
                         </h2>
-                        <p className="text-xs text-diamond-200/75 mt-0.5">
+                        <p className="text-xs text-celeste-200 mt-0.5">
                           Consolidado Santiago (CL), Lima (PE) y Colombia (CO)
                         </p>
                       </div>
@@ -605,20 +720,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {summary.byMarket.map((m) => {
                         const share =
                           totalMonto > 0 ? Math.round((m.montoTotal / totalMonto) * 100) : 0;
                         const barColor =
                           m.market === 'CL'
-                            ? 'bg-diamond-300'
+                            ? 'bg-celeste-400'
                             : m.market === 'PE'
                               ? 'bg-rosegold-300'
-                              : 'bg-peach-300';
+                              : 'bg-crimson-400';
                         return (
                           <div
                             key={m.market}
-                            className="p-3 rounded-lg bg-petrol-950/60 border border-diamond-300/15"
+                            className="p-3 rounded-lg bg-graphite-950/70 border border-celeste-300/20 backdrop-blur-xs"
                           >
                             <div className="flex items-center justify-between text-xs">
                               <span className="font-semibold text-white">{m.label}</span>
@@ -626,10 +741,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 {share}%
                               </span>
                             </div>
-                            <div className="font-mono tabular-nums text-xs font-bold text-diamond-100 mt-1">
+                            <div className="font-mono tabular-nums text-xs font-bold text-celeste-100 mt-1">
                               ${m.montoTotal.toLocaleString('es-CL')}
                             </div>
-                            <div className="h-1.5 w-full rounded-full bg-petrol-900 mt-2 overflow-hidden">
+                            <div className="h-1.5 w-full rounded-full bg-graphite-900 mt-2 overflow-hidden">
                               <motion.div
                                 initial={{ scaleX: 0 }}
                                 animate={{ scaleX: 1 }}
@@ -649,38 +764,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               )}
 
-              {/* Trazabilidad y Auditoría Reciente */}
+              {/* Trazabilidad, Auditoría Reciente & Verificador SHA-256 */}
               <div
                 style={{ animationDelay: '180ms' }}
-                className="nuam-enter rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs"
+                className="nuam-enter rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 overflow-hidden shadow-xs"
               >
-                <div className="p-5 border-b border-diamond-100 dark:border-petrol-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="p-5 border-b border-graphite-100 dark:border-graphite-800 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                   <div>
-                    <h2 className="font-display text-base font-bold text-petrol-950 dark:text-white tracking-[-0.015em] flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300" />
+                    <h2 className="font-display text-base font-bold text-graphite-900 dark:text-white tracking-[-0.015em] flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-rosegold-500 dark:text-rosegold-300" />
                       <span>Trazabilidad y Auditoría Reciente</span>
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1 max-w-prose">
+                    <p className="text-xs text-graphite-500 dark:text-graphite-300 mt-1 max-w-prose">
                       Registro inmutable de accesos JWT, modificaciones de montos y presentaciones DJ1948. Haga clic en un evento para inspeccionar su traza completa.
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    <div className="inline-flex p-0.5 rounded-lg bg-diamond-50 dark:bg-petrol-950 border border-diamond-200/80 dark:border-petrol-800">
+                  <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+                    <div className="inline-flex p-0.5 rounded-lg bg-graphite-50 dark:bg-graphite-950 border border-graphite-200 dark:border-graphite-700">
                       <button
                         type="button"
                         onClick={() => setAuditMode('table')}
                         className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150 whitespace-nowrap ${
                           auditMode === 'table'
-                            ? 'text-petrol-950 dark:text-white'
-                            : 'text-petrol-600 dark:text-diamond-300 hover:text-petrol-950 dark:hover:text-white'
+                            ? 'text-graphite-950 dark:text-white'
+                            : 'text-graphite-600 dark:text-graphite-300 hover:text-graphite-950 dark:hover:text-white'
                         }`}
                       >
                         {auditMode === 'table' && (
                           <motion.span
                             layoutId="auditModeIndicator"
                             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute inset-0 rounded-md bg-white dark:bg-petrol-800 shadow-xs"
+                            className="absolute inset-0 rounded-md bg-white dark:bg-graphite-800 shadow-xs"
                           />
                         )}
                         <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -694,15 +809,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         onClick={() => setAuditMode('timeline')}
                         className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors duration-150 whitespace-nowrap ${
                           auditMode === 'timeline'
-                            ? 'text-petrol-950 dark:text-white'
-                            : 'text-petrol-600 dark:text-diamond-300 hover:text-petrol-950 dark:hover:text-white'
+                            ? 'text-graphite-950 dark:text-white'
+                            : 'text-graphite-600 dark:text-graphite-300 hover:text-graphite-950 dark:hover:text-white'
                         }`}
                       >
                         {auditMode === 'timeline' && (
                           <motion.span
                             layoutId="auditModeIndicator"
                             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute inset-0 rounded-md bg-white dark:bg-petrol-800 shadow-xs"
+                            className="absolute inset-0 rounded-md bg-white dark:bg-graphite-800 shadow-xs"
                           />
                         )}
                         <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -714,9 +829,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                     <button
                       type="button"
+                      disabled={verifyingAudit}
+                      onClick={() => void handleVerifyIntegrity()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-celeste-300 dark:border-celeste-500/40 bg-celeste-50 dark:bg-celeste-950/30 text-celeste-700 dark:text-celeste-300 text-xs font-semibold cursor-pointer whitespace-nowrap hover:bg-celeste-100/70 transition-colors"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{verifyingAudit ? 'Verificando...' : 'Verificar Integridad'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportAuditJson}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 hover:bg-graphite-50 dark:hover:bg-graphite-800 text-xs font-medium text-graphite-800 dark:text-graphite-100 cursor-pointer whitespace-nowrap"
+                    >
+                      <FileJson2 className="w-3.5 h-3.5 text-rosegold-500 dark:text-rosegold-300" />
+                      <span>Exportar Auditoría JSON</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={onRefresh}
                       disabled={loading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-950 hover:bg-rosegold-50/70 dark:hover:bg-petrol-800 active:scale-[0.98] transition-all text-xs font-medium text-petrol-800 dark:text-petrol-100 cursor-pointer whitespace-nowrap disabled:opacity-65"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 hover:bg-rosegold-50 dark:hover:bg-graphite-800 active:scale-[0.98] transition-all text-xs font-medium text-graphite-800 dark:text-graphite-100 cursor-pointer whitespace-nowrap disabled:opacity-65"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                       <span>{loading ? 'Actualizando...' : 'Actualizar'}</span>
@@ -724,15 +858,41 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
 
+                {/* Audit Chain Verification Result Banner */}
+                {integrityReport && (
+                  <div className="px-5 py-3 bg-galaxy-900 text-white border-b border-galaxy-700 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${
+                          integrityReport.verified ? 'text-celeste-300' : 'text-crimson-400'
+                        }`}
+                      />
+                      <span className="font-semibold">
+                        {integrityReport.verified
+                          ? 'Cadena SHA-256 Íntegra y Verificada'
+                          : 'Discrepancia detectada en cadena de hashes'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] tabular-nums">
+                      <span className="text-celeste-300">
+                        Hashes válidos: {integrityReport.validHashes} / {integrityReport.totalEntries}
+                      </span>
+                      <span className="text-rosegold-300 truncate max-w-xs">
+                        Merkle: {integrityReport.merkleRoot}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {isInitialSkeleton ? (
-                  <div className="divide-y divide-diamond-100/70 dark:divide-petrol-800" aria-busy="true">
+                  <div className="divide-y divide-graphite-100 dark:divide-graphite-800" aria-busy="true">
                     {[0, 1, 2, 3, 4].map((row) => (
                       <div key={row} className="px-5 h-[50px] flex items-center justify-between gap-4 animate-pulse">
-                        <div className="h-3.5 w-24 rounded bg-diamond-100 dark:bg-petrol-800" />
-                        <div className="h-3.5 w-28 rounded bg-diamond-100/70 dark:bg-petrol-800/70" />
-                        <div className="h-3.5 w-32 rounded bg-diamond-100/70 dark:bg-petrol-800/70 hidden sm:block" />
-                        <div className="h-3.5 w-36 rounded bg-diamond-100/70 dark:bg-petrol-800/70 hidden md:block" />
-                        <div className="h-3.5 w-28 rounded bg-diamond-100 dark:bg-petrol-800" />
+                        <div className="h-3.5 w-24 rounded bg-graphite-100 dark:bg-graphite-800" />
+                        <div className="h-3.5 w-28 rounded bg-graphite-100 dark:bg-graphite-800" />
+                        <div className="h-3.5 w-32 rounded bg-graphite-100 dark:bg-graphite-800 hidden sm:block" />
+                        <div className="h-3.5 w-36 rounded bg-graphite-100 dark:bg-graphite-800 hidden md:block" />
+                        <div className="h-3.5 w-28 rounded bg-graphite-100 dark:bg-graphite-800" />
                       </div>
                     ))}
                   </div>
@@ -740,7 +900,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div key="audit-table" className="overflow-x-auto nuam-fade">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-diamond-50/75 dark:bg-petrol-950/70 border-b border-diamond-200/70 dark:border-petrol-800 text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-200">
+                        <tr className="bg-graphite-50 dark:bg-graphite-950 border-b border-graphite-200 dark:border-graphite-700 text-[11px] font-semibold tracking-wider text-graphite-700 dark:text-graphite-200">
                           <th className="py-3 px-5">ACCIÓN</th>
                           <th className="py-3 px-4">MÓDULO</th>
                           <th className="py-3 px-4">USUARIO</th>
@@ -748,7 +908,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <th className="py-3 px-5">IP / HASH</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-diamond-100/70 dark:divide-petrol-800 text-xs">
+                      <tbody className="divide-y divide-graphite-100 dark:divide-graphite-800 text-xs">
                         {filteredLogs.slice(0, 10).map((log, idx) => (
                           <motion.tr
                             key={log.id}
@@ -767,42 +927,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 setSelectedLog(log);
                               }
                             }}
-                            className="group hover:bg-diamond-50/60 dark:hover:bg-petrol-800/45 transition-colors cursor-pointer focus:outline-none focus:bg-rosegold-50/60 dark:focus:bg-petrol-800/60"
+                            className="group hover:bg-graphite-50 dark:hover:bg-graphite-800/45 transition-colors cursor-pointer focus:outline-none focus:bg-rosegold-50/60 dark:focus:bg-graphite-800"
                           >
-                            <td className="py-3.5 px-5 font-mono font-semibold text-petrol-950 dark:text-white whitespace-nowrap">
+                            <td className="py-3.5 px-5 font-mono font-semibold text-graphite-900 dark:text-white whitespace-nowrap">
                               {log.action}
                             </td>
-                            <td className="py-3.5 px-4 text-diamond-700 dark:text-diamond-300 font-medium whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-celeste-600 dark:text-celeste-300 font-medium whitespace-nowrap">
                               {log.module}
                             </td>
-                            <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-graphite-800 dark:text-graphite-200 whitespace-nowrap">
                               {log.userName}
                             </td>
-                            <td className="py-3.5 px-4 text-slate-500 dark:text-petrol-200/75 font-mono tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-graphite-500 dark:text-graphite-300 font-mono tabular-nums whitespace-nowrap">
                               {formatDate(log.createdAt)}
                             </td>
-                            <td className="py-3.5 px-5 font-mono tabular-nums text-petrol-700 dark:text-petrol-200 whitespace-nowrap">
+                            <td className="py-3.5 px-5 font-mono tabular-nums text-graphite-700 dark:text-graphite-200 whitespace-nowrap">
                               <div className="flex items-center justify-between gap-2">
                                 <div>
                                   <span>{log.ipAddress}</span>
-                                  <span className="ml-2 text-rosegold-600 dark:text-rosegold-300">
+                                  <span className="ml-2 text-rosegold-500 dark:text-rosegold-300">
                                     {log.hashCode}
                                   </span>
                                 </div>
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                                <ChevronRight className="w-3.5 h-3.5 text-graphite-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
                               </div>
                             </td>
                           </motion.tr>
                         ))}
                         {filteredLogs.length === 0 && (
                           <tr>
-                            <td colSpan={5} className="py-10 text-center text-slate-500 dark:text-petrol-200/75 text-xs">
+                            <td colSpan={5} className="py-10 text-center text-graphite-500 dark:text-graphite-300 text-xs">
                               <p>No existen eventos de auditoría que coincidan con el filtro aplicado.</p>
                               {searchQuery.trim() && onClearSearch && (
                                 <button
                                   type="button"
                                   onClick={onClearSearch}
-                                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-950 text-xs font-semibold text-petrol-800 dark:text-petrol-100 hover:bg-rosegold-50/70 active:scale-[0.98] transition-all cursor-pointer"
+                                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-xs font-semibold text-graphite-800 dark:text-graphite-100 hover:bg-rosegold-50 active:scale-[0.98] transition-all cursor-pointer"
                                 >
                                   Limpiar filtro
                                 </button>
@@ -828,35 +988,35 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         }}
                         whileHover={{ x: 2 }}
                         onClick={() => setSelectedLog(log)}
-                        className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-diamond-100 dark:border-petrol-800/80 hover:bg-diamond-50/55 dark:hover:bg-petrol-800/45 transition-colors cursor-pointer"
+                        className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-graphite-100 dark:border-graphite-800 hover:bg-graphite-50 dark:hover:bg-graphite-800/45 transition-colors cursor-pointer"
                       >
                         <div>
-                          <div className="text-xs font-semibold text-petrol-950 dark:text-white flex items-center gap-1.5">
+                          <div className="text-xs font-semibold text-graphite-900 dark:text-white flex items-center gap-1.5">
                             <span className="font-mono">{log.action}</span>
-                            <span className="text-rosegold-600 dark:text-rosegold-300">·</span>
+                            <span className="text-rosegold-500 dark:text-rosegold-300">·</span>
                             <span>{log.module}</span>
                           </div>
-                          <div className="text-xs text-slate-600 dark:text-petrol-100/80 mt-0.5 max-w-prose">
+                          <div className="text-xs text-graphite-600 dark:text-graphite-200 mt-0.5 max-w-prose">
                             {log.detail}
                           </div>
-                          <div className="text-[11px] font-mono tabular-nums text-diamond-700 dark:text-diamond-300 mt-1">
+                          <div className="text-[11px] font-mono tabular-nums text-celeste-600 dark:text-celeste-300 mt-1">
                             {log.userName} · {log.ipAddress} · {log.hashCode}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-slate-500 dark:text-petrol-200/75 shrink-0">
+                        <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-graphite-500 dark:text-graphite-300 shrink-0">
                           <span>{formatDate(log.createdAt)}</span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                          <ChevronRight className="w-3.5 h-3.5 text-graphite-400" />
                         </div>
                       </motion.button>
                     ))}
                     {filteredLogs.length === 0 && (
-                      <div className="py-8 text-center text-xs text-slate-500 dark:text-petrol-200/75">
+                      <div className="py-8 text-center text-xs text-graphite-500 dark:text-graphite-300">
                         <p>No existen eventos de auditoría que coincidan con el filtro aplicado.</p>
                         {searchQuery.trim() && onClearSearch && (
                           <button
                             type="button"
                             onClick={onClearSearch}
-                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-950 text-xs font-semibold text-petrol-800 dark:text-petrol-100 hover:bg-rosegold-50/70 active:scale-[0.98] transition-all cursor-pointer"
+                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-xs font-semibold text-graphite-800 dark:text-graphite-100 hover:bg-rosegold-50 active:scale-[0.98] transition-all cursor-pointer"
                           >
                             Limpiar filtro
                           </button>
@@ -886,15 +1046,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                   whileHover={{ y: -2 }}
-                  className="nuam-facet-card nuam-card-glow rounded-xl border border-diamond-200/80 dark:border-petrol-800 bg-white dark:bg-petrol-900 p-5 shadow-xs"
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-celeste-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-5 shadow-xs"
                 >
-                  <div className="text-[11px] font-semibold tracking-wider text-diamond-700 dark:text-diamond-300">
+                  <div className="text-[11px] font-semibold tracking-wider text-celeste-700 dark:text-celeste-300">
                     TICKET PROMEDIO REGIONAL
                   </div>
-                  <div className="font-mono text-2xl font-bold text-petrol-950 dark:text-white tabular-nums mt-2">
+                  <div className="font-mono text-2xl font-bold text-graphite-900 dark:text-white tabular-nums mt-2">
                     ${avgTicket.toLocaleString('es-CL')}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1">
+                  <div className="text-xs text-graphite-500 dark:text-graphite-300 mt-1">
                     Por calificación registrada
                   </div>
                 </motion.div>
@@ -903,7 +1063,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.24, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
                   whileHover={{ y: -2 }}
-                  className="nuam-facet-card nuam-card-glow rounded-xl border border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 p-5 shadow-xs"
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-rosegold-200 dark:border-rosegold-400/35 bg-rosegold-50/70 dark:bg-graphite-900 p-5 shadow-xs"
                 >
                   <div className="text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300">
                     TASA DE VIGENCIA NORMATIVA
@@ -911,7 +1071,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="font-mono text-2xl font-bold text-rosegold-600 dark:text-rosegold-300 tabular-nums mt-2">
                     {vigentesPct}%
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-petrol-200/75 mt-1">
+                  <div className="text-xs text-graphite-600 dark:text-graphite-300 mt-1">
                     Sobre el total consolidado
                   </div>
                 </motion.div>
@@ -920,7 +1080,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.24, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
                   whileHover={{ y: -2 }}
-                  className="nuam-facet-card nuam-card-glow rounded-xl border border-petrol-800 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white p-5 shadow-xs"
+                  className="nuam-facet-card nuam-card-glow rounded-xl border border-galaxy-700 bg-gradient-to-br from-graphite-950 via-galaxy-900 to-galaxy-800 text-white p-5 shadow-xs"
                 >
                   <div className="text-[11px] font-semibold tracking-wider text-rosegold-300">
                     PLAZA LÍDER EN CAPITAL
@@ -928,18 +1088,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="font-display text-2xl font-extrabold text-white mt-2">
                     {topMarket?.label ?? 'Santiago (CL)'}
                   </div>
-                  <div className="font-mono text-xs text-diamond-200 tabular-nums mt-1">
+                  <div className="font-mono text-xs text-celeste-200 tabular-nums mt-1">
                     ${(topMarket?.montoTotal ?? 0).toLocaleString('es-CL')} declarados
                   </div>
                 </motion.div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs transition-all duration-200 hover:border-diamond-300 hover:shadow-sm">
-                  <h2 className="font-display text-base font-bold text-petrol-950 dark:text-white tracking-[-0.015em]">
+                <div className="rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-6 shadow-xs transition-all duration-200 hover:border-celeste-300 hover:shadow-sm">
+                  <h2 className="font-display text-base font-bold text-graphite-900 dark:text-white tracking-[-0.015em]">
                     Distribución por Bolsa Regional NUAM
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-petrol-200/75 mt-1 mb-6 max-w-prose">
+                  <p className="text-xs text-graphite-500 dark:text-graphite-300 mt-1 mb-6 max-w-prose">
                     Comparativa de capital bruto declarado entre Santiago, Lima y Colombia
                   </p>
                   <div className="space-y-4">
@@ -952,14 +1112,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       return (
                         <div key={m.market} className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-petrol-900 dark:text-white">
+                            <span className="font-semibold text-graphite-900 dark:text-white">
                               {m.label} · <span className="font-mono tabular-nums">{m.count}</span> calificaciones
                             </span>
-                            <span className="font-mono tabular-nums text-rosegold-600 dark:text-rosegold-300 font-semibold">
+                            <span className="font-mono tabular-nums text-rosegold-500 dark:text-rosegold-300 font-semibold">
                               ${m.montoTotal.toLocaleString('es-CL')}
                             </span>
                           </div>
-                          <div className="h-2.5 w-full rounded-full bg-diamond-50 dark:bg-petrol-950 overflow-hidden">
+                          <div className="h-2.5 w-full rounded-full bg-graphite-100 dark:bg-graphite-950 overflow-hidden">
                             <motion.div
                               initial={{ scaleX: 0 }}
                               animate={{ scaleX: 1 }}
@@ -967,10 +1127,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               style={{ width: `${Math.max(pct, 8)}%`, transformOrigin: 'left' }}
                               className={`h-full rounded-full ${
                                 m.market === 'CL'
-                                  ? 'bg-petrol-700 dark:bg-diamond-300'
+                                  ? 'bg-galaxy-900 dark:bg-celeste-400'
                                   : m.market === 'PE'
                                     ? 'bg-rosegold-400 dark:bg-rosegold-300'
-                                    : 'bg-diamond-500 dark:bg-peach-300'
+                                    : 'bg-celeste-500 dark:bg-crimson-400'
                               }`}
                             />
                           </div>
@@ -980,18 +1140,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs transition-all duration-200 hover:border-diamond-300 hover:shadow-sm">
+                <div className="rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-6 shadow-xs transition-all duration-200 hover:border-celeste-300 hover:shadow-sm">
                   <div className="flex items-center justify-between gap-3 mb-1">
-                    <h2 className="font-display text-base font-bold text-petrol-950 dark:text-white tracking-[-0.015em]">
+                    <h2 className="font-display text-base font-bold text-graphite-900 dark:text-white tracking-[-0.015em]">
                       Evolución Anual de Calificaciones (2023–2026)
                     </h2>
                     {activeYearData && (
-                      <span className="font-mono text-[11px] font-semibold text-rosegold-600 dark:text-rosegold-300 tabular-nums">
+                      <span className="font-mono text-[11px] font-semibold text-rosegold-500 dark:text-rosegold-300 tabular-nums">
                         {activeYearData.year}: {activeYearData.vigentes}V / {activeYearData.presentadas}P / {activeYearData.borrador}B
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-petrol-200/75 mb-5 max-w-prose">
+                  <p className="text-xs text-graphite-500 dark:text-graphite-300 mb-5 max-w-prose">
                     Pase el cursor sobre cualquier ejercicio para inspeccionar el detalle normativo
                   </p>
                   <div className="grid grid-cols-4 gap-3 items-end h-44 pt-4">
@@ -1006,7 +1166,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           onMouseLeave={() => setHoveredYear(null)}
                           className="flex flex-col items-center gap-2 cursor-pointer"
                         >
-                          <span className="text-xs font-mono tabular-nums font-semibold text-petrol-800 dark:text-rosegold-300">
+                          <span className="text-xs font-mono tabular-nums font-semibold text-galaxy-800 dark:text-rosegold-300">
                             {total}
                           </span>
                           <motion.div
@@ -1019,14 +1179,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             }}
                             style={{ height: `${barHeight}px`, transformOrigin: 'bottom' }}
                             className={`w-full max-w-[46px] rounded-t-md transition-all ${
-                              isHovered ? 'ring-2 ring-rosegold-300 ring-offset-2 dark:ring-offset-petrol-900' : ''
+                              isHovered ? 'ring-2 ring-rosegold-300 ring-offset-2 dark:ring-offset-graphite-900' : ''
                             } ${
                               idx % 2 === 0
-                                ? 'bg-gradient-to-t from-petrol-800 to-diamond-500 dark:from-petrol-500 dark:to-diamond-300'
-                                : 'bg-gradient-to-t from-rosegold-500 to-rosegold-300 dark:from-rosegold-400 dark:to-peach-200'
+                                ? 'bg-gradient-to-t from-galaxy-900 to-celeste-400 dark:from-galaxy-700 dark:to-celeste-300'
+                                : 'bg-gradient-to-t from-crimson-600 to-rosegold-300 dark:from-crimson-500 dark:to-rosegold-200'
                             }`}
                           />
-                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-petrol-200/75">
+                          <span className="text-xs font-mono tabular-nums text-graphite-500 dark:text-graphite-300">
                             {yr.year}
                           </span>
                         </div>
@@ -1048,16 +1208,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-6"
             >
-              <div className="lg:col-span-7 rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs">
+              <div className="lg:col-span-7 rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-6 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <SlidersHorizontal className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300" />
-                      <h2 className="font-display text-base font-bold text-petrol-950 dark:text-white tracking-[-0.015em]">
+                      <SlidersHorizontal className="w-4 h-4 text-rosegold-500 dark:text-rosegold-300" />
+                      <h2 className="font-display text-base font-bold text-graphite-900 dark:text-white tracking-[-0.015em]">
                         Simulador de Factores Tributarios DJ1948
                       </h2>
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-petrol-200/75 max-w-prose">
+                    <p className="text-xs text-graphite-500 dark:text-graphite-300 max-w-prose">
                       Ajuste los deslizadores o ingrese montos exactos para proyectar el impacto tributario por plaza
                     </p>
                   </div>
@@ -1077,8 +1237,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       }}
                       className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer ${
                         simMarket === preset.id
-                          ? 'border-rosegold-300 bg-rosegold-50/80 dark:bg-rosegold-400/15 text-petrol-950 dark:text-rosegold-200 font-semibold'
-                          : 'border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-petrol-700 dark:text-diamond-200 hover:border-diamond-300'
+                          ? 'border-rosegold-300 bg-rosegold-50 dark:bg-rosegold-400/15 text-graphite-900 dark:text-rosegold-200 font-semibold'
+                          : 'border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-graphite-700 dark:text-graphite-200 hover:border-celeste-300'
                       }`}
                     >
                       {preset.label}
@@ -1088,13 +1248,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1.5">
+                    <label className="block text-xs font-medium text-graphite-900 dark:text-graphite-100 mb-1.5">
                       Mercado
                     </label>
                     <select
                       value={simMarket}
                       onChange={(e) => setSimMarket(e.target.value as 'CL' | 'PE' | 'CO')}
-                      className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                      className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white"
                     >
                       <option value="CL">Santiago (CL) — Art. 14 / DJ1948</option>
                       <option value="PE">Lima (PE) — BVL Dividendos</option>
@@ -1102,7 +1262,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1.5">
+                    <label className="block text-xs font-medium text-graphite-900 dark:text-graphite-100 mb-1.5">
                       Monto Dividendo Bruto
                     </label>
                     <input
@@ -1110,15 +1270,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       min={0}
                       value={simMonto}
                       onChange={(e) => setSimMonto(Number(e.target.value) || 0)}
-                      className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs font-mono tabular-nums text-petrol-950 dark:text-white"
+                      className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs font-mono tabular-nums text-graphite-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <label className="font-medium text-petrol-900 dark:text-petrol-100">
+                      <label className="font-medium text-graphite-900 dark:text-graphite-100">
                         Factor 8 (Crédito IDPC)
                       </label>
-                      <span className="font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-mono tabular-nums font-semibold text-celeste-600 dark:text-celeste-300">
                         {simFactor8.toFixed(4)}
                       </span>
                     </div>
@@ -1129,15 +1289,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       step={0.0025}
                       value={simFactor8}
                       onChange={(e) => setSimFactor8(Number(e.target.value))}
-                      className="w-full accent-petrol-700 dark:accent-diamond-300 cursor-pointer"
+                      className="w-full accent-celeste-500 dark:accent-celeste-300 cursor-pointer"
                     />
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <label className="font-medium text-petrol-900 dark:text-petrol-100">
+                      <label className="font-medium text-graphite-900 dark:text-graphite-100">
                         Factor 10 (Retención Adicional)
                       </label>
-                      <span className="font-mono tabular-nums font-semibold text-rosegold-600 dark:text-rosegold-300">
+                      <span className="font-mono tabular-nums font-semibold text-crimson-600 dark:text-crimson-400">
                         {simFactor10.toFixed(4)}
                       </span>
                     </div>
@@ -1148,49 +1308,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       step={0.0025}
                       value={simFactor10}
                       onChange={(e) => setSimFactor10(Number(e.target.value))}
-                      className="w-full accent-rosegold-500 dark:accent-rosegold-300 cursor-pointer"
+                      className="w-full accent-crimson-600 dark:accent-rosegold-300 cursor-pointer"
                     />
                   </div>
                 </div>
 
                 {/* Visual Impact Bar */}
                 <div className="mt-5 space-y-2">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-diamond-200/75">
+                  <div className="text-[11px] font-medium text-graphite-500 dark:text-graphite-300">
                     Desglose Visual del Impacto Fiscal
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-diamond-50 dark:bg-petrol-950 overflow-hidden flex">
+                  <div className="h-2.5 w-full rounded-full bg-graphite-100 dark:bg-graphite-950 overflow-hidden flex">
                     <div
                       style={{ width: `${Math.round((simMonto / simTotalWeight) * 100)}%` }}
-                      className="h-full bg-petrol-700 dark:bg-diamond-300 transition-all duration-200"
+                      className="h-full bg-galaxy-900 dark:bg-galaxy-500 transition-all duration-200"
                     />
                     <div
                       style={{ width: `${Math.round((simCredit / simTotalWeight) * 100)}%` }}
-                      className="h-full bg-emerald-500 transition-all duration-200"
+                      className="h-full bg-celeste-400 transition-all duration-200"
                     />
                     <div
                       style={{ width: `${Math.round((simWithholding / simTotalWeight) * 100)}%` }}
-                      className="h-full bg-rosegold-400 transition-all duration-200"
+                      className="h-full bg-crimson-500 transition-all duration-200"
                     />
                   </div>
                 </div>
 
-                <div className="mt-5 pt-5 border-t border-diamond-100 dark:border-petrol-800 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="mt-5 pt-5 border-t border-graphite-100 dark:border-graphite-800 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
                     <div>
-                      <div className="text-[11px] text-slate-500 dark:text-petrol-200/75">Crédito Estimado</div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                      <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Crédito Estimado</div>
+                      <div className="font-mono tabular-nums text-lg font-bold text-celeste-600 dark:text-celeste-300 mt-0.5">
                         ${simCredit.toLocaleString('es-CL')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-500 dark:text-petrol-200/75">Retención Aplicada</div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-rosegold-600 dark:text-rosegold-300 mt-0.5">
+                      <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Retención Aplicada</div>
+                      <div className="font-mono tabular-nums text-lg font-bold text-crimson-600 dark:text-crimson-400 mt-0.5">
                         ${simWithholding.toLocaleString('es-CL')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-slate-500 dark:text-petrol-200/75">Impacto Neto ({simMarket})</div>
-                      <div className="font-mono tabular-nums text-lg font-bold text-petrol-950 dark:text-white mt-0.5">
+                      <div className="text-[11px] text-graphite-500 dark:text-graphite-300">Impacto Neto ({simMarket})</div>
+                      <div className="font-mono tabular-nums text-lg font-bold text-graphite-900 dark:text-white mt-0.5">
                         ${simNet.toLocaleString('es-CL')}
                       </div>
                     </div>
@@ -1198,16 +1358,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopySimReport()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/50 dark:bg-petrol-950 hover:bg-rosegold-50/70 dark:hover:bg-petrol-800 active:scale-[0.98] transition-all text-xs font-semibold text-petrol-900 dark:text-petrol-100 cursor-pointer shrink-0 self-start sm:self-end"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 hover:bg-rosegold-50 dark:hover:bg-graphite-800 active:scale-[0.98] transition-all text-xs font-semibold text-graphite-900 dark:text-graphite-100 cursor-pointer shrink-0 self-start sm:self-end"
                   >
                     {copiedSimReport ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-celeste-600" />
                         <span>Dictamen Copiado</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-rosegold-600 dark:text-rosegold-300" />
+                        <Copy className="w-3.5 h-3.5 text-rosegold-500 dark:text-rosegold-300" />
                         <span>Copiar Dictamen</span>
                       </>
                     )}
@@ -1215,33 +1375,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-6 shadow-xs flex flex-col justify-between gap-5">
+              <div className="lg:col-span-5 rounded-xl border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 p-6 shadow-xs flex flex-col justify-between gap-5">
                 <div>
-                  <h2 className="font-display text-base font-bold text-petrol-950 dark:text-white tracking-[-0.015em] mb-1">
+                  <h2 className="font-display text-base font-bold text-graphite-900 dark:text-white tracking-[-0.015em] mb-1">
                     Diagnóstico de Integridad Tributaria
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-petrol-200/75 mb-4 max-w-prose">
+                  <p className="text-xs text-graphite-500 dark:text-graphite-300 mb-4 max-w-prose">
                     Verificación automática y comparativa multi-plaza para el monto simulado
                   </p>
                   <div className="space-y-3 text-xs">
-                    <div className="p-3.5 rounded-lg border border-diamond-200/70 dark:border-petrol-800 bg-diamond-50/40 dark:bg-petrol-950/50 flex items-start gap-3">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-lg border border-celeste-200 dark:border-celeste-700/40 bg-celeste-50/50 dark:bg-graphite-950 flex items-start gap-3">
+                      <CheckCircle2 className="w-4 h-4 text-celeste-600 dark:text-celeste-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-semibold text-petrol-950 dark:text-white">
+                        <div className="font-semibold text-graphite-900 dark:text-white">
                           Factores dentro de rango normativo SII / SUNAT / DIAN
                         </div>
-                        <div className="text-slate-500 dark:text-petrol-200/75 mt-0.5 leading-relaxed">
+                        <div className="text-graphite-500 dark:text-graphite-300 mt-0.5 leading-relaxed">
                           Todos los emisores vigentes cumplen validación 0.0000 – 1.0000.
                         </div>
                       </div>
                     </div>
-                    <div className="p-3.5 rounded-lg border border-rosegold-200/80 dark:border-rosegold-400/30 bg-rosegold-50/55 dark:bg-petrol-950/60 flex items-start gap-3">
-                      <ShieldAlert className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300 shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-lg border border-rosegold-200 dark:border-rosegold-400/35 bg-rosegold-50/60 dark:bg-graphite-950 flex items-start gap-3">
+                      <ShieldAlert className="w-4 h-4 text-rosegold-500 dark:text-rosegold-300 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-semibold text-petrol-950 dark:text-white tabular-nums">
+                        <div className="font-semibold text-graphite-900 dark:text-white tabular-nums">
                           {summary?.borrador ?? 0} registro(s) en estado Borrador
                         </div>
-                        <div className="text-slate-600 dark:text-petrol-200/75 mt-0.5 leading-relaxed">
+                        <div className="text-graphite-600 dark:text-graphite-300 mt-0.5 leading-relaxed">
                           Requieren revisión de operador o administrador antes de presentar DJ1948.
                         </div>
                       </div>
@@ -1250,8 +1410,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 {/* Comparative Cross-Market Net Impact Table */}
-                <div className="pt-4 border-t border-diamond-100 dark:border-petrol-800">
-                  <div className="text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-300 uppercase mb-2.5">
+                <div className="pt-4 border-t border-graphite-100 dark:border-graphite-800">
+                  <div className="text-[11px] font-semibold tracking-wider text-graphite-700 dark:text-celeste-300 uppercase mb-2.5">
                     Comparativa Regional Sobre ${simMonto.toLocaleString('es-CL')}
                   </div>
                   <div className="space-y-2 text-xs">
@@ -1269,14 +1429,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           }}
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
                             active
-                              ? 'border-rosegold-300 bg-rosegold-50/70 dark:bg-rosegold-400/15'
-                              : 'border-diamond-100 dark:border-petrol-800 hover:bg-diamond-50/60 dark:hover:bg-petrol-800/40'
+                              ? 'border-rosegold-300 bg-rosegold-50 dark:bg-rosegold-400/15'
+                              : 'border-graphite-200 dark:border-graphite-700 hover:bg-graphite-50 dark:hover:bg-graphite-800/40'
                           }`}
                         >
-                          <span className="font-mono font-semibold text-petrol-950 dark:text-white">
+                          <span className="font-mono font-semibold text-graphite-900 dark:text-white">
                             {p.id} · {((p.factor8 - p.factor10) * 100).toFixed(1)}% neto
                           </span>
-                          <span className="font-mono tabular-nums font-bold text-rosegold-600 dark:text-rosegold-300">
+                          <span className="font-mono tabular-nums font-bold text-rosegold-500 dark:text-rosegold-300">
                             ${pNet.toLocaleString('es-CL')}
                           </span>
                         </button>
@@ -1297,7 +1457,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="fixed inset-0 z-50 bg-petrol-950/55 backdrop-blur-xs flex justify-end"
+              className="fixed inset-0 z-50 bg-graphite-950/65 backdrop-blur-xs flex justify-end"
               role="dialog"
               aria-modal="true"
               aria-labelledby="audit-drawer-title"
@@ -1309,16 +1469,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 exit={{ x: '100%' }}
                 transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md h-full bg-white dark:bg-petrol-900 border-l border-diamond-200 dark:border-petrol-800 shadow-2xl flex flex-col"
+                className="w-full max-w-md h-full bg-white dark:bg-graphite-900 border-l border-graphite-200 dark:border-graphite-700 shadow-2xl flex flex-col"
               >
-                <div className="px-6 py-5 border-b border-diamond-100 dark:border-petrol-800 flex items-start justify-between gap-4">
+                <div className="px-6 py-5 border-b border-graphite-100 dark:border-graphite-800 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-[11px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300 uppercase">
+                    <div className="text-[11px] font-semibold tracking-wider text-rosegold-500 dark:text-rosegold-300 uppercase">
                       Detalle de Evento Inmutable
                     </div>
                     <h3
                       id="audit-drawer-title"
-                      className="font-mono text-base font-bold text-petrol-950 dark:text-white mt-1"
+                      className="font-mono text-base font-bold text-graphite-900 dark:text-white mt-1"
                     >
                       {selectedLog.action}
                     </h3>
@@ -1327,24 +1487,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     type="button"
                     onClick={() => setSelectedLog(null)}
                     aria-label="Cerrar detalle de auditoría"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-petrol-950 hover:bg-diamond-50 dark:hover:bg-petrol-800 active:scale-[0.98] transition-all cursor-pointer"
+                    className="p-1.5 rounded-lg text-graphite-400 hover:text-graphite-900 hover:bg-graphite-100 dark:hover:bg-graphite-800 active:scale-[0.98] transition-all cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
-                  <div className="rounded-xl border border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-950/60 p-4 space-y-3">
+                  <div className="rounded-xl border border-rosegold-200 dark:border-graphite-700 bg-rosegold-50/50 dark:bg-graphite-950 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600 dark:text-petrol-300">Hash Criptográfico</span>
+                      <span className="text-graphite-600 dark:text-graphite-300">Hash Criptográfico</span>
                       <button
                         type="button"
                         onClick={() => void handleCopyHash(selectedLog.hashCode)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-900 text-[11px] font-medium text-petrol-800 dark:text-petrol-100 hover:bg-diamond-50 active:scale-[0.98] transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 text-[11px] font-medium text-graphite-800 dark:text-graphite-100 hover:bg-graphite-50 active:scale-[0.98] transition-all cursor-pointer"
                       >
                         {copiedHash ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-600" />
+                            <Check className="w-3 h-3 text-celeste-600" />
                             <span>Copiado</span>
                           </>
                         ) : (
@@ -1360,61 +1520,61 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </div>
 
-                  <dl className="divide-y divide-diamond-100 dark:divide-petrol-800 border border-diamond-200/70 dark:border-petrol-800 rounded-xl overflow-hidden">
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">Fecha / Hora (24h)</dt>
-                      <dd className="font-mono tabular-nums font-semibold text-petrol-950 dark:text-white">
+                  <dl className="divide-y divide-graphite-100 dark:divide-graphite-800 border border-graphite-200 dark:border-graphite-700 rounded-xl overflow-hidden">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">Fecha / Hora (24h)</dt>
+                      <dd className="font-mono tabular-nums font-semibold text-graphite-900 dark:text-white">
                         {formatDate(selectedLog.createdAt)}
                       </dd>
                     </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">Módulo</dt>
-                      <dd className="font-medium text-diamond-700 dark:text-diamond-300">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">Módulo</dt>
+                      <dd className="font-medium text-celeste-600 dark:text-celeste-300">
                         {selectedLog.module}
                       </dd>
                     </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">Usuario</dt>
-                      <dd className="font-semibold text-petrol-950 dark:text-white text-right">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">Usuario</dt>
+                      <dd className="font-semibold text-graphite-900 dark:text-white text-right">
                         {selectedLog.userName}
                       </dd>
                     </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">ID de Usuario</dt>
-                      <dd className="font-mono tabular-nums text-petrol-700 dark:text-petrol-200">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">ID de Usuario</dt>
+                      <dd className="font-mono tabular-nums text-graphite-700 dark:text-graphite-200">
                         {selectedLog.userId}
                       </dd>
                     </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">Dirección IP</dt>
-                      <dd className="font-mono tabular-nums text-petrol-950 dark:text-white">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">Dirección IP</dt>
+                      <dd className="font-mono tabular-nums text-graphite-900 dark:text-white">
                         {selectedLog.ipAddress}
                       </dd>
                     </div>
-                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-petrol-900">
-                      <dt className="text-slate-500 dark:text-petrol-300">Identificador</dt>
-                      <dd className="font-mono tabular-nums text-slate-600 dark:text-petrol-200/80">
+                    <div className="px-4 py-3 flex items-center justify-between gap-4 bg-white dark:bg-graphite-900">
+                      <dt className="text-graphite-500 dark:text-graphite-300">Identificador</dt>
+                      <dd className="font-mono tabular-nums text-graphite-600 dark:text-graphite-300">
                         {selectedLog.id}
                       </dd>
                     </div>
                   </dl>
 
                   <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-300 uppercase">
+                    <div className="text-[11px] font-semibold tracking-wider text-graphite-700 dark:text-celeste-300 uppercase">
                       Descripción del Evento
                     </div>
-                    <div className="p-4 rounded-xl border border-diamond-200/70 dark:border-petrol-800 bg-diamond-50/45 dark:bg-petrol-950/50 text-petrol-900 dark:text-petrol-100 leading-relaxed">
+                    <div className="p-4 rounded-xl border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-graphite-900 dark:text-graphite-100 leading-relaxed">
                       {selectedLog.detail}
                     </div>
                   </div>
                 </div>
 
-                <div className="px-6 py-4 border-t border-diamond-100 dark:border-petrol-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-petrol-300">
+                <div className="px-6 py-4 border-t border-graphite-100 dark:border-graphite-800 flex items-center justify-between text-[11px] text-graphite-500 dark:text-graphite-300">
                   <span>Registro protegido en PostgreSQL</span>
                   <button
                     type="button"
                     onClick={() => setSelectedLog(null)}
-                    className="px-3.5 py-1.5 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 text-white dark:text-petrol-950 text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-200 text-white dark:text-graphite-950 text-xs font-semibold active:scale-[0.98] transition-all cursor-pointer"
                   >
                     Cerrar
                   </button>

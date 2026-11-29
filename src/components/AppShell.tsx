@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowUpRight,
   Bell,
   ChevronRight,
   Clock,
+  Code2,
   FileSpreadsheet,
   FolderUp,
   LayoutDashboard,
@@ -13,6 +15,7 @@ import {
   Plus,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
   Sun,
   Users,
@@ -26,9 +29,11 @@ export type NavSection =
   | 'dashboard'
   | 'qualifications'
   | 'dj1948'
-  | 'assistant'
   | 'reports'
-  | 'users';
+  | 'governance'
+  | 'users'
+  | 'assistant'
+  | 'apihub';
 
 interface AppShellProps {
   session: AuthSession;
@@ -52,9 +57,11 @@ const SECTION_TITLES: Record<NavSection, string> = {
   dashboard: 'Panel Ejecutivo',
   qualifications: 'Calificaciones Tributarias',
   dj1948: 'Carga Masiva DJ1948',
-  assistant: 'Asistente Tributario IA',
   reports: 'Reportes en Tiempo Real',
+  governance: 'Gobierno, Alertas y Seguridad',
   users: 'Usuarios y Roles RBAC',
+  assistant: 'Asistente Tributario IA',
+  apihub: 'Consola API Hub & OpenAPI',
 };
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -118,9 +125,11 @@ export const AppShell: React.FC<AppShellProps> = ({
     { id: 'dashboard', label: 'Panel Ejecutivo', icon: LayoutDashboard },
     { id: 'qualifications', label: 'Calificaciones', icon: FileSpreadsheet },
     { id: 'dj1948', label: 'Carga DJ1948', icon: FolderUp },
-    { id: 'assistant', label: 'Asistente IA', icon: Sparkles },
     { id: 'reports', label: 'Reportes en Vivo', icon: Activity },
+    { id: 'governance', label: 'Gobierno y Seguridad', icon: ShieldCheck },
     { id: 'users', label: 'Usuarios y Roles', icon: Users },
+    { id: 'assistant', label: 'Asistente IA', icon: Sparkles },
+    { id: 'apihub', label: 'Consola API Hub', icon: Code2 },
   ];
 
   const commandResults = useMemo(() => {
@@ -166,9 +175,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   const renderSidebar = (idPrefix: string) => (
-    <div className="flex flex-col h-full bg-[#1C1917] text-[#FBF9F5] border-r border-[#2E2A27]">
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#0B0D13] via-[#0D1326] to-[#0B184B] text-slate-100 border-r border-graphite-800">
       {/* Corporate Brand Lockup */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-[#2E2A27] shrink-0">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
         <motion.div
           whileHover={{ x: 2 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
@@ -177,15 +186,15 @@ export const AppShell: React.FC<AppShellProps> = ({
           <motion.div
             whileHover={{ rotate: -4, scale: 1.05 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-peach-200 to-diamond-100 text-[#1C1917] font-display font-bold text-lg flex items-center justify-center shadow-xs"
+            className="w-9 h-9 rounded-lg bg-gradient-to-br from-rosegold-300 via-rosegold-200 to-celeste-300 text-graphite-950 font-display font-extrabold text-lg flex items-center justify-center shadow-xs"
           >
             N
           </motion.div>
           <div>
-            <div className="font-display font-bold text-base tracking-tight text-[#FBF9F5] leading-none">
+            <div className="font-display font-bold text-base tracking-tight text-white leading-none">
               NUAM
             </div>
-            <div className="text-[10px] font-semibold tracking-[0.14em] text-rosegold-300 mt-1 leading-none uppercase">
+            <div className="text-[10px] font-mono font-semibold tracking-[0.14em] text-rosegold-300 mt-1 leading-none uppercase">
               Mercado Integrado
             </div>
           </div>
@@ -193,7 +202,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-2 rounded-lg text-diamond-200 hover:bg-[#2E2A27] cursor-pointer"
+          className="lg:hidden p-2 rounded-lg text-graphite-300 hover:bg-white/10 cursor-pointer"
           aria-label="Cerrar menú"
         >
           <X className="w-4 h-4" />
@@ -201,8 +210,8 @@ export const AppShell: React.FC<AppShellProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-3 py-6">
-        <div className="px-3 mb-2.5 text-[11px] font-semibold tracking-wider text-[#A8A29E] uppercase">
+      <div className="flex-1 overflow-y-auto px-3 py-5">
+        <div className="px-3 mb-2.5 text-[10px] font-mono font-semibold tracking-wider text-celeste-300/80 uppercase">
           Módulos Corporativos
         </div>
         <nav className="space-y-1" aria-label="Navegación principal">
@@ -215,26 +224,26 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.24, delay: idx * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, delay: idx * 0.025, ease: [0.16, 1, 0.3, 1] }}
                 whileHover={active ? undefined : { x: 2 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleNavClick(item.id)}
                 className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'text-[#1C1917] font-semibold'
-                    : 'text-[#D6D3D1] hover:bg-[#2E2A27] hover:text-[#FFFFFF]'
+                    ? 'text-graphite-950 font-bold'
+                    : 'text-graphite-300 hover:bg-white/8 hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId={`${idPrefix}-sidebar-active`}
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#F4EFE6] to-[#EDE5D8] shadow-xs"
+                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-rosegold-300 to-rosegold-200 shadow-xs"
                   />
                 )}
                 <Icon
                   className={`relative z-10 w-4 h-4 shrink-0 transition-transform duration-150 ${
-                    active ? 'text-[#1C1917] scale-105' : 'text-rosegold-300'
+                    active ? 'text-graphite-950 scale-105' : 'text-celeste-400'
                   }`}
                 />
                 <span className="relative z-10 truncate">{item.label}</span>
@@ -242,40 +251,52 @@ export const AppShell: React.FC<AppShellProps> = ({
             );
           })}
         </nav>
+
+        <div className="mt-5 pt-4 border-t border-white/10 px-1">
+          <a
+            href="/backend-portal"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-celeste-400/25 bg-galaxy-900/60 hover:bg-galaxy-800/80 text-xs font-medium text-celeste-200 transition-colors"
+          >
+            <span>Portal Backend Live</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-rosegold-300" />
+          </a>
+        </div>
       </div>
 
       {/* Sidebar Bottom Controls */}
-      <div className="p-3.5 border-t border-[#2E2A27] space-y-2.5">
+      <div className="p-3.5 border-t border-white/10 space-y-2.5">
         <motion.button
           type="button"
           whileTap={{ scale: 0.98 }}
           onClick={onToggleDarkMode}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-[#3E3834] bg-[#26221C] hover:bg-[#2E2A27] text-xs font-medium text-[#E7E5E4] transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-2 rounded-lg border border-white/15 bg-graphite-950/60 hover:bg-white/10 text-xs font-medium text-graphite-200 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2">
             {darkMode ? (
               <Sun className="w-3.5 h-3.5 text-rosegold-300" />
             ) : (
-              <Moon className="w-3.5 h-3.5 text-diamond-300" />
+              <Moon className="w-3.5 h-3.5 text-celeste-300" />
             )}
-            <span>{darkMode ? 'Tema Claro' : 'Modo Cálido'}</span>
+            <span>{darkMode ? 'Gris Claro' : 'Negro Grafito'}</span>
           </span>
           <span
             className={`w-8 h-4 rounded-full transition-colors p-0.5 flex items-center ${
-              darkMode ? 'bg-rosegold-300 justify-end' : 'bg-[#3E3834] justify-start'
+              darkMode ? 'bg-rosegold-300 justify-end' : 'bg-graphite-700 justify-start'
             }`}
           >
             <motion.span
               layout
               transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-              className={`w-3 h-3 rounded-full ${darkMode ? 'bg-[#1C1917]' : 'bg-white'}`}
+              className={`w-3 h-3 rounded-full ${darkMode ? 'bg-graphite-950' : 'bg-white'}`}
             />
           </span>
         </motion.button>
 
-        <div className="px-3 py-2 rounded-lg border border-[#2E2A27] bg-[#141210] flex items-center justify-between text-xs text-[#A8A29E]">
+        <div className="px-3 py-2 rounded-lg border border-white/10 bg-graphite-950/75 flex items-center justify-between text-xs text-graphite-300">
           <span className="flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-rosegold-300" />
+            <Clock className="w-3.5 h-3.5 text-celeste-400" />
             <span>Sesión JWT</span>
           </span>
           <span className="font-mono tabular-nums font-medium text-white">
@@ -284,7 +305,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* User Profile Footer */}
-        <div className="pt-2.5 border-t border-petrol-800/90 flex items-center justify-between gap-2 px-1">
+        <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2.5 min-w-0">
             {!avatarFailed ? (
               <img
@@ -292,10 +313,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                 alt={session.user.fullName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-8 h-8 rounded-lg object-cover border border-rosegold-300/40 shrink-0"
+                className="w-8 h-8 rounded-lg object-cover border border-rosegold-300/45 shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-rosegold-300 text-petrol-950 text-xs font-semibold flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-rosegold-300 text-graphite-950 text-xs font-semibold flex items-center justify-center shrink-0">
                 {session.user.fullName.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -303,7 +324,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <div className="text-xs font-semibold text-white truncate">
                 {session.user.fullName}
               </div>
-              <div className="text-[11px] font-mono text-diamond-200/85 truncate">
+              <div className="text-[11px] font-mono text-rosegold-300 truncate">
                 {roleLabel} · {session.user.market}
               </div>
             </div>
@@ -313,7 +334,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={onLogout}
             title="Cerrar sesión"
             aria-label="Cerrar sesión"
-            className="p-2 rounded-lg text-petrol-200 hover:text-rosegold-300 hover:bg-petrol-800 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-graphite-300 hover:text-crimson-400 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -324,7 +345,13 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex bg-[#FBF9F5] text-[#1C1917]">
+      <div className="min-h-screen flex bg-[#F1F4F8] dark:bg-[#0B0D13] text-graphite-900 dark:text-slate-100">
+        {/* Top 6-Color Accent Line */}
+        <div
+          aria-hidden="true"
+          className="fixed top-0 inset-x-0 h-[2.5px] z-50 bg-gradient-to-r from-galaxy-900 via-celeste-400 via-rosegold-300 to-crimson-600 pointer-events-none"
+        />
+
         {/* Desktop Fixed Sidebar */}
         <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
           {renderSidebar('desktop')}
@@ -339,7 +366,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 bg-[#1C1917]/70 backdrop-blur-xs"
+                className="fixed inset-0 bg-graphite-950/75 backdrop-blur-xs"
                 onClick={() => setMobileMenuOpen(false)}
               />
               <motion.aside
@@ -356,13 +383,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         </AnimatePresence>
 
         {/* Main Column */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#FBF9F5]">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#F1F4F8] dark:bg-[#0B0D13]">
           {/* Enterprise Top Bar */}
-          <header className="h-16 sticky top-0 z-30 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E7DFD3] px-4 sm:px-8 flex items-center justify-between gap-4">
+          <header className="h-16 sticky top-0 z-30 bg-white/90 dark:bg-[#121621]/90 backdrop-blur-md border-b border-graphite-200 dark:border-graphite-800 px-4 sm:px-8 flex items-center justify-between gap-4">
             {loadingData && (
               <div
                 aria-hidden="true"
-                className="nuam-sync-bar absolute bottom-0 inset-x-0 h-[2px] bg-diamond-100/60"
+                className="nuam-sync-bar absolute bottom-0 inset-x-0 h-[2px] bg-celeste-200/40"
               />
             )}
             <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -370,17 +397,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Abrir menú"
-                className="lg:hidden p-2 rounded-lg border border-diamond-200 dark:border-petrol-700 text-petrol-800 dark:text-petrol-100 hover:bg-diamond-50 dark:hover:bg-petrol-800 shrink-0"
+                className="lg:hidden p-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-graphite-800 dark:text-graphite-100 hover:bg-graphite-100 dark:hover:bg-graphite-800 shrink-0"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
               {/* Breadcrumb Context */}
-              <div className="hidden xl:flex items-center gap-1.5 text-xs text-slate-500 dark:text-diamond-200/80 shrink-0 mr-2">
-                <span className="font-display font-bold text-petrol-800 dark:text-rosegold-300">
+              <div className="hidden xl:flex items-center gap-1.5 text-xs text-graphite-500 dark:text-graphite-300 shrink-0 mr-2">
+                <span className="font-display font-bold text-galaxy-900 dark:text-rosegold-300">
                   NUAM
                 </span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronRight className="w-3.5 h-3.5 text-graphite-400" />
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={activeSection}
@@ -388,7 +415,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                    className="whitespace-nowrap font-medium"
+                    className="whitespace-nowrap font-semibold text-graphite-800 dark:text-white"
                   >
                     {SECTION_TITLES[activeSection]}
                   </motion.span>
@@ -396,14 +423,14 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
 
               <div className="relative flex-1 max-w-md hidden sm:block">
-                <Search className="w-4 h-4 text-diamond-600 dark:text-diamond-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-graphite-500 dark:text-graphite-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => onSearchQueryChange(e.target.value)}
                   placeholder="Buscar emisores, usuarios o eventos..."
-                  className="w-full h-9 pl-9 pr-16 rounded-lg border border-diamond-200/90 dark:border-petrol-700/80 bg-diamond-50/50 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rosegold-400 transition-shadow"
+                  className="w-full h-9 pl-9 pr-16 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white placeholder:text-graphite-400 focus:outline-none focus:ring-2 focus:ring-celeste-500 transition-shadow"
                 />
                 <button
                   type="button"
@@ -412,7 +439,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     setTimeout(() => commandInputRef.current?.focus(), 20);
                   }}
                   title="Abrir paleta rápida (Ctrl + K)"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-900 font-mono text-[10px] font-medium text-petrol-700 dark:text-diamond-300 hover:border-rosegold-400 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-900 font-mono text-[10px] font-medium text-graphite-600 dark:text-graphite-300 hover:border-celeste-500 cursor-pointer"
                 >
                   Ctrl K
                 </button>
@@ -426,7 +453,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   setCommandOpen(true);
                   setTimeout(() => commandInputRef.current?.focus(), 20);
                 }}
-                className="sm:hidden p-2 rounded-lg border border-diamond-200 dark:border-petrol-700 text-petrol-700 dark:text-diamond-200"
+                className="sm:hidden p-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-graphite-700 dark:text-graphite-200"
                 aria-label="Buscar"
               >
                 <Search className="w-4 h-4" />
@@ -435,9 +462,9 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={onToggleDarkMode}
-                title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                title={darkMode ? 'Cambiar a gris claro' : 'Cambiar a negro grafito'}
                 aria-label="Alternar tema"
-                className="p-2 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-950 text-petrol-700 dark:text-rosegold-300 hover:bg-diamond-50 dark:hover:bg-petrol-800 active:scale-[0.96] transition-all cursor-pointer shrink-0"
+                className="p-2 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-graphite-700 dark:text-rosegold-300 hover:bg-graphite-50 dark:hover:bg-graphite-800 active:scale-[0.96] transition-all cursor-pointer shrink-0"
               >
                 {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -448,7 +475,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => setNotificationsOpen((v) => !v)}
                   aria-label="Notificaciones"
-                  className="relative p-2 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-white dark:bg-petrol-950 text-petrol-700 dark:text-diamond-100 hover:bg-diamond-50 dark:hover:bg-petrol-800 active:scale-[0.96] transition-all cursor-pointer shrink-0"
+                  className="relative p-2 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-white dark:bg-graphite-950 text-graphite-700 dark:text-graphite-100 hover:bg-graphite-50 dark:hover:bg-graphite-800 active:scale-[0.96] transition-all cursor-pointer shrink-0"
                 >
                   <Bell className="w-4 h-4" />
                   {recentAlerts.length > 0 && (
@@ -456,7 +483,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       initial={{ scale: 0.6, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rosegold-300 text-petrol-950 text-[10px] font-mono font-bold flex items-center justify-center tabular-nums"
+                      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-crimson-600 text-white text-[10px] font-mono font-bold flex items-center justify-center tabular-nums"
                     >
                       {Math.min(recentAlerts.length, 9)}
                     </motion.span>
@@ -470,10 +497,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 4, scale: 0.98 }}
                       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute right-0 mt-2 w-80 rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200 dark:border-petrol-800 shadow-xl p-3 z-50"
+                      className="absolute right-0 mt-2 w-80 rounded-xl bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-800 shadow-xl p-3 z-50"
                     >
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-diamond-100 dark:border-petrol-800">
-                        <span className="text-xs font-semibold text-petrol-950 dark:text-white">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-graphite-100 dark:border-graphite-800">
+                        <span className="text-xs font-semibold text-graphite-900 dark:text-white">
                           Actividad Reciente
                         </span>
                         <button
@@ -491,12 +518,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                             initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.18, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
-                            className="p-2.5 rounded-lg border border-diamond-100 dark:border-petrol-800 bg-diamond-50/45 dark:bg-petrol-950/60 text-xs"
+                            className="p-2.5 rounded-lg border border-graphite-100 dark:border-graphite-800 bg-graphite-50 dark:bg-graphite-950/70 text-xs"
                           >
-                            <div className="font-mono text-[11px] font-semibold text-petrol-900 dark:text-rosegold-300">
+                            <div className="font-mono text-[11px] font-semibold text-galaxy-800 dark:text-celeste-400">
                               {item.action} · {item.module}
                             </div>
-                            <div className="text-slate-600 dark:text-petrol-100/75 mt-0.5 line-clamp-2">
+                            <div className="text-graphite-600 dark:text-graphite-300 mt-0.5 line-clamp-2">
                               {item.detail}
                             </div>
                           </motion.div>
@@ -511,7 +538,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPresentModal}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rosegold-200/90 dark:border-rosegold-400/35 bg-rosegold-50/80 dark:bg-rosegold-400/15 hover:bg-rosegold-100/80 dark:hover:bg-rosegold-400/25 text-petrol-950 dark:text-rosegold-200 text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rosegold-300 dark:border-rosegold-400/40 bg-rosegold-50 dark:bg-rosegold-400/15 hover:bg-rosegold-100 dark:hover:bg-rosegold-400/25 text-graphite-900 dark:text-rosegold-200 text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Send className="w-3.5 h-3.5 text-rosegold-600 dark:text-rosegold-300" />
                   <span>Presentar DJ1948</span>
@@ -522,7 +549,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   type="button"
                   onClick={onOpenNewQualification}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 text-white dark:text-petrol-950 text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 text-white dark:text-graphite-950 text-xs font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Nueva Calificación</span>
@@ -556,7 +583,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="fixed inset-0 z-50 bg-petrol-950/60 backdrop-blur-xs flex items-start justify-center pt-20 p-4"
+              className="fixed inset-0 z-50 bg-graphite-950/70 backdrop-blur-xs flex items-start justify-center pt-20 p-4"
               onClick={() => setCommandOpen(false)}
               role="dialog"
               aria-modal="true"
@@ -567,11 +594,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: -6 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="w-full max-w-lg rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200 dark:border-petrol-800 shadow-2xl overflow-hidden"
+                className="w-full max-w-lg rounded-xl bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-800 shadow-2xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-diamond-100 dark:border-petrol-800">
-                  <Search className="w-4 h-4 text-diamond-600 dark:text-diamond-300 shrink-0" />
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-graphite-100 dark:border-graphite-800">
+                  <Search className="w-4 h-4 text-celeste-600 dark:text-celeste-400 shrink-0" />
                   <input
                     ref={commandInputRef}
                     type="text"
@@ -579,7 +606,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     value={searchQuery}
                     onChange={(e) => onSearchQueryChange(e.target.value)}
                     placeholder="Filtrar emisores, RUT, usuarios o saltar a un módulo..."
-                    className="flex-1 bg-transparent text-sm text-petrol-950 dark:text-white focus:outline-none"
+                    className="flex-1 bg-transparent text-sm text-graphite-900 dark:text-white focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -593,20 +620,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <button
                     type="button"
                     onClick={() => setCommandOpen(false)}
-                    className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-diamond-200 dark:border-petrol-700 text-slate-500 dark:text-diamond-300 hover:text-petrol-800 cursor-pointer"
+                    className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-graphite-200 dark:border-graphite-700 text-graphite-500 dark:text-graphite-300 cursor-pointer"
                   >
                     ESC
                   </button>
                 </div>
 
                 <div className="max-h-96 overflow-y-auto p-2 space-y-2">
-                  {loadingData && (
-                    <div className="space-y-2 p-2">
-                      <div className="h-9 rounded-lg bg-diamond-50 dark:bg-petrol-800 animate-pulse" />
-                      <div className="h-9 rounded-lg bg-diamond-50 dark:bg-petrol-800 animate-pulse" />
-                    </div>
-                  )}
-
                   {!loadingData && searchQuery.trim() && (
                     <>
                       {commandResults.quals.length > 0 && (
@@ -622,10 +642,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                                 onSelectSection('qualifications');
                                 setCommandOpen(false);
                               }}
-                              className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs text-petrol-900 dark:text-petrol-100 hover:bg-diamond-50 dark:hover:bg-petrol-800 rounded-lg cursor-pointer"
+                              className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs text-graphite-900 dark:text-graphite-100 hover:bg-graphite-50 dark:hover:bg-graphite-800 rounded-lg cursor-pointer"
                             >
                               <span className="font-semibold truncate">{q.emisor}</span>
-                              <span className="font-mono tabular-nums text-[11px] text-diamond-700 dark:text-diamond-300 shrink-0">
+                              <span className="font-mono tabular-nums text-[11px] text-celeste-600 dark:text-celeste-400 shrink-0">
                                 {q.mercado} · {q.rutEmisor}
                               </span>
                             </button>
@@ -635,7 +655,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
                       {commandResults.users.length > 0 && (
                         <div>
-                          <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-rosegold-600 dark:text-rosegold-300 uppercase">
+                          <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-celeste-600 dark:text-celeste-400 uppercase">
                             Usuarios Coincidentes
                           </div>
                           {commandResults.users.map((u) => (
@@ -646,10 +666,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                                 onSelectSection('users');
                                 setCommandOpen(false);
                               }}
-                              className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs text-petrol-900 dark:text-petrol-100 hover:bg-diamond-50 dark:hover:bg-petrol-800 rounded-lg cursor-pointer"
+                              className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-xs text-graphite-900 dark:text-graphite-100 hover:bg-graphite-50 dark:hover:bg-graphite-800 rounded-lg cursor-pointer"
                             >
                               <span className="font-semibold truncate">{u.fullName}</span>
-                              <span className="font-mono text-[11px] text-slate-500 dark:text-diamond-300 shrink-0">
+                              <span className="font-mono text-[11px] text-graphite-500 dark:text-graphite-300 shrink-0">
                                 {u.email}
                               </span>
                             </button>
@@ -660,10 +680,52 @@ export const AppShell: React.FC<AppShellProps> = ({
                   )}
 
                   <div>
-                    <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-slate-400 dark:text-diamond-300/75 uppercase">
+                    <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-graphite-400 uppercase">
+                      Acciones Rápidas
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 px-2 pb-2">
+                      {session.permissions.createQualification && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCommandOpen(false);
+                            onOpenNewQualification();
+                          }}
+                          className="px-2.5 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-xs font-medium text-graphite-800 dark:text-graphite-100 hover:bg-rosegold-50 dark:hover:bg-graphite-800 cursor-pointer text-left"
+                        >
+                          + Calificación
+                        </button>
+                      )}
+                      {session.permissions.presentDj1948 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCommandOpen(false);
+                            onOpenPresentModal();
+                          }}
+                          className="px-2.5 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-xs font-medium text-graphite-800 dark:text-graphite-100 hover:bg-celeste-50 dark:hover:bg-graphite-800 cursor-pointer text-left"
+                        >
+                          Presentar DJ1948
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onToggleDarkMode();
+                          setCommandOpen(false);
+                        }}
+                        className="px-2.5 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-xs font-medium text-graphite-800 dark:text-graphite-100 hover:bg-graphite-50 dark:hover:bg-graphite-800 cursor-pointer text-left"
+                      >
+                        Alternar Tema
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-graphite-400 uppercase">
                       Navegación Directa
                     </div>
-                    <div className="divide-y divide-diamond-100 dark:divide-petrol-800">
+                    <div className="divide-y divide-graphite-100 dark:divide-graphite-800">
                       {navItems.map((item) => {
                         const Icon = item.icon;
                         return (
@@ -674,7 +736,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                               onSelectSection(item.id);
                               setCommandOpen(false);
                             }}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm text-petrol-900 dark:text-petrol-100 hover:bg-diamond-50 dark:hover:bg-petrol-800 rounded-lg cursor-pointer"
+                            className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm text-graphite-900 dark:text-graphite-100 hover:bg-graphite-50 dark:hover:bg-graphite-800 rounded-lg cursor-pointer"
                           >
                             <Icon className="w-4 h-4 text-rosegold-600 dark:text-rosegold-300 shrink-0" />
                             <span>Ir a {item.label}</span>

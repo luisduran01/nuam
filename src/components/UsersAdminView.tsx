@@ -170,13 +170,13 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
         {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
+          <div className="text-xs font-mono font-semibold tracking-[0.04em] text-rosegold-600 dark:text-rosegold-300">
             Seguridad & Gobierno Corporativo
           </div>
-          <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-petrol-950 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
+          <h1 className="font-display text-2xl sm:text-[1.75rem] font-extrabold text-graphite-900 dark:text-white tracking-[-0.025em] leading-[1.15] mt-1">
             Administración de Usuarios y Roles
           </h1>
-          <p className="text-sm text-slate-600 dark:text-diamond-100/80 mt-1 max-w-prose leading-relaxed">
+          <p className="text-sm text-graphite-600 dark:text-graphite-300 mt-1 max-w-prose leading-relaxed">
             Control de acceso basado en roles (RBAC) en Django + Supabase PostgreSQL con tokens JWT
           </p>
         </div>
@@ -185,13 +185,13 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 active:scale-[0.98] transition-all text-white dark:text-petrol-950 text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-auto shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 active:scale-[0.98] transition-all text-white dark:text-graphite-950 text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-auto shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nuevo Usuario</span>
           </button>
         ) : (
-          <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-diamond-200 dark:border-petrol-700 text-xs text-petrol-700 dark:text-diamond-200 shadow-xs">
+          <div className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-xs text-graphite-700 dark:text-graphite-200 shadow-xs">
             <Lock className="w-3.5 h-3.5 text-rosegold-600 dark:text-rosegold-300" />
             <span>Solo administradores pueden modificar roles y usuarios</span>
           </div>
@@ -199,7 +199,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
       </div>
 
       {/* Role Matrix Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {roles.map((r, idx) => {
           const count = users.filter((u) => u.role === r.role).length;
           return (
@@ -211,10 +211,10 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
               whileHover={{ y: -2 }}
               className={`nuam-card-glow rounded-xl border p-5 shadow-xs transition-all duration-200 hover:shadow-md cursor-default ${
                 r.role === 'admin'
-                  ? 'border-rosegold-200/80 dark:border-petrol-800 bg-rosegold-50/45 dark:bg-petrol-900 hover:border-rosegold-300'
+                  ? 'border-rosegold-300/80 dark:border-rosegold-400/40 bg-rosegold-50/45 dark:bg-graphite-900'
                   : r.role === 'operador'
-                    ? 'border-diamond-200/80 dark:border-petrol-800 bg-diamond-50/45 dark:bg-petrol-900 hover:border-diamond-300'
-                    : 'border-diamond-200/80 dark:border-petrol-800 bg-white dark:bg-petrol-900 hover:border-diamond-300'
+                    ? 'border-celeste-300/80 dark:border-celeste-700/60 bg-celeste-50/40 dark:bg-graphite-900'
+                    : 'border-graphite-200 dark:border-graphite-800 bg-white dark:bg-graphite-900'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -224,11 +224,11 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                       r.role === 'admin'
                         ? 'text-rosegold-600 dark:text-rosegold-300'
                         : r.role === 'operador'
-                          ? 'text-diamond-600 dark:text-diamond-300'
-                          : 'text-emerald-600'
+                          ? 'text-celeste-600 dark:text-celeste-400'
+                          : 'text-galaxy-700 dark:text-celeste-300'
                     }`}
                   />
-                  <h2 className="font-display text-sm font-bold text-petrol-950 dark:text-white tracking-[-0.01em]">
+                  <h2 className="font-display text-sm font-bold text-graphite-900 dark:text-white tracking-[-0.01em]">
                     {r.label}
                   </h2>
                 </div>
@@ -236,39 +236,39 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                   {count} cuentas
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-petrol-200/75 mt-2 leading-relaxed max-w-prose">
+              <p className="text-xs text-graphite-600 dark:text-graphite-300 mt-2 leading-relaxed max-w-prose">
                 {r.description}
               </p>
-              <div className="mt-4 pt-3 border-t border-diamond-200/60 dark:border-petrol-800 grid grid-cols-2 gap-y-1.5 text-[11px]">
-                <span className="flex items-center gap-1.5 text-petrol-900 dark:text-petrol-100">
+              <div className="mt-4 pt-3 border-t border-graphite-200/60 dark:border-graphite-800 grid grid-cols-2 gap-y-1.5 text-[11px]">
+                <span className="flex items-center gap-1.5 text-graphite-800 dark:text-graphite-100">
                   {r.permissions.createQualification ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-celeste-600 dark:text-celeste-400" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-slate-400" />
+                    <X className="w-3.5 h-3.5 text-graphite-400" />
                   )}
                   Calificaciones
                 </span>
-                <span className="flex items-center gap-1.5 text-petrol-900 dark:text-petrol-100">
+                <span className="flex items-center gap-1.5 text-graphite-800 dark:text-graphite-100">
                   {r.permissions.uploadDj1948 ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-celeste-600 dark:text-celeste-400" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-slate-400" />
+                    <X className="w-3.5 h-3.5 text-graphite-400" />
                   )}
                   Carga DJ1948
                 </span>
-                <span className="flex items-center gap-1.5 text-petrol-900 dark:text-petrol-100">
+                <span className="flex items-center gap-1.5 text-graphite-800 dark:text-graphite-100">
                   {r.permissions.exportReports ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-celeste-600 dark:text-celeste-400" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-slate-400" />
+                    <X className="w-3.5 h-3.5 text-graphite-400" />
                   )}
                   Reportes
                 </span>
-                <span className="flex items-center gap-1.5 text-petrol-900 dark:text-petrol-100">
+                <span className="flex items-center gap-1.5 text-graphite-800 dark:text-graphite-100">
                   {r.permissions.manageUsers ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-celeste-600 dark:text-celeste-400" />
                   ) : (
-                    <X className="w-3.5 h-3.5 text-slate-400" />
+                    <X className="w-3.5 h-3.5 text-graphite-400" />
                   )}
                   Admin Usuarios
                 </span>
@@ -279,19 +279,19 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div className="rounded-xl border border-graphite-200/90 dark:border-graphite-800 bg-white dark:bg-graphite-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-diamond-600 dark:text-diamond-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-celeste-600 dark:text-celeste-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder="Buscar usuario por nombre, correo o plaza..."
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-rosegold-400"
+            className="w-full h-10 pl-9 pr-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-celeste-500"
           />
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-diamond-50 dark:bg-petrol-950 border border-diamond-200/80 dark:border-petrol-800 self-start sm:self-auto overflow-x-auto max-w-full">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-graphite-100 dark:bg-graphite-950 border border-graphite-200 dark:border-graphite-800 self-start sm:self-auto overflow-x-auto max-w-full">
           {(['ALL', 'admin', 'operador', 'consultor', 'cliente'] as const).map((rf) => {
             const active = roleFilter === rf;
             return (
@@ -301,15 +301,15 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                 onClick={() => setRoleFilter(rf)}
                 className={`relative px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                   active
-                    ? 'text-white dark:text-petrol-950'
-                    : 'text-petrol-700 dark:text-diamond-300 hover:text-petrol-950 dark:hover:text-white'
+                    ? 'text-white dark:text-graphite-950'
+                    : 'text-graphite-700 dark:text-graphite-300 hover:text-graphite-900 dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="usersRoleFilter"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-md bg-petrol-800 dark:bg-rosegold-300 shadow-xs"
+                    className="absolute inset-0 rounded-md bg-galaxy-900 dark:bg-rosegold-300 shadow-xs"
                   />
                 )}
                 <span className="relative z-10">{rf === 'ALL' ? 'Todos' : roleLabels[rf]}</span>
@@ -320,11 +320,11 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
       </div>
 
       {/* Users Table */}
-      <div className="rounded-xl border border-diamond-200/80 dark:border-petrol-800/80 bg-white dark:bg-petrol-900 overflow-hidden shadow-xs">
+      <div className="rounded-xl border border-graphite-200/90 dark:border-graphite-800 bg-white dark:bg-graphite-900 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-diamond-50/75 dark:bg-petrol-950/70 border-b border-diamond-200/70 dark:border-petrol-800 text-[11px] font-semibold tracking-wider text-petrol-700 dark:text-diamond-200">
+              <tr className="bg-graphite-50 dark:bg-graphite-950 border-b border-graphite-200 dark:border-graphite-800 text-[11px] font-mono font-semibold tracking-wider text-graphite-600 dark:text-graphite-300">
                 <th className="py-3 px-5">USUARIO</th>
                 <th className="py-3 px-4">ROL ASIGNADO</th>
                 <th className="py-3 px-4">PLAZA</th>
@@ -333,28 +333,28 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                 <th className="py-3 px-5 text-right">ACCIONES</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-diamond-100/70 dark:divide-petrol-800 text-xs">
+            <tbody className="divide-y divide-graphite-100 dark:divide-graphite-800 text-xs">
               {showSkeleton
                 ? [0, 1, 2].map((idx) => (
                     <tr key={idx} className="animate-pulse">
                       <td className="py-4 px-5">
-                        <div className="h-3.5 w-36 rounded bg-diamond-100 dark:bg-petrol-800" />
-                        <div className="h-2.5 w-44 rounded bg-diamond-50 dark:bg-petrol-800/70 mt-1.5" />
+                        <div className="h-3.5 w-36 rounded bg-graphite-200 dark:bg-graphite-800" />
+                        <div className="h-2.5 w-44 rounded bg-graphite-100 dark:bg-graphite-800/70 mt-1.5" />
                       </td>
                       <td className="py-4 px-4">
-                        <div className="h-3.5 w-24 rounded bg-diamond-100 dark:bg-petrol-800" />
+                        <div className="h-3.5 w-24 rounded bg-graphite-200 dark:bg-graphite-800" />
                       </td>
                       <td className="py-4 px-4">
-                        <div className="h-3.5 w-16 rounded bg-diamond-100 dark:bg-petrol-800" />
+                        <div className="h-3.5 w-16 rounded bg-graphite-200 dark:bg-graphite-800" />
                       </td>
                       <td className="py-4 px-4">
-                        <div className="h-3.5 w-16 rounded bg-diamond-100 dark:bg-petrol-800" />
+                        <div className="h-3.5 w-16 rounded bg-graphite-200 dark:bg-graphite-800" />
                       </td>
                       <td className="py-4 px-4">
-                        <div className="h-3.5 w-32 rounded bg-diamond-100/80 dark:bg-petrol-800/70" />
+                        <div className="h-3.5 w-32 rounded bg-graphite-200 dark:bg-graphite-800/70" />
                       </td>
                       <td className="py-4 px-5">
-                        <div className="h-3.5 w-16 rounded bg-diamond-100/70 dark:bg-petrol-800/70 ml-auto" />
+                        <div className="h-3.5 w-16 rounded bg-graphite-200 dark:bg-graphite-800/70 ml-auto" />
                       </td>
                     </tr>
                   ))
@@ -368,15 +368,15 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                         delay: Math.min(idx * 0.03, 0.24),
                         ease: [0.16, 1, 0.3, 1],
                       }}
-                      className="hover:bg-diamond-50/55 dark:hover:bg-petrol-800/40 transition-colors"
+                      className="hover:bg-graphite-50 dark:hover:bg-graphite-800/40 transition-colors"
                     >
                       <td className="py-3.5 px-5">
-                        <div className="font-semibold text-petrol-950 dark:text-white">{u.fullName}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-petrol-200/75 mt-0.5">
+                        <div className="font-semibold text-graphite-900 dark:text-white">{u.fullName}</div>
+                        <div className="text-[11px] text-graphite-500 dark:text-graphite-300 mt-0.5">
                           {u.email}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap font-medium text-petrol-900 dark:text-petrol-100">
+                      <td className="py-3.5 px-4 whitespace-nowrap font-medium text-graphite-800 dark:text-graphite-100">
                         {roleLabels[u.role]}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap font-mono text-rosegold-600 dark:text-rosegold-300">
@@ -386,14 +386,14 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                         <span
                           className={`font-mono font-semibold ${
                             u.active
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-celeste-600 dark:text-celeste-400'
+                              : 'text-crimson-600 dark:text-crimson-400'
                           }`}
                         >
                           {u.active ? 'ACTIVO' : 'INACTIVO'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-slate-500 dark:text-petrol-200/75 whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-graphite-500 dark:text-graphite-300 whitespace-nowrap">
                         {formatLastLogin(u.lastLoginAt)}
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -403,7 +403,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                               type="button"
                               onClick={() => openEditModal(u)}
                               title="Editar usuario y rol"
-                              className="p-1.5 rounded-lg text-petrol-600 hover:text-petrol-900 hover:bg-rosegold-50 dark:text-diamond-200 dark:hover:bg-petrol-800 active:scale-[0.96] transition-all cursor-pointer"
+                              className="p-1.5 rounded-lg text-graphite-600 hover:text-galaxy-900 hover:bg-celeste-50 dark:text-graphite-200 dark:hover:bg-graphite-800 active:scale-[0.96] transition-all cursor-pointer"
                             >
                               <Edit3 className="w-4 h-4" />
                             </button>
@@ -413,7 +413,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                                   type="button"
                                   onClick={() => onUpdateUser(u.id, { active: !u.active })}
                                   title={u.active ? 'Desactivar cuenta' : 'Activar cuenta'}
-                                  className="p-1.5 rounded-lg text-slate-500 hover:text-rosegold-600 hover:bg-rosegold-50 dark:hover:bg-petrol-800 active:scale-[0.96] transition-all cursor-pointer"
+                                  className="p-1.5 rounded-lg text-graphite-500 hover:text-rosegold-600 hover:bg-rosegold-50 dark:hover:bg-graphite-800 active:scale-[0.96] transition-all cursor-pointer"
                                 >
                                   {u.active ? (
                                     <UserX className="w-4 h-4" />
@@ -425,7 +425,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                                   type="button"
                                   onClick={() => onDeleteUser(u)}
                                   title="Eliminar usuario"
-                                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 active:scale-[0.96] transition-all cursor-pointer"
+                                  className="p-1.5 rounded-lg text-graphite-500 hover:text-crimson-600 hover:bg-crimson-50 dark:hover:bg-crimson-950/40 active:scale-[0.96] transition-all cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -433,14 +433,14 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-graphite-400">—</span>
                         )}
                       </td>
                     </motion.tr>
                   ))}
               {!showSkeleton && filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-xs text-slate-500 dark:text-petrol-200/75">
+                  <td colSpan={6} className="py-8 text-center text-xs text-graphite-500 dark:text-graphite-300">
                     No se encontraron usuarios para los filtros seleccionados.
                   </td>
                 </tr>
@@ -469,30 +469,30 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-xl bg-white dark:bg-petrol-900 border border-diamond-200/80 dark:border-petrol-800 p-6 shadow-xl"
+              className="w-full max-w-md rounded-xl bg-white dark:bg-graphite-900 border border-graphite-200 dark:border-graphite-800 p-6 shadow-xl"
             >
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-diamond-100 dark:border-petrol-800">
-              <h3 className="font-display font-bold text-base text-petrol-950 dark:text-white tracking-[-0.015em]">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-graphite-100 dark:border-graphite-800">
+              <h3 className="font-display font-bold text-base text-graphite-900 dark:text-white tracking-[-0.015em]">
                 {editingUser ? 'Editar Usuario y Rol' : 'Registrar Nuevo Usuario Corporativo'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:bg-diamond-50 dark:hover:bg-petrol-800 cursor-pointer"
+                className="p-1 rounded-lg text-graphite-400 hover:bg-graphite-100 dark:hover:bg-graphite-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="mb-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
+              <div className="mb-3 p-2.5 rounded-lg bg-crimson-50 dark:bg-crimson-950/40 border border-crimson-200 dark:border-crimson-800 text-xs text-crimson-700 dark:text-crimson-300">
                 {formError}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1">
+                <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
                   Nombre Completo
                 </label>
                 <input
@@ -500,12 +500,12 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                  className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1">
+                <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
                   Correo Institucional
                 </label>
                 <input
@@ -514,12 +514,12 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                   disabled={Boolean(editingUser)}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white disabled:opacity-60"
+                  className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1">
+                <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
                   {editingUser ? 'Nueva Contraseña (opcional)' : 'Contraseña Inicial'}
                 </label>
                 <input
@@ -528,19 +528,19 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={editingUser ? 'Dejar vacío para mantener actual' : 'Mínimo 6 caracteres'}
-                  className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                  className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1">
+                  <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
                     Rol RBAC
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                    className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white"
                   >
                     <option value="admin">Administrador</option>
                     <option value="operador">Operador</option>
@@ -550,13 +550,13 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-petrol-900 dark:text-petrol-100 mb-1">
+                  <label className="block text-xs font-medium text-graphite-800 dark:text-graphite-100 mb-1">
                     Plaza Regional
                   </label>
                   <select
                     value={market}
                     onChange={(e) => setMarket(e.target.value as MarketCode)}
-                    className="w-full h-10 px-3 rounded-lg border border-diamond-200 dark:border-petrol-700 bg-diamond-50/40 dark:bg-petrol-950 text-xs text-petrol-950 dark:text-white"
+                    className="w-full h-10 px-3 rounded-lg border border-graphite-200 dark:border-graphite-700 bg-graphite-50 dark:bg-graphite-950 text-xs text-graphite-900 dark:text-white"
                   >
                     <option value="REGIONAL">REGIONAL</option>
                     <option value="CL">CL (Santiago)</option>
@@ -570,14 +570,14 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-diamond-200 dark:border-petrol-700 text-xs font-medium text-petrol-800 dark:text-petrol-200 active:scale-[0.98] transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-graphite-200 dark:border-graphite-700 text-xs font-medium text-graphite-700 dark:text-graphite-200 active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-petrol-800 hover:bg-petrol-700 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 active:scale-[0.98] transition-all text-white dark:text-petrol-950 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-galaxy-900 hover:bg-galaxy-800 dark:bg-rosegold-300 dark:hover:bg-rosegold-400 active:scale-[0.98] transition-all text-white dark:text-graphite-950 text-xs font-semibold cursor-pointer"
                 >
                   {submitting ? 'Guardando...' : editingUser ? 'Guardar Cambios' : 'Crear Usuario'}
                 </button>

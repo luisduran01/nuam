@@ -8,56 +8,105 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Paleta NUAM Exchange Slate & Obsidian */
-  --color-petrol-50: #f8fafc;
-  --color-petrol-100: #f1f5f9;
-  --color-petrol-200: #e2e8f0;
-  --color-petrol-300: #cbd5e1;
-  --color-petrol-400: #94a3b8;
-  --color-petrol-500: #64748b;
-  --color-petrol-600: #475569;
-  --color-petrol-700: #334155;
-  --color-petrol-800: #1e293b;
-  --color-petrol-900: #0f172a;
-  --color-petrol-950: #090d16;
+  /* Negro Grafito (Graphite Black) */
+  --color-graphite-50: #f4f6f9;
+  --color-graphite-100: #e5e8ef;
+  --color-graphite-200: #cbd2df;
+  --color-graphite-300: #9aa4b8;
+  --color-graphite-400: #667289;
+  --color-graphite-500: #454f63;
+  --color-graphite-600: #2f3646;
+  --color-graphite-700: #212633;
+  --color-graphite-800: #171b24;
+  --color-graphite-900: #11141c;
+  --color-graphite-950: #0b0d13;
 
-  /* Cobre y Ámbar Bursátil */
-  --color-peach-50: #fffbeb;
-  --color-peach-100: #fef3c7;
-  --color-peach-200: #fde68a;
-  --color-peach-300: #fcd34d;
-  --color-peach-400: #fbbf24;
-  --color-peach-500: #d97706;
-  --color-peach-600: #b45309;
-  --color-peach-700: #92400e;
+  /* Azul Galaxia (Galaxy Blue) */
+  --color-galaxy-50: #eef3ff;
+  --color-galaxy-100: #dbe6fe;
+  --color-galaxy-200: #bdd0fd;
+  --color-galaxy-300: #8db0fa;
+  --color-galaxy-400: #5483f5;
+  --color-galaxy-500: #2c57e6;
+  --color-galaxy-600: #1b3dc2;
+  --color-galaxy-700: #152e96;
+  --color-galaxy-800: #10236e;
+  --color-galaxy-900: #0b184b;
+  --color-galaxy-950: #070f30;
 
-  /* Acento Metálico Dorado/Cobre */
-  --color-rosegold-50: #fffbeb;
-  --color-rosegold-100: #fef3c7;
-  --color-rosegold-200: #fde68a;
-  --color-rosegold-300: #f59e0b;
-  --color-rosegold-400: #d97706;
-  --color-rosegold-500: #b45309;
-  --color-rosegold-600: #92400e;
-  --color-rosegold-700: #78350f;
+  /* Oro Rosa (Rose Gold) */
+  --color-rosegold-50: #fdf4f2;
+  --color-rosegold-100: #fae5e0;
+  --color-rosegold-200: #f3cbc3;
+  --color-rosegold-300: #e6a79b;
+  --color-rosegold-400: #d4897f;
+  --color-rosegold-500: #b96a60;
+  --color-rosegold-600: #994f47;
+  --color-rosegold-700: #7a3c36;
 
-  /* Superficies Alabastro y Grafito */
-  --color-diamond-50: #f8fafc;
-  --color-diamond-100: #f1f5f9;
-  --color-diamond-200: #e2e8f0;
-  --color-diamond-300: #cbd5e1;
-  --color-diamond-400: #94a3b8;
-  --color-diamond-500: #64748b;
-  --color-diamond-600: #475569;
-  --color-diamond-700: #334155;
+  /* Celeste (Sky Blue) */
+  --color-celeste-50: #f0f9ff;
+  --color-celeste-100: #e0f2fe;
+  --color-celeste-200: #bae6fd;
+  --color-celeste-300: #7dd3fc;
+  --color-celeste-400: #38bdf8;
+  --color-celeste-500: #0ea5e9;
+  --color-celeste-600: #0284c7;
+  --color-celeste-700: #0369a1;
+
+  /* Rojo (Crimson Red) */
+  --color-crimson-50: #fff1f2;
+  --color-crimson-100: #ffe4e6;
+  --color-crimson-200: #fecdd3;
+  --color-crimson-300: #fda4af;
+  --color-crimson-400: #fb7185;
+  --color-crimson-500: #f43f5e;
+  --color-crimson-600: #e11d48;
+  --color-crimson-700: #be123c;
+
+  /* Gris Claro & Grafito aliases (compatible with existing components) */
+  --color-petrol-50: #f4f6f9;
+  --color-petrol-100: #e5e8ef;
+  --color-petrol-200: #cbd2df;
+  --color-petrol-300: #9aa4b8;
+  --color-petrol-400: #667289;
+  --color-petrol-500: #454f63;
+  --color-petrol-600: #2f3646;
+  --color-petrol-700: #1b284d;
+  --color-petrol-800: #111d42;
+  --color-petrol-900: #121621;
+  --color-petrol-950: #0b0e16;
+
+  --color-peach-50: #fdf4f2;
+  --color-peach-100: #fae5e0;
+  --color-peach-200: #f3cbc3;
+  --color-peach-300: #e6a79b;
+  --color-peach-400: #d4897f;
+  --color-peach-500: #b96a60;
+  --color-peach-600: #994f47;
+  --color-peach-700: #7a3c36;
+
+  --color-diamond-50: #f1f5f9;
+  --color-diamond-100: #e2e8f0;
+  --color-diamond-200: #cbd5e1;
+  --color-diamond-300: #7dd3fc;
+  --color-diamond-400: #38bdf8;
+  --color-diamond-500: #0ea5e9;
+  --color-diamond-600: #0284c7;
+  --color-diamond-700: #0369a1;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #f1f4f8;
+    color: #11141c;
+  }
+
+  .dark body {
+    background-color: #0b0d13;
+    color: #f1f5f9;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -79,11 +128,11 @@
 @keyframes nuamAuroraDrift {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.45;
+    opacity: 0.42;
   }
   50% {
     transform: translate3d(16px, -10px, 0) scale(1.04);
-    opacity: 0.72;
+    opacity: 0.7;
   }
 }
 
@@ -109,14 +158,14 @@
 .nuam-hero-grid {
   background-size: 32px 32px;
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+    linear-gradient(to right, rgba(16, 35, 110, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 35, 110, 0.08) 1px, transparent 1px);
 }
 
 .dark .nuam-hero-grid {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(125, 211, 252, 0.06) 1px, transparent 1px);
 }
 
 .nuam-sync-bar {
@@ -129,8 +178,18 @@
   position: absolute;
   inset: 0;
   width: 35%;
-  background: linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.8), transparent);
+  background: linear-gradient(90deg, transparent, rgba(212, 137, 127, 0.9), rgba(56, 189, 248, 0.85), transparent);
   animation: nuamSweepLine 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.nuam-galaxy-panel {
+  background: linear-gradient(135deg, #0b0d13 0%, #0b184b 56%, #10236e 100%);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { registerExtendedBackendRoutes } from './serverFeatures.ts';
 import type {
   AuditLog,
   AuthSession,
@@ -10,6 +11,7 @@ import type {
   MarketCode,
   NuamUser,
   QualificationMarket,
+  QualificationRevision,
   QualificationStatus,
   RoleDefinition,
   TaxQualification,
@@ -376,7 +378,9 @@ const auditLogsStore: AuditLog[] = [
 
 // Active issued sessions (accessToken -> NuamUser id)
 const activeSessions = new Map<string, string>();
+const sessionMeta = new Map<string, { issuedAt: string; userId: string }>();
 const refreshTokens = new Map<string, string>();
+const revisionsStore = new Map<string, QualificationRevision[]>();
 
 interface AuthedRequest extends Request {
   nuamUser?: NuamUser;
@@ -429,6 +433,7 @@ function issueSessionForUser(user: NuamUser): AuthSession {
   const accessToken = `nuam_jwt_${crypto.randomBytes(24).toString('hex')}`;
   const refreshToken = `nuam_ref_${crypto.randomBytes(24).toString('hex')}`;
   activeSessions.set(accessToken, user.id);
+  sessionMeta.set(accessToken, { issuedAt: new Date().toISOString(), userId: user.id });
   refreshTokens.set(refreshToken, user.id);
   return {
     accessToken,
@@ -618,8 +623,8 @@ async function createApp() {
   app.get('/api/endpoints', (_req, res) => {
     res.json({
       service: 'NUAM API Gateway',
-      version: '2026.1',
-      total: 18,
+      version: '2026.2',
+      total: 33,
       endpoints: [
         {
           id: 'health',
@@ -802,6 +807,144 @@ async function createApp() {
           description: 'Consulta operativa contextualizada sobre calificaciones y lotes DJ1948.',
           sampleBody: { message: 'Resume el estado de las calificaciones vigentes y en borrador.' },
         },
+        {
+          id: 'qual-validate-id',
+          category: 'Calificaciones',
+          method: 'POST',
+          path: '/api/qualifications/validate-tax-id',
+          auth: 'Público',
+          description: 'Valida algorítmicamente RUT (Módulo 11), RUC (SUNAT) o NIT (DIAN) y suma de factores.',
+          sampleBody: {
+            mercado: 'CL',
+            rutEmisor: '97.004.000-5',
+            factor8: 0.273972,
+            factor10: 0.145,
+            factor15: 0.05,
+          },
+        },
+        {
+          id: 'qual-bulk',
+          category: 'Calificaciones',
+          method: 'POST',
+          path: '/api/qualifications/bulk-action',
+          auth: 'Operador / Admin',
+          description: 'Aprobación o presentación masiva de múltiples calificaciones seleccionadas.',
+          sampleBody: { ids: ['qual-cl-003'], action: 'APPROVE' },
+        },
+        {
+          id: 'qual-duplicate',
+          category: 'Calificaciones',
+          method: 'POST',
+          path: '/api/qualifications/qual-cl-001/duplicate',
+          auth: 'Operador / Admin',
+          description: 'Clona una calificación tributaria existente al ejercicio tributario siguiente.',
+        },
+        {
+          id: 'qual-history',
+          category: 'Calificaciones',
+          method: 'GET',
+          path: '/api/qualifications/qual-cl-001/history',
+          auth: 'Bearer JWT',
+          description: 'Devuelve la línea de tiempo de cambios y revisiones por calificación.',
+        },
+        {
+          id: 'fx-rates',
+          category: 'FX y Cumplimiento',
+          method: 'GET',
+          path: '/api/fx/rates',
+          auth: 'Público',
+          description: 'Tipos de cambio referenciales CLP, PEN, COP respecto a USD.',
+        },
+        {
+          id: 'fx-convert',
+          category: 'FX y Cumplimiento',
+          method: 'POST',
+          path: '/api/fx/convert',
+          auth: 'Público',
+          description: 'Convierte capitales declarados entre CLP, PEN, COP y USD.',
+          sampleBody: { amount: 185000000, from: 'CLP', to: 'USD' },
+        },
+        {
+          id: 'compliance-anomalies',
+          category: 'FX y Cumplimiento',
+          method: 'GET',
+          path: '/api/compliance/anomalies',
+          auth: 'Bearer JWT',
+          description: 'Escáner de anomalías normativas: suma de factores > 1.0, RUT/RUC inválidos y duplicados.',
+        },
+        {
+          id: 'compliance-deadlines',
+          category: 'FX y Cumplimiento',
+          method: 'GET',
+          path: '/api/compliance/deadlines',
+          auth: 'Público',
+          description: 'Calendario regulatorio con días restantes para SII, SUNAT y DIAN.',
+        },
+        {
+          id: 'dj-validate-preview',
+          category: 'DJ1948',
+          method: 'POST',
+          path: '/api/dj1948/validate-preview',
+          auth: 'Bearer JWT',
+          description: 'Pre-validación fila por fila de CSV DJ1948 antes de su ingestión definitiva.',
+          sampleBody: {
+            ejercicio: 2025,
+            content: 'EMISOR;RUT_EMISOR;MERCADO;EJERCICIO;TIPO_RENTA;MONTO_BRUTO;FACTOR_8;FACTOR_10;FACTOR_15;ESTADO\nBanco de Chile;97.004.000-5;CL;2025;Dividendos Ordinarios;120000000;0.273972;0.145;0.05;VIGENTE',
+          },
+        },
+        {
+          id: 'webhooks-list',
+          category: 'Gobierno & Seguridad',
+          method: 'GET',
+          path: '/api/webhooks',
+          auth: 'Bearer JWT',
+          description: 'Lista integraciones webhook registradas para eventos DJ1948 y calificaciones.',
+        },
+        {
+          id: 'webhooks-create',
+          category: 'Gobierno & Seguridad',
+          method: 'POST',
+          path: '/api/webhooks',
+          auth: 'Operador / Admin',
+          description: 'Registra un nuevo webhook corporativo.',
+          sampleBody: {
+            name: 'Custodio Colombia BVC',
+            url: 'https://custodia.bvc.internal/hooks/nuam',
+            events: ['DJ1948_PRESENTED'],
+          },
+        },
+        {
+          id: 'api-keys-list',
+          category: 'Gobierno & Seguridad',
+          method: 'GET',
+          path: '/api/api-keys',
+          auth: 'Bearer JWT',
+          description: 'Listado de llaves API corporativas emitidas por plaza y alcance.',
+        },
+        {
+          id: 'auth-sessions',
+          category: 'Gobierno & Seguridad',
+          method: 'GET',
+          path: '/api/auth/sessions',
+          auth: 'Bearer JWT',
+          description: 'Monitoreo en tiempo real de sesiones JWT activas.',
+        },
+        {
+          id: 'audit-verify',
+          category: 'Gobierno & Seguridad',
+          method: 'GET',
+          path: '/api/audit/verify',
+          auth: 'Bearer JWT',
+          description: 'Verifica la integridad criptográfica SHA-256 y raíz Merkle de la bitácora.',
+        },
+        {
+          id: 'openapi-spec',
+          category: 'Salud',
+          method: 'GET',
+          path: '/api/openapi.json',
+          auth: 'Público',
+          description: 'Exporta especificación OpenAPI 3.0.3 oficial de NUAM.',
+        },
       ],
     });
   });
@@ -864,10 +1007,9 @@ async function createApp() {
         : '';
 
     if (bodyEmail && bodyPassword) {
-      const allowedEmail = (process.env.NUAM_FRONTEND_ADMIN_EMAIL || 'admin@nuam.com').trim().toLowerCase();
-      const matchedUser = usersStore.find((u) => u.email.toLowerCase() === allowedEmail);
-      const storedHash = userPasswordHashes.get(allowedEmail);
-      if (bodyEmail !== allowedEmail || !matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
+      const matchedUser = usersStore.find((u) => u.email.toLowerCase() === bodyEmail);
+      const storedHash = userPasswordHashes.get(bodyEmail);
+      if (!matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
         return res.status(401).json({ error: 'Credenciales corporativas inválidas.' });
       }
       if (!matchedUser.active) {
@@ -984,6 +1126,7 @@ async function createApp() {
     const authHeader = req.headers.authorization || '';
     const token = authHeader.replace(/^Bearer\s+/i, '').trim();
     activeSessions.delete(token);
+    sessionMeta.delete(token);
     appendAudit(req, 'LOGOUT', 'USUARIO', 'Cierre de sesión JWT.');
     res.json({ ok: true });
   });
@@ -1060,25 +1203,80 @@ async function createApp() {
         return res.status(404).json({ error: 'Calificación no encontrada.' });
       }
       const body = req.body as Partial<TaxQualification>;
-      if (body.emisor !== undefined) target.emisor = String(body.emisor).trim();
-      if (body.rutEmisor !== undefined) target.rutEmisor = String(body.rutEmisor).trim();
+      const changes: Array<{ field: string; from: string; to: string }> = [];
+      const track = (field: string, prevVal: unknown, nextVal: unknown) => {
+        if (String(prevVal) !== String(nextVal)) {
+          changes.push({ field, from: String(prevVal), to: String(nextVal) });
+        }
+      };
+
+      if (body.emisor !== undefined) {
+        const v = String(body.emisor).trim();
+        track('emisor', target.emisor, v);
+        target.emisor = v;
+      }
+      if (body.rutEmisor !== undefined) {
+        const v = String(body.rutEmisor).trim();
+        track('rutEmisor', target.rutEmisor, v);
+        target.rutEmisor = v;
+      }
       if (body.mercado === 'CL' || body.mercado === 'PE' || body.mercado === 'CO') {
+        track('mercado', target.mercado, body.mercado);
         target.mercado = body.mercado;
       }
-      if (body.ejercicio !== undefined) target.ejercicio = Number(body.ejercicio) || target.ejercicio;
-      if (body.tipoRenta !== undefined) target.tipoRenta = String(body.tipoRenta).trim();
-      if (body.montoBruto !== undefined) target.montoBruto = Number(body.montoBruto) || 0;
-      if (body.factor8 !== undefined) target.factor8 = Number(body.factor8) || 0;
-      if (body.factor10 !== undefined) target.factor10 = Number(body.factor10) || 0;
-      if (body.factor15 !== undefined) target.factor15 = Number(body.factor15) || 0;
+      if (body.ejercicio !== undefined) {
+        const v = Number(body.ejercicio) || target.ejercicio;
+        track('ejercicio', target.ejercicio, v);
+        target.ejercicio = v;
+      }
+      if (body.tipoRenta !== undefined) {
+        const v = String(body.tipoRenta).trim();
+        track('tipoRenta', target.tipoRenta, v);
+        target.tipoRenta = v;
+      }
+      if (body.montoBruto !== undefined) {
+        const v = Number(body.montoBruto) || 0;
+        track('montoBruto', target.montoBruto, v);
+        target.montoBruto = v;
+      }
+      if (body.factor8 !== undefined) {
+        const v = Number(body.factor8) || 0;
+        track('factor8', target.factor8, v);
+        target.factor8 = v;
+      }
+      if (body.factor10 !== undefined) {
+        const v = Number(body.factor10) || 0;
+        track('factor10', target.factor10, v);
+        target.factor10 = v;
+      }
+      if (body.factor15 !== undefined) {
+        const v = Number(body.factor15) || 0;
+        track('factor15', target.factor15, v);
+        target.factor15 = v;
+      }
       if (
         body.estado === 'VIGENTE' ||
         body.estado === 'BORRADOR' ||
         body.estado === 'PRESENTADO'
       ) {
+        track('estado', target.estado, body.estado);
         target.estado = body.estado;
       }
-      target.updatedAt = new Date().toISOString();
+      const now = new Date().toISOString();
+      target.updatedAt = now;
+
+      if (changes.length > 0) {
+        const revs = revisionsStore.get(target.id) || [];
+        revs.unshift({
+          id: `rev-${crypto.randomUUID().slice(0, 6)}`,
+          qualificationId: target.id,
+          changedBy: req.nuamUser!.fullName,
+          changedAt: now,
+          summary: `Edición de ${changes.map((c) => c.field).join(', ')}`,
+          changes,
+        });
+        revisionsStore.set(target.id, revs);
+      }
 
       appendAudit(
         req,
@@ -1443,6 +1641,21 @@ async function createApp() {
     return res.json({ response: answer, model: 'nuam-local-context' });
   });
 
+  // Register extended backend features & /backend-portal
+  registerExtendedBackendRoutes(app, {
+    usersStore,
+    qualificationsStore,
+    batchesStore,
+    auditLogsStore,
+    activeSessions,
+    sessionMeta,
+    revisionsStore,
+    appendAudit,
+    requireAuth,
+    requireAdmin,
+    requireOperatorOrAdmin,
+  });
+
   // Frontend middleware / static serving
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -1452,6 +1665,7 @@ async function createApp() {
     });
     app.use(vite.middlewares);
   } else {
+    app.use('/src/assets/images', express.static(path.resolve(process.cwd(), 'src/assets/images')));
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.use((_req, res) => {
@@ -1459,7 +1673,7 @@ async function createApp() {
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
+  const port = 3000;
   app.listen(port, '0.0.0.0', () => {
     console.log(`NUAM server listening on http://0.0.0.0:${port}`);
   });

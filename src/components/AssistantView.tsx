@@ -60,24 +60,24 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="rounded-2xl border border-diamond-200/85 bg-white p-6 shadow-xs dark:border-petrol-800 dark:bg-petrol-900"
+          className="rounded-2xl border border-graphite-200 bg-white p-6 shadow-xs dark:border-graphite-800 dark:bg-graphite-900"
         >
           <div className="flex items-start gap-4">
             <motion.div
               whileHover={{ rotate: 8, scale: 1.05 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-xl bg-rosegold-100 p-3 text-rosegold-700 dark:bg-petrol-800 dark:text-rosegold-300"
+              className="rounded-xl bg-gradient-to-br from-galaxy-900 to-galaxy-700 p-3 text-rosegold-200 border border-rosegold-300/35"
             >
               <Sparkles aria-hidden="true" size={22} />
             </motion.div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-rosegold-600 dark:text-rosegold-300">
+              <p className="text-xs font-mono font-semibold uppercase tracking-[0.12em] text-rosegold-600 dark:text-rosegold-300">
                 Groq · Asistente NUAM
               </p>
-              <h1 className="mt-1 text-xl font-semibold text-petrol-950 dark:text-white">
+              <h1 className="mt-1 text-xl font-bold font-display text-graphite-900 dark:text-white">
                 Consulta tus datos tributarios
               </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-petrol-200/80">
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-graphite-600 dark:text-graphite-300">
                 Responde usando calificaciones y lotes DJ1948 del mercado asignado a tu cuenta.
                 No reemplaza la revisión profesional ni presenta declaraciones.
               </p>
@@ -86,7 +86,7 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
         </motion.header>
 
         <div
-          className="flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-diamond-200/85 bg-white p-5 shadow-xs dark:border-petrol-800 dark:bg-petrol-900"
+          className="flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border border-graphite-200 bg-white p-5 shadow-xs dark:border-graphite-800 dark:bg-graphite-900"
           aria-live="polite"
           aria-label="Conversación con el asistente"
         >
@@ -102,9 +102,9 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
                   animate={{ y: [0, -3, 0] }}
                   transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <Bot className="text-petrol-500 dark:text-rosegold-300" size={32} />
+                  <Bot className="text-celeste-600 dark:text-celeste-400" size={32} />
                 </motion.div>
-                <p className="mt-3 text-sm text-slate-600 dark:text-petrol-200/80">
+                <p className="mt-3 text-sm text-graphite-600 dark:text-graphite-300">
                   Pregunta por estados, montos agregados o cargas recientes de tu mercado.
                 </p>
               </div>
@@ -120,7 +120,7 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => void sendMessage(question)}
-                    className="rounded-xl border border-diamond-200 px-4 py-3 text-left text-sm text-petrol-800 transition-colors hover:border-rosegold-300 hover:bg-rosegold-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-petrol-700 dark:text-petrol-100 dark:hover:bg-petrol-800 cursor-pointer"
+                    className="rounded-xl border border-graphite-200 px-4 py-3 text-left text-sm text-graphite-800 transition-colors hover:border-celeste-400 hover:bg-celeste-50/60 disabled:cursor-not-allowed disabled:opacity-50 dark:border-graphite-700 dark:text-graphite-100 dark:hover:bg-graphite-800 cursor-pointer"
                   >
                     {question}
                   </motion.button>
@@ -138,8 +138,8 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
                       message.role === 'user'
-                        ? 'ml-auto bg-petrol-800 text-white dark:bg-petrol-700'
-                        : 'mr-auto border border-diamond-200 bg-diamond-50 text-petrol-950 dark:border-petrol-700 dark:bg-petrol-800 dark:text-white'
+                        ? 'ml-auto bg-galaxy-900 text-white dark:bg-rosegold-300 dark:text-graphite-950 font-medium'
+                        : 'mr-auto border border-graphite-200 bg-graphite-50 text-graphite-900 dark:border-graphite-700 dark:bg-graphite-800 dark:text-white'
                     }`}
                   >
                     {message.content}
@@ -152,9 +152,9 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.16 }}
-                    className="mr-auto flex items-center gap-2 rounded-2xl bg-diamond-50 px-4 py-3 text-sm text-slate-600 dark:bg-petrol-800 dark:text-petrol-200"
+                    className="mr-auto flex items-center gap-2 rounded-2xl bg-graphite-50 px-4 py-3 text-sm text-graphite-600 dark:bg-graphite-800 dark:text-graphite-200"
                   >
-                    <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
+                    <LoaderCircle className="animate-spin text-celeste-500" size={16} aria-hidden="true" />
                     Consultando datos NUAM…
                   </motion.div>
                 )}
@@ -170,7 +170,7 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+              className="rounded-xl border border-crimson-200 bg-crimson-50 px-4 py-3 text-sm text-crimson-700 dark:border-crimson-800 dark:bg-crimson-950/40 dark:text-crimson-300"
             >
               {error}
             </motion.p>
@@ -179,7 +179,7 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
 
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-3 rounded-2xl border border-diamond-200/85 bg-white p-3 shadow-xs dark:border-petrol-800 dark:bg-petrol-900 focus-within:ring-2 focus-within:ring-rosegold-300/60 transition-shadow"
+          className="flex items-center gap-3 rounded-2xl border border-graphite-200 bg-white p-3 shadow-xs dark:border-graphite-800 dark:bg-graphite-900 focus-within:ring-2 focus-within:ring-celeste-500/60 transition-shadow"
         >
           <label className="sr-only" htmlFor="assistant-message">
             Escribe una consulta
@@ -190,19 +190,19 @@ export function AssistantView({ session, onRefreshed }: AssistantViewProps) {
             onChange={(event) => setDraft(event.target.value)}
             maxLength={2000}
             placeholder="Escribe una consulta sobre NUAM…"
-            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-petrol-950 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-petrol-300"
+            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-graphite-900 outline-none placeholder:text-graphite-400 dark:text-white dark:placeholder:text-graphite-400"
           />
           <motion.button
             type="submit"
             disabled={sending || !draft.trim()}
             aria-label="Enviar consulta"
             whileTap={{ scale: 0.94 }}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-petrol-800 text-white transition-colors hover:bg-petrol-700 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rosegold-300 dark:text-petrol-950 cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-galaxy-900 text-white transition-colors hover:bg-galaxy-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rosegold-300 dark:text-graphite-950 cursor-pointer"
           >
             <ArrowUp size={18} />
           </motion.button>
         </form>
-        <p className="text-center text-xs text-slate-500 dark:text-petrol-300">
+        <p className="text-center text-xs text-graphite-500 dark:text-graphite-400">
           Límite: 10 consultas por usuario cada hora. No envíes datos personales o credenciales.
         </p>
       </section>

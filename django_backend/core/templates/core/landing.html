@@ -56,17 +56,17 @@
               <!-- Animated Regional Exchange Constellation -->
               <div class="network-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                  <span class="font-mono" style="font-size:11px;color:#F59E0B;text-transform:uppercase;letter-spacing:0.06em;">
+                  <span class="font-mono" style="font-size:11px;color:#E6A79B;text-transform:uppercase;letter-spacing:0.06em;">
                     Consolidación Multi-Plaza · BCS · BVL · BVC
                   </span>
-                  <span class="font-mono" style="font-size:11px;color:#94A3B8;" id="latency-display">Midiendo...</span>
+                  <span class="font-mono" style="font-size:11px;color:#7DD3FC;" id="latency-display">Midiendo...</span>
                 </div>
                 <svg viewBox="0 0 380 156" width="100%" height="auto" role="img" aria-label="Topología NUAM Santiago Lima Bogotá">
                   <defs>
                     <linearGradient id="nuamAmberFlow" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#B45309" />
-                      <stop offset="55%" stop-color="#F59E0B" />
-                      <stop offset="100%" stop-color="#34D399" />
+                      <stop offset="0%" stop-color="#38BDF8" />
+                      <stop offset="55%" stop-color="#E6A79B" />
+                      <stop offset="100%" stop-color="#E11D48" />
                     </linearGradient>
                     <path id="pTop" d="M 122 28 C 180 28, 195 78, 240 78" />
                     <path id="pMid" d="M 122 78 L 240 78" />
@@ -80,31 +80,31 @@
                   <use href="#pMid" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
                   <use href="#pBot" fill="none" stroke="url(#nuamAmberFlow)" stroke-width="1.8" class="svg-flow-dash" />
 
-                  <circle r="3.5" fill="#FBBF24">
+                  <circle r="3.5" fill="#E6A79B">
                     <animateMotion dur="2s" repeatCount="indefinite"><mpath href="#pTop" /></animateMotion>
                   </circle>
-                  <circle r="3.5" fill="#34D399">
+                  <circle r="3.5" fill="#38BDF8">
                     <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#pMid" /></animateMotion>
                   </circle>
-                  <circle r="3.5" fill="#F59E0B">
+                  <circle r="3.5" fill="#FB7185">
                     <animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#pBot" /></animateMotion>
                   </circle>
 
-                  <rect x="8" y="12" width="114" height="32" rx="8" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.2" />
-                  <circle cx="22" cy="28" r="3" fill="#F59E0B" />
+                  <rect x="8" y="12" width="114" height="32" rx="8" fill="#0B0D13" stroke="#E6A79B" stroke-opacity="0.7" stroke-width="1.2" />
+                  <circle cx="22" cy="28" r="3" fill="#E6A79B" />
                   <text x="70" y="32" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Santiago · SII</text>
 
-                  <rect x="8" y="62" width="114" height="32" rx="8" fill="#0F172A" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.2" />
-                  <circle cx="22" cy="78" r="3" fill="#34D399" />
+                  <rect x="8" y="62" width="114" height="32" rx="8" fill="#0B0D13" stroke="#38BDF8" stroke-opacity="0.75" stroke-width="1.2" />
+                  <circle cx="22" cy="78" r="3" fill="#38BDF8" />
                   <text x="70" y="82" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Lima · SUNAT</text>
 
-                  <rect x="8" y="112" width="114" height="32" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.2" />
-                  <circle cx="22" cy="128" r="3" fill="#38BDF8" />
+                  <rect x="8" y="112" width="114" height="32" rx="8" fill="#0B0D13" stroke="#E11D48" stroke-opacity="0.75" stroke-width="1.2" />
+                  <circle cx="22" cy="128" r="3" fill="#FB7185" />
                   <text x="70" y="132" text-anchor="middle" fill="#F8FAFC" font-size="10" font-family="JetBrains Mono, monospace">Bogotá · DIAN</text>
 
-                  <rect x="240" y="40" width="132" height="76" rx="12" fill="#0F172A" stroke="#F59E0B" stroke-width="1.5" />
+                  <rect x="240" y="40" width="132" height="76" rx="12" fill="#0B184B" stroke="#E6A79B" stroke-width="1.5" />
                   <text x="306" y="70" text-anchor="middle" fill="#F8FAFC" font-size="13" font-weight="800" font-family="Manrope, sans-serif">NUAM CORE</text>
-                  <text x="306" y="88" text-anchor="middle" fill="#FBBF24" font-size="9" font-family="JetBrains Mono, monospace">LOGIN · DJ1948 · RBAC</text>
+                  <text x="306" y="88" text-anchor="middle" fill="#7DD3FC" font-size="9" font-family="JetBrains Mono, monospace">LOGIN · DJ1948 · RBAC</text>
                 </svg>
               </div>
 
@@ -295,7 +295,7 @@
             <span class="font-mono" style="font-size:11.5px;color:var(--text-muted);">PORTAL · REST API · DJ1948</span>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;">
             <div class="card card-hover" data-reveal>
               <div>
                 <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">Operación Masiva</div>
@@ -309,13 +309,24 @@
 
             <div class="card card-hover" data-reveal>
               <div>
-                <div class="font-mono" style="font-size:11px;color:var(--accent);text-transform:uppercase;">REST API &amp; Monitoreo</div>
+                <div class="font-mono" style="font-size:11px;color:var(--olive);text-transform:uppercase;">REST API &amp; Monitoreo</div>
                 <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Diagnóstico de Salud</h3>
                 <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
                   Endpoint /api/health para verificación de motor Django REST Framework, latencia y disponibilidad de base de datos.
                 </p>
               </div>
-              <a href="/api/health" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;">Ver JSON de telemetría →</a>
+              <a href="/api/health" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--olive);text-decoration:none;">Ver JSON de telemetría →</a>
+            </div>
+
+            <div class="card card-hover" data-reveal>
+              <div>
+                <div class="font-mono" style="font-size:11px;color:var(--crimson);text-transform:uppercase;">Contrato OpenAPI 3.0</div>
+                <h3 class="font-display" style="font-size:19px;font-weight:700;margin:8px 0;">Esquema &amp; FX Multi-Divisa</h3>
+                <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
+                  Especificación OpenAPI 3.0.3, tasas CLP/PEN/COP/USD y calendario regulatorio SII · SUNAT · DIAN.
+                </p>
+              </div>
+              <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer" style="font-size:13px;font-weight:600;color:var(--crimson);text-decoration:none;">Descargar OpenAPI JSON →</a>
             </div>
 
             <div class="card card-hover" data-reveal>
@@ -349,10 +360,10 @@
     <aside id="ws-sidebar" class="sidebar" aria-label="Menú operativo NUAM">
       <div>
         <div style="display:flex;align-items:center;gap:10px;padding:4px 8px;">
-          <span class="brand-mark" style="background:linear-gradient(135deg,#B45309,#F59E0B);color:#FFFFFF;">N</span>
+          <span class="brand-mark" style="background:linear-gradient(135deg,#B96A60,#E6A79B);color:#0B0D13;">N</span>
           <div>
             <div class="font-display" style="font-size:18px;font-weight:800;color:#F8FAFC;">NUAM</div>
-            <div class="font-mono" style="font-size:10px;color:#F59E0B;">PORTAL BACKEND</div>
+            <div class="font-mono" style="font-size:10px;color:#7DD3FC;">PORTAL BACKEND</div>
           </div>
         </div>
 
@@ -366,10 +377,10 @@
         </nav>
       </div>
 
-      <div style="border-top:1px solid #1E293B;padding-top:14px;">
+      <div style="border-top:1px solid #252C3F;padding-top:14px;">
         <div id="ws-user-name" style="font-size:13px;font-weight:600;color:#F8FAFC;">Usuario NUAM</div>
-        <div id="ws-user-role" class="font-mono" style="font-size:11px;color:#F59E0B;margin-top:2px;">ROL</div>
-        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;background:#0F172A;color:#F8FAFC;border-color:#1E293B;">
+        <div id="ws-user-role" class="font-mono" style="font-size:11px;color:#E6A79B;margin-top:2px;">ROL</div>
+        <button id="ws-btn-logout" type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;background:#0B0D13;color:#F8FAFC;border-color:#252C3F;">
           Cerrar Sesión
         </button>
       </div>

@@ -1,13 +1,26 @@
 import type {
+  ActiveJwtSession,
+  ApiKeyRecord,
+  AuditIntegrityReport,
   AuditLog,
   AuthSession,
+  ComplianceDeadline,
+  CsvPreviewResult,
+  CurrencyCode,
   DashboardSummary,
   Dj1948Batch,
+  FxConversionResult,
+  FxRateTable,
   MarketCode,
   NuamUser,
+  QualificationMarket,
+  QualificationRevision,
   RoleDefinition,
+  TaxAnomaly,
+  TaxIdValidationResult,
   TaxQualification,
   UserRole,
+  WebhookConfig,
 } from '../types/nuam.ts';
 
 const configuredApiBase = ((import.meta.env.VITE_API_URL as string | undefined) || '')
@@ -384,6 +397,188 @@ export const nuamApi = {
   },
   getRoles(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
     return requestJson<RoleDefinition[]>('/api/roles', {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  validateTaxId(
+    payload: {
+      market: QualificationMarket;
+      rutEmisor: string;
+      factor8?: number;
+      factor10?: number;
+      factor15?: number;
+    },
+    session?: AuthSession | null
+  ) {
+    return requestJson<TaxIdValidationResult>('/api/qualifications/validate-tax-id', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      token: session?.accessToken,
+    });
+  },
+  bulkActionQualifications(
+    session: AuthSession,
+    payload: { ids: string[]; action: 'APPROVE' | 'PRESENT' | 'DRAFT' },
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<{ updatedCount: number; estado: string }>('/api/qualifications/bulk-action', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  duplicateQualification(
+    session: AuthSession,
+    id: string,
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<TaxQualification>(`/api/qualifications/${id}/duplicate`, {
+      method: 'POST',
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getQualificationHistory(
+    session: AuthSession,
+    id: string,
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<QualificationRevision[]>(`/api/qualifications/${id}/history`, {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getFxRates() {
+    return requestJson<FxRateTable>('/api/fx/rates');
+  },
+  convertFx(payload: { amount: number; from: CurrencyCode; to: CurrencyCode }) {
+    return requestJson<FxConversionResult>('/api/fx/convert', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  getAnomalies(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<TaxAnomaly[]>('/api/compliance/anomalies', {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getDeadlines(market?: QualificationMarket | 'ALL') {
+    const query = market && market !== 'ALL' ? `?market=${encodeURIComponent(market)}` : '';
+    return requestJson<ComplianceDeadline[]>(`/api/compliance/deadlines${query}`);
+  },
+  previewDj1948Csv(
+    session: AuthSession,
+    content: string,
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<CsvPreviewResult>('/api/dj1948/validate-preview', {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getWebhooks(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<WebhookConfig[]>('/api/webhooks', {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  createWebhook(
+    session: AuthSession,
+    payload: { name: string; url: string; events: string[] },
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<WebhookConfig>('/api/webhooks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  testWebhook(session: AuthSession, id: string, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<{ ok: boolean; status: number; deliveredAt: string }>(
+      `/api/webhooks/${id}/test`,
+      {
+        method: 'POST',
+        token: session.accessToken,
+        refreshToken: session.refreshToken,
+        onRefreshed,
+      }
+    );
+  },
+  deleteWebhook(session: AuthSession, id: string, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<{ ok: boolean }>(`/api/webhooks/${id}`, {
+      method: 'DELETE',
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getApiKeys(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<ApiKeyRecord[]>('/api/api-keys', {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  createApiKey(
+    session: AuthSession,
+    payload: {
+      name: string;
+      marketScope: MarketCode;
+      permissionScope: 'READ_ONLY' | 'OPERATIONS' | 'ADMIN';
+    },
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<{ record: ApiKeyRecord; rawKey: string }>('/api/api-keys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  deleteApiKey(session: AuthSession, id: string, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<{ ok: boolean }>(`/api/api-keys/${id}`, {
+      method: 'DELETE',
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  getSessions(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<ActiveJwtSession[]>('/api/auth/sessions', {
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  revokeSession(
+    session: AuthSession,
+    tokenId: string,
+    onRefreshed?: (s: AuthSession) => void
+  ) {
+    return requestJson<{ ok: boolean }>(`/api/auth/sessions/${tokenId}`, {
+      method: 'DELETE',
+      token: session.accessToken,
+      refreshToken: session.refreshToken,
+      onRefreshed,
+    });
+  },
+  verifyAuditIntegrity(session: AuthSession, onRefreshed?: (s: AuthSession) => void) {
+    return requestJson<AuditIntegrityReport>('/api/audit/verify', {
       token: session.accessToken,
       refreshToken: session.refreshToken,
       onRefreshed,
