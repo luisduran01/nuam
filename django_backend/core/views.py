@@ -32,6 +32,7 @@ except ImportError:
     class AuthRetryableError(Exception):
         pass
 
+from .bootstrap import ensure_database_ready
 from .models import AuditLog, Dj1948Batch, NuamUser, TaxQualification
 from .permissions import IsNuamAdmin, IsNuamOperatorOrAdmin
 from .serializers import (
@@ -123,9 +124,13 @@ def _log_audit(request, action_name: str, module: str, detail: str, user_overrid
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def health_view(request):
+    from django.conf import settings
+    engine_path = settings.DATABASES.get('default', {}).get('ENGINE', '')
+    db_mode = 'postgresql' if 'postgres' in engine_path else 'sqlite'
     return Response({
         'status': 'ok',
-        'engine': 'django-rest-framework + supabase-postgres',
+        'engine': 'django-rest-framework + ' + db_mode,
+        'database': db_mode,
         'timestamp': timezone.now().isoformat(),
     })
 
@@ -404,6 +409,7 @@ def portal_login_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    ensure_database_ready()
     normalized_email = email.strip().lower()
     user = authenticate(request._request, username=normalized_email, password=password)
     if user is None:

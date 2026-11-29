@@ -639,10 +639,10 @@ async function createApp() {
           method: 'POST',
           path: '/api/auth/login',
           auth: 'Público',
-          description: 'Emite tokens JWT HS256 mediante credenciales corporativas o token Supabase.',
+          description: 'Emite tokens JWT HS256 mediante credenciales corporativas autorizadas.',
           sampleBody: {
-            email: 'admin@nuam.com',
-            password: 'nuam2026',
+            email: 'correo@institucion.com',
+            password: '',
           },
         },
         {
@@ -820,6 +820,37 @@ async function createApp() {
     });
   });
 
+  app.post('/api/auth/frontend-access', (req, res) => {
+    const bodyEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const bodyPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const allowedEmail = (process.env.NUAM_FRONTEND_ADMIN_EMAIL || 'admin@nuam.com').trim().toLowerCase();
+
+    if (!bodyEmail || !bodyPassword) {
+      return res.status(400).json({ error: 'Debe ingresar correo y contraseña.' });
+    }
+
+    const storedHash = userPasswordHashes.get(allowedEmail);
+    if (bodyEmail !== allowedEmail || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
+      return res.status(401).json({ error: 'Credenciales inválidas. Acceso denegado.' });
+    }
+
+    const adminUser = usersStore.find((u) => u.email.toLowerCase() === allowedEmail && u.active);
+    if (!adminUser) {
+      return res.status(403).json({ error: 'La cuenta autorizada no se encuentra activa.' });
+    }
+
+    adminUser.lastLoginAt = new Date().toISOString();
+    const session = issueSessionForUser(adminUser);
+    appendAudit(
+      req,
+      'LOGIN',
+      'FRONTEND_GATE',
+      'Acceso autorizado al portal API Frontend.',
+      adminUser
+    );
+    return res.json(session);
+  });
+
   app.post('/api/auth/login', async (req, res) => {
     const bodyEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const bodyPassword = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -829,9 +860,10 @@ async function createApp() {
         : '';
 
     if (bodyEmail && bodyPassword) {
-      const matchedUser = usersStore.find((u) => u.email.toLowerCase() === bodyEmail);
-      const storedHash = userPasswordHashes.get(bodyEmail);
-      if (!matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
+      const allowedEmail = (process.env.NUAM_FRONTEND_ADMIN_EMAIL || 'admin@nuam.com').trim().toLowerCase();
+      const matchedUser = usersStore.find((u) => u.email.toLowerCase() === allowedEmail);
+      const storedHash = userPasswordHashes.get(allowedEmail);
+      if (bodyEmail !== allowedEmail || !matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
         return res.status(401).json({ error: 'Credenciales corporativas inválidas.' });
       }
       if (!matchedUser.active) {
@@ -1233,7 +1265,7 @@ async function createApp() {
     const fullName = String(req.body?.fullName || '').trim();
     const role = (req.body?.role || 'consultor') as UserRole;
     const market = (req.body?.market || 'REGIONAL') as MarketCode;
-    const password = String(req.body?.password || 'nuam2026!');
+    const password = String(req.body?.password || crypto.randomBytes(12).toString('hex'));
 
     if (!email || !fullName) {
       return res.status(400).json({ error: 'Correo y nombre completo son obligatorios.' });

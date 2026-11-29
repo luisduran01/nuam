@@ -1,10 +1,18 @@
 {% extends "admin/base.html" %}
 {% load static %}
 
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"NUAM Portal Administrativo" }}{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'admin/css/nuam_admin.css' %}">
 {% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:"NUAM | Administración Central" }}</a></div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
 
 {% block extrahead %}
 {{ block.super }}

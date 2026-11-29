@@ -29,7 +29,7 @@
           <a href="#validador">Validador</a>
         </nav>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-          <a href="/admin/" class="btn btn-primary">Admin Central →</a>
+          <button type="button" class="btn btn-outline btn-sm" data-toggle-theme>Modo Oscuro</button>
         </div>
       </div>
     </header>
@@ -143,7 +143,7 @@
                 <form id="portal-login-form">
                   <div class="form-field">
                     <label for="login-email" class="form-label">Correo Institucional</label>
-                    <input id="login-email" type="email" required autocomplete="email" placeholder="admin@nuam.com" class="form-input">
+                    <input id="login-email" type="email" required autocomplete="email" placeholder="correo@institucion.com" class="form-input">
                   </div>
 
                   <div class="form-field">
@@ -159,24 +159,13 @@
                       <input id="login-remember" type="checkbox" checked>
                       <span>Mantener sesión activa</span>
                     </label>
-                    <a href="/admin/login/" style="color:var(--accent);font-weight:600;text-decoration:none;">Ir a /admin/login/ →</a>
+                    <span class="font-mono" style="font-size:11px;color:var(--text-muted);">JWT + Sesión Segura</span>
                   </div>
 
                   <button id="login-submit" type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:13px;">
                     Ingresar a la Plataforma
                   </button>
                 </form>
-              </div>
-
-              <div class="quick-accounts">
-                <div style="font-size:11.5px;color:var(--text-muted);font-weight:600;">
-                  Autocompletar cuenta institucional (autenticación en servidor):
-                </div>
-                <div class="quick-grid">
-                  <button type="button" class="quick-btn" data-fill-account="admin@nuam.com">Administrador</button>
-                  <button type="button" class="quick-btn" data-fill-account="operador@nuam.com">Operador CL</button>
-                  <button type="button" class="quick-btn" data-fill-account="consultor@nuam.com">Consultor</button>
-                </div>
               </div>
             </div>
           </div>
@@ -272,22 +261,22 @@
             <div>
               <h2 class="font-display" style="font-size:26px;font-weight:600;">Servicios disponibles</h2>
               <p style="font-size:13px;color:var(--text-soft);margin-top:4px;">
-                Integración entre el portal de acceso Django, panel administrativo y consola de APIs REST en el frontend.
+                Integración entre el portal de acceso Django, operaciones tributarias y consola de APIs REST en el frontend.
               </p>
             </div>
-            <span class="font-mono" style="font-size:11.5px;color:var(--text-muted);">DJANGO ADMIN · REST API · PORTAL</span>
+            <span class="font-mono" style="font-size:11.5px;color:var(--text-muted);">PORTAL · REST API · DJ1948</span>
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
             <div class="card card-hover" data-reveal>
               <div>
-                <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">Portal Interno</div>
-                <h3 class="font-display" style="font-size:20px;font-weight:600;margin:8px 0;">Django Admin Central</h3>
+                <div class="font-mono" style="font-size:11px;color:var(--brass);text-transform:uppercase;">Operación Masiva</div>
+                <h3 class="font-display" style="font-size:20px;font-weight:600;margin:8px 0;">Plantilla Oficial DJ1948</h3>
                 <p style="font-size:13px;color:var(--text-soft);margin-bottom:18px;">
-                  Gestión avanzada de usuarios, permisos, calificaciones, lotes DJ1948 y auditoría directa sobre base de datos.
+                  Descarga directa del formato CSV delimitado por punto y coma validado para Santiago, Lima y Bogotá.
                 </p>
               </div>
-              <a href="/admin/" style="font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;">Acceder al panel administrativo →</a>
+              <a href="/api/dj1948/template" style="font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;">Descargar plantilla CSV →</a>
             </div>
 
             <div class="card card-hover" data-reveal>
@@ -320,7 +309,6 @@
       <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:12.5px;color:var(--text-muted);">
         <div>© 2026 NUAM · Plataforma Tributaria &amp; Portal de Acceso Regional.</div>
         <div style="display:flex;gap:18px;">
-          <a href="/admin/" style="color:var(--text-soft);text-decoration:none;">Django Admin</a>
           <a href="/api/health" style="color:var(--text-soft);text-decoration:none;">/api/health</a>
           <a href="https://nuam-t7hs.vercel.app/" style="color:var(--text-soft);text-decoration:none;">Frontend APIs</a>
         </div>
@@ -347,7 +335,6 @@
           <button type="button" class="nav-item" data-nav-section="reports">Reportes Tiempo Real</button>
           <button type="button" class="nav-item" data-nav-section="users">Usuarios y Roles</button>
           <button type="button" class="nav-item" data-nav-section="assistant">Asistente IA</button>
-          <a id="ws-django-admin-link" href="/admin/" class="nav-item hidden" style="text-decoration:none;">Django Admin ↗</a>
         </nav>
       </div>
 

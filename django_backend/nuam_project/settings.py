@@ -25,6 +25,7 @@ ALLOWED_HOSTS = [
 ]
 
 INSTALLED_APPS = [
+    'core',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -34,7 +35,6 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
-    'core',
 ]
 
 TEMPLATES = [
@@ -59,6 +59,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'core.middleware.EnsureDatabaseReadyMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -92,22 +93,46 @@ def _sanitize_db_url(raw_url: str) -> str:
 
 SUPABASE_DB_URL = _sanitize_db_url(RAW_DB_URL)
 
+
+def _postgres_probe_ok(db_cfg: dict) -> bool:
+    try:
+        import psycopg2
+
+        opts = db_cfg.get('OPTIONS', {})
+        conn = psycopg2.connect(
+            dbname=db_cfg.get('NAME') or 'postgres',
+            user=db_cfg.get('USER') or 'postgres',
+            password=db_cfg.get('PASSWORD') or '',
+            host=db_cfg.get('HOST') or 'localhost',
+            port=int(db_cfg.get('PORT') or 5432),
+            sslmode=opts.get('sslmode', 'require'),
+            connect_timeout=3,
+        )
+        conn.close()
+        return True
+    except Exception:
+        return False
+
+
+_use_postgres = False
 if SUPABASE_DB_URL:
     database_options = {'conn_max_age': 0}
     if SUPABASE_DB_URL.lower().startswith(('postgres://', 'postgresql://')):
         database_options['ssl_require'] = True
-    DATABASES = {
-        'default': dj_database_url.parse(
-            SUPABASE_DB_URL,
-            **database_options,
-        )
-    }
+    _parsed_db = dj_database_url.parse(
+        SUPABASE_DB_URL,
+        **database_options,
+    )
     if SUPABASE_DB_URL.lower().startswith(('postgres://', 'postgresql://')):
         # Requerido para Supabase Transaction Pooler (PgBouncer puerto 6543)
-        DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
-        DATABASES['default'].setdefault('OPTIONS', {})
-        DATABASES['default']['OPTIONS'].setdefault('connect_timeout', 10)
-else:
+        _parsed_db['DISABLE_SERVER_SIDE_CURSORS'] = True
+        _parsed_db.setdefault('OPTIONS', {})
+        _parsed_db['OPTIONS'].setdefault('connect_timeout', 5)
+    if not IS_VERCEL or _postgres_probe_ok(_parsed_db):
+        DATABASES = {'default': _parsed_db}
+        _use_postgres = True
+
+if not _use_postgres:
     # En Vercel /var/task es de solo lectura: usar /tmp para SQLite sin fallar en /admin
     sqlite_path = Path('/tmp/nuam_db.sqlite3') if IS_VERCEL else (BASE_DIR / 'db.sqlite3')
     DATABASES = {
@@ -116,9 +141,10 @@ else:
             'NAME': sqlite_path,
         }
     }
-    if IS_VERCEL:
-        # Las sesiones en cookies firmadas evitan pérdidas entre instancias serverless y escrituras en FS
-        SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
+
+if IS_VERCEL:
+    # Sesiones en cookies firmadas evitan fallos en /admin por tabla django_session o múltiples instancias serverless
+    SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (

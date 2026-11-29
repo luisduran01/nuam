@@ -398,13 +398,6 @@
       });
     }
 
-    document.querySelectorAll('[data-fill-account]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (emailInp) emailInp.value = btn.getAttribute('data-fill-account') || '';
-        if (passInp) passInp.focus();
-      });
-    });
-
     if (form) {
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -493,13 +486,11 @@
     var perms = state.session.permissions || {};
     var nameEl = document.getElementById('ws-user-name');
     var roleEl = document.getElementById('ws-user-role');
-    var adminLink = document.getElementById('ws-django-admin-link');
     var btnNewQual = document.getElementById('ws-btn-new-qual');
     var btnPresent = document.getElementById('ws-btn-present');
 
     if (nameEl) nameEl.textContent = u.fullName || u.email;
     if (roleEl) roleEl.textContent = String(u.role || '').toUpperCase() + ' · ' + (u.market || 'REGIONAL');
-    if (adminLink) adminLink.classList.toggle('hidden', u.role !== 'admin');
     if (btnNewQual) btnNewQual.classList.toggle('hidden', !perms.createQualification);
     if (btnPresent) btnPresent.classList.toggle('hidden', !perms.presentDj1948);
   }

@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiHubView } from './components/ApiHubView.tsx';
+import { FrontendLoginGate } from './components/FrontendLoginGate.tsx';
+import { getApiUrl } from './lib/api.ts';
+import type { AuthSession } from './types/nuam.ts';
 
 function readDarkModePreference(): boolean {
   try {
@@ -10,6 +13,7 @@ function readDarkModePreference(): boolean {
 }
 
 export default function App() {
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [darkMode, setDarkMode] = useState<boolean>(() => readDarkModePreference());
 
   useEffect(() => {
@@ -25,10 +29,36 @@ export default function App() {
     }
   }, [darkMode]);
 
+  const handleLogout = useCallback(async () => {
+    const token = session?.accessToken;
+    setSession(null);
+    if (!token) return;
+    try {
+      await fetch(getApiUrl('/api/auth/logout'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Session already cleared locally in memory
+    }
+  }, [session?.accessToken]);
+
+  if (!session) {
+    return (
+      <FrontendLoginGate
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+        onAuthenticated={setSession}
+      />
+    );
+  }
+
   return (
     <ApiHubView
+      session={session}
       darkMode={darkMode}
       onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+      onLogout={() => void handleLogout()}
     />
   );
 }

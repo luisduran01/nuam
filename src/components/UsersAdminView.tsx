@@ -108,7 +108,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
     setEditingUser(null);
     setFullName('');
     setEmail('');
-    setPassword('nuam2026!');
+    setPassword('');
     setRole('operador');
     setMarket('CL');
     setFormError(null);
@@ -144,7 +144,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({
           fullName,
           role,
           market,
-          password: password.trim() || 'nuam2026!',
+          password: password.trim(),
         });
       }
       setModalOpen(false);

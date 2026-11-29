@@ -7,6 +7,7 @@ import {
   Database,
   Download,
   KeyRound,
+  LogOut,
   Moon,
   Play,
   RefreshCw,
@@ -37,8 +38,10 @@ export interface ApiEndpointSpec {
 }
 
 interface ApiHubViewProps {
+  session: AuthSession;
   darkMode: boolean;
   onToggleDarkMode: () => void;
+  onLogout: () => void;
 }
 
 const FALLBACK_ENDPOINTS: ApiEndpointSpec[] = [
@@ -65,7 +68,7 @@ const FALLBACK_ENDPOINTS: ApiEndpointSpec[] = [
     path: '/api/auth/login',
     auth: 'Público',
     description: 'Emite tokens JWT HS256 mediante credenciales corporativas o token Supabase.',
-    sampleBody: { email: 'admin@nuam.com', password: 'nuam2026' },
+    sampleBody: { email: 'correo@institucion.com', password: '' },
   },
   {
     id: 'auth-me',
@@ -137,7 +140,12 @@ const METHOD_STYLES: Record<ApiEndpointSpec['method'], string> = {
   DELETE: 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800/70',
 };
 
-export const ApiHubView: React.FC<ApiHubViewProps> = ({ darkMode, onToggleDarkMode }) => {
+export const ApiHubView: React.FC<ApiHubViewProps> = ({
+  session,
+  darkMode,
+  onToggleDarkMode,
+  onLogout,
+}) => {
   const [endpoints, setEndpoints] = useState<ApiEndpointSpec[]>(FALLBACK_ENDPOINTS);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,10 +154,12 @@ export const ApiHubView: React.FC<ApiHubViewProps> = ({ darkMode, onToggleDarkMo
   const [requestBody, setRequestBody] = useState<string>('');
 
   // In-memory JWT token strictly for testing protected API routes in this console
-  const [apiToken, setApiToken] = useState<string>('');
-  const [tokenOwnerLabel, setTokenOwnerLabel] = useState<string>('');
-  const [tokenEmail, setTokenEmail] = useState('admin@nuam.com');
-  const [tokenPassword, setTokenPassword] = useState('nuam2026');
+  const [apiToken, setApiToken] = useState<string>(() => session.accessToken);
+  const [tokenOwnerLabel, setTokenOwnerLabel] = useState<string>(
+    () => `${session.user.email} · ${session.user.role.toUpperCase()}`
+  );
+  const [tokenEmail, setTokenEmail] = useState('');
+  const [tokenPassword, setTokenPassword] = useState('');
   const [issuingToken, setIssuingToken] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
 
@@ -498,6 +508,14 @@ export const ApiHubView: React.FC<ApiHubViewProps> = ({ darkMode, onToggleDarkMo
                       {darkMode ? <Sun className="w-3.5 h-3.5 text-rosegold-300" /> : <Moon className="w-3.5 h-3.5" />}
                       <span>{darkMode ? 'Modo Claro' : 'Modo Oscuro'}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-petrol-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold text-red-700 dark:text-red-300 active:scale-[0.98] transition-all cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Cerrar Sesión</span>
+                    </button>
                   </div>
                 </motion.div>
 
@@ -688,7 +706,7 @@ export const ApiHubView: React.FC<ApiHubViewProps> = ({ darkMode, onToggleDarkMo
                     required
                     value={tokenEmail}
                     onChange={(e) => setTokenEmail(e.target.value)}
-                    placeholder="correo@nuam.com"
+                    placeholder="correo@institucion.com"
                     aria-label="Correo para token API"
                     className="h-10 px-3 rounded-lg border border-[#E7DFD3] dark:border-petrol-700 bg-[#FBF9F5] dark:bg-petrol-950 text-xs font-mono text-[#1C1917] dark:text-white min-w-[190px]"
                   />
@@ -697,7 +715,7 @@ export const ApiHubView: React.FC<ApiHubViewProps> = ({ darkMode, onToggleDarkMo
                     required
                     value={tokenPassword}
                     onChange={(e) => setTokenPassword(e.target.value)}
-                    placeholder="Contraseña"
+                    placeholder="••••••••"
                     aria-label="Contraseña para token API"
                     className="h-10 px-3 rounded-lg border border-[#E7DFD3] dark:border-petrol-700 bg-[#FBF9F5] dark:bg-petrol-950 text-xs font-mono text-[#1C1917] dark:text-white w-36"
                   />
