@@ -30,21 +30,6 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 2.2 Configurar variables de entorno
-Cree un archivo `.env` en la raíz del proyecto (o en `django_backend/.env`) basado en `../.env.example`:
-
-```env
-SECRET_KEY=tu_clave_secreta_django_segura
-DEBUG=True
-SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require
-SUPABASE_URL=https://<ref>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service_role_key>
-NUAM_SEED_PASSWORD=nuam2026
-GROQ_API_KEY=<opcional_groq_api_key>
-GROQ_MODEL=openai/gpt-oss-20b
-```
-
-> **Nota sobre Supabase PgBouncer (puerto `6543` vs `5432`)**: `settings.py` detecta automáticamente puertos de pooling (`6543`) y habilita `DISABLE_SERVER_SIDE_CURSORS = True` con `CONN_MAX_AGE = 0` para evitar errores de prepared statements en Vercel/Serverless. Para migraciones pesadas desde CLI local puede utilizarse la URL directa (`POSTGRES_URL_NON_POOLING` en puerto `5432`).
 
 ### 2.3 Aplicar migraciones y Políticas RLS en Supabase
 ```bash

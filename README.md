@@ -58,42 +58,11 @@ nuam/
 
 ---
 
-## 3. Configuración del Entorno Paso a Paso
-
-### 3.1 Requisitos Previos
-- **Node.js** `>= 20.x` y **npm** `>= 10.x`
-- **Python** `>= 3.11` (para ejecutar el backend Django de forma independiente)
-- Proyecto en **Supabase** (para PostgreSQL administrado, Auth y Realtime)
-
-### 3.2 Variables de Entorno (`.env`)
-Copie la plantilla y complete únicamente sus credenciales en entorno local o en el panel de **Vercel Environment Variables** (nunca publique `.env` en GitHub):
-
-```bash
-cp .env.example .env
-```
-
-Variables principales:
-- `PORT=3000`
-- `NUAM_FRONTEND_ADMIN_EMAIL=admin@nuam.com`
-- `NUAM_SEED_PASSWORD=<clave_inicial_segura>`
-- `NUAM_JWT_SECRET=<secreto_hmac_256_bits>`
-- `VITE_SUPABASE_URL` / `SUPABASE_URL` — URL del proyecto Supabase
-- `VITE_SUPABASE_ANON_KEY` — Llave pública anónima (frontend)
-- `SUPABASE_SERVICE_ROLE_KEY` — Llave de servicio (exclusiva del servidor, nunca expuesta al navegador)
-- `SUPABASE_DB_URL` — Cadena PostgreSQL (`postgres://...` en puerto `6543` PgBouncer o `5432` directo)
-- `GROQ_API_KEY` — Llave privada de Groq Cloud (solo servidor)
-- `GROQ_MODEL=openai/gpt-oss-20b`
-
 ### 3.3 Ejecución Local (Frontend + API Gateway Puerto 3000)
 ```bash
 npm install
 npm run dev
 ```
-Accesos locales disponibles inmediatamente:
-- **Aplicación Corporativa SPA**: `http://127.0.0.1:3000/`
-- **Backend Web Portal SSR**: `http://127.0.0.1:3000/backend-portal`
-- **Contrato OpenAPI 3.0.3**: `http://127.0.0.1:3000/api/openapi.json`
-- **Health Check**: `http://127.0.0.1:3000/api/health`
 
 ### 3.4 Verificación de Compilación, Tipado y Pruebas Automatizadas
 ```bash
