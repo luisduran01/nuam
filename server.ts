@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { registerExtendedBackendRoutes, validateTaxIdByMarket } from './serverFeatures.ts';
+import {
+  parseAndValidateDj1948Csv,
+  registerExtendedBackendRoutes,
+  validateTaxIdByMarket,
+} from './serverFeatures.ts';
 import type {
   AuditLog,
   AuthSession,
@@ -1393,80 +1397,48 @@ async function createApp() {
       const processType = String(req.body?.processType || 'Declaración Jurada 1948');
       const content = String(req.body?.content || '');
 
-      const lines = content
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-      const rows =
-        lines.length > 1 && lines[0].toUpperCase().includes('EMISOR') ? lines.slice(1) : lines;
+      const { rows: parsedRows } = parseAndValidateDj1948Csv(content, ejercicio);
+      if (parsedRows.length === 0) {
+        return res.status(400).json({
+          error: 'El archivo seleccionado no contiene filas de datos procesables.',
+        });
+      }
 
       const details: BatchRowDetail[] = [];
       let successCount = 0;
       let errorCount = 0;
       const now = new Date().toISOString();
-      const hasHeader = lines.length > 0 && lines[0].toUpperCase().includes('EMISOR');
 
-      rows.forEach((rowText, idx) => {
-        const sep = rowText.includes(';') ? ';' : ',';
-        const parts = rowText.split(sep).map((p) => p.trim());
-        const lineNumber = idx + (hasHeader ? 2 : 1);
-        const emisor = parts[0] || '';
-        const rutEmisor = parts[1] || '';
-        const rawMarket = (parts[2] || 'CL').toUpperCase();
-        const rowEjercicio = /^\d{4}$/.test(parts[3] || '') ? Number(parts[3]) : ejercicio;
-        const tipoRenta = parts[4] || 'Dividendos Ordinarios DJ1948';
-        const montoBruto = Number(parts[5]) || 0;
-        const factor8 = parts[6] ? Number(parts[6]) || 0 : 0;
-        const factor10 = parts[7] ? Number(parts[7]) || 0 : 0;
-        const factor15 = parts[8] ? Number(parts[8]) || 0 : 0;
-        const rawStatus = (parts[9] || 'VIGENTE').toUpperCase();
-        const estado: QualificationStatus =
-          rawStatus === 'BORRADOR' || rawStatus === 'PRESENTADO' ? rawStatus : 'VIGENTE';
-
-        const errors: string[] = [];
-        if (parts.length < 6 || !emisor) errors.push('Emisor vacío o columnas incompletas');
-        if (!['CL', 'PE', 'CO'].includes(rawMarket)) errors.push('Mercado inválido (use CL, PE o CO)');
-        if (montoBruto <= 0) errors.push('Monto bruto debe ser mayor a 0');
-
-        const marketTyped: QualificationMarket =
-          rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
-        const factorSum = Number((factor8 + factor10 + factor15).toFixed(6));
-        if (factorSum > 1) errors.push(`Suma de factores (${factorSum.toFixed(6)}) excede 1.000000`);
-        if (factor8 < 0 || factor10 < 0 || factor15 < 0) errors.push('Factores negativos no permitidos');
-
-        const taxCheck = validateTaxIdByMarket(marketTyped, rutEmisor, factor8, factor10, factor15);
-        if (!taxCheck.valid) errors.push(taxCheck.message);
-
-        const isValid = errors.length === 0;
+      for (const row of parsedRows) {
         details.push({
-          lineNumber,
-          emisor,
-          rutEmisor,
-          mercado: rawMarket,
-          ejercicio: rowEjercicio,
-          tipoRenta,
-          montoBruto,
-          factor8,
-          factor10,
-          factor15,
-          estado,
-          valid: isValid,
-          errors,
+          lineNumber: row.lineNumber,
+          emisor: row.emisor,
+          rutEmisor: row.rutEmisor,
+          mercado: row.mercado,
+          ejercicio: row.ejercicio,
+          tipoRenta: row.tipoRenta,
+          montoBruto: row.montoBruto,
+          factor8: row.factor8,
+          factor10: row.factor10,
+          factor15: row.factor15,
+          estado: row.estado,
+          valid: row.valid,
+          errors: row.errors,
         });
 
-        if (isValid) {
+        if (row.valid) {
           qualificationsStore.unshift({
             id: `qual-${crypto.randomUUID().slice(0, 8)}`,
-            emisor,
-            rutEmisor: rutEmisor || '00.000.000-0',
-            mercado: marketTyped,
-            ejercicio: rowEjercicio,
-            tipoRenta,
-            montoBruto,
-            factor8,
-            factor10,
-            factor15,
-            estado,
+            emisor: row.emisor,
+            rutEmisor: row.rutEmisor,
+            mercado: row.marketTyped,
+            ejercicio: row.ejercicio,
+            tipoRenta: row.tipoRenta,
+            montoBruto: row.montoBruto,
+            factor8: row.factor8,
+            factor10: row.factor10,
+            factor15: row.factor15,
+            estado: row.estadoTyped,
             ownerId: req.nuamUser!.id,
             createdByName: req.nuamUser!.fullName,
             createdAt: now,
@@ -1476,7 +1448,7 @@ async function createApp() {
         } else {
           errorCount += 1;
         }
-      });
+      }
 
       const nextDisplayId =
         batchesStore.reduce((max, b) => Math.max(max, b.displayId), 0) + 1;

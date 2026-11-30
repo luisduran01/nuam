@@ -6,6 +6,7 @@ import type {
   ApiKeyRecord,
   AuditIntegrityReport,
   AuditLog,
+  BatchRowDetail,
   ComplianceDeadline,
   CsvPreviewResult,
   CsvPreviewRow,
@@ -194,6 +195,292 @@ export function validateTaxIdByMarket(
     factorSum,
     factorWarning,
   };
+}
+
+function splitCsvLine(line: string, delimiter: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result.map((cell) => {
+    const trimmed = cell.trim();
+    if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+      return trimmed.slice(1, -1).replace(/""/g, '"').trim();
+    }
+    return trimmed;
+  });
+}
+
+function detectCsvDelimiter(lines: string[]): string {
+  const sample = lines.slice(0, 5);
+  const candidates = [';', '\t', '|', ','];
+  let best = ';';
+  let bestScore = -1;
+
+  for (const delim of candidates) {
+    const counts = sample.map((line) => splitCsvLine(line, delim).length);
+    const maxCols = Math.max(...counts);
+    if (maxCols <= 1) continue;
+    const minCols = Math.min(...counts);
+    const consistent = minCols === maxCols ? 10 : 0;
+    const score = maxCols * 2 + consistent;
+    if (score > bestScore) {
+      bestScore = score;
+      best = delim;
+    }
+  }
+  return bestScore > 0 ? best : ';';
+}
+
+function normalizeHeaderKey(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function isHeaderRow(cells: string[]): boolean {
+  const joined = cells.map(normalizeHeaderKey).join('|');
+  return (
+    joined.includes('EMISOR') ||
+    joined.includes('RAZON_SOCIAL') ||
+    joined.includes('RUT') ||
+    joined.includes('MONTO') ||
+    joined.includes('FACTOR')
+  );
+}
+
+function parseLocaleNumber(
+  raw: string | undefined,
+  delimiter: string,
+  defaultValue: number | null = null
+): { value: number; invalid: boolean } {
+  const cleaned = (raw ?? '').trim();
+  if (!cleaned) {
+    return defaultValue !== null ? { value: defaultValue, invalid: false } : { value: 0, invalid: false };
+  }
+  let normalized = cleaned.replace(/\$/g, '').replace(/\s+/g, '');
+  if (delimiter !== ',') {
+    // Allow thousand dots like 120.000.000 and decimal commas like 0,273972
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(normalized)) {
+      normalized = normalized.replace(/\./g, '');
+    } else if (normalized.includes(',') && !normalized.includes('.')) {
+      normalized = normalized.replace(',', '.');
+    } else if (normalized.includes(',') && normalized.includes('.')) {
+      if (normalized.lastIndexOf(',') > normalized.lastIndexOf('.')) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else {
+        normalized = normalized.replace(/,/g, '');
+      }
+    }
+  } else {
+    // Comma-delimited CSV: strip thousand commas if quoted, e.g. 120,000,000
+    if (/^-?\d{1,3}(,\d{3})+$/.test(normalized)) {
+      normalized = normalized.replace(/,/g, '');
+    }
+  }
+  const num = Number(normalized);
+  if (!Number.isFinite(num)) {
+    return { value: 0, invalid: true };
+  }
+  return { value: num, invalid: false };
+}
+
+function normalizeMarketValue(raw: string | undefined): string {
+  const upper = (raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase();
+  if (!upper) return 'CL';
+  if (upper === 'CL' || upper === 'CHILE' || upper === 'SANTIAGO' || upper === 'BCS') return 'CL';
+  if (upper === 'PE' || upper === 'PERU' || upper === 'LIMA' || upper === 'BVL') return 'PE';
+  if (upper === 'CO' || upper === 'COLOMBIA' || upper === 'BOGOTA' || upper === 'BVC') return 'CO';
+  return upper;
+}
+
+function normalizeStatusValue(raw: string | undefined): {
+  status: QualificationStatus;
+  invalid: boolean;
+} {
+  const upper = (raw ?? '').trim().toUpperCase();
+  if (!upper) return { status: 'VIGENTE', invalid: false };
+  if (upper === 'VIGENTE' || upper === 'ACTIVO' || upper === 'APROBADO') {
+    return { status: 'VIGENTE', invalid: false };
+  }
+  if (upper === 'BORRADOR' || upper === 'PENDIENTE') {
+    return { status: 'BORRADOR', invalid: false };
+  }
+  if (upper === 'PRESENTADO' || upper === 'ENVIADO') {
+    return { status: 'PRESENTADO', invalid: false };
+  }
+  return { status: 'BORRADOR', invalid: true };
+}
+
+export interface ParsedDj1948CsvRow extends BatchRowDetail {
+  factorSum: number;
+  marketTyped: QualificationMarket;
+  estadoTyped: QualificationStatus;
+}
+
+export function parseAndValidateDj1948Csv(
+  rawContent: string,
+  defaultEjercicio = 2024
+): { hasHeader: boolean; rows: ParsedDj1948CsvRow[] } {
+  const cleanedContent = String(rawContent || '').replace(/^\uFEFF/, '');
+  const lines = cleanedContent
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) {
+    return { hasHeader: false, rows: [] };
+  }
+
+  const delimiter = detectCsvDelimiter(lines);
+  const firstCells = splitCsvLine(lines[0], delimiter);
+  const hasHeader = isHeaderRow(firstCells);
+  const dataLines = hasHeader ? lines.slice(1) : lines;
+
+  // Map header columns dynamically if header exists
+  const colIndex = {
+    emisor: 0,
+    rut: 1,
+    mercado: 2,
+    ejercicio: 3,
+    tipoRenta: 4,
+    montoBruto: 5,
+    factor8: 6,
+    factor10: 7,
+    factor15: 8,
+    estado: 9,
+  };
+
+  if (hasHeader) {
+    firstCells.forEach((cell, idx) => {
+      const k = normalizeHeaderKey(cell);
+      if (k === 'EMISOR' || k === 'RAZON_SOCIAL' || k === 'ENTIDAD' || k === 'NOMBRE_EMISOR') {
+        colIndex.emisor = idx;
+      } else if (k === 'RUT_EMISOR' || k === 'RUT' || k === 'RUC' || k === 'NIT' || k === 'ID_TRIBUTARIO') {
+        colIndex.rut = idx;
+      } else if (k === 'MERCADO' || k === 'PLAZA' || k === 'PAIS') {
+        colIndex.mercado = idx;
+      } else if (k === 'EJERCICIO' || k === 'ANO' || k === 'ANIO' || k === 'ANO_TRIBUTARIO') {
+        colIndex.ejercicio = idx;
+      } else if (k === 'TIPO_RENTA' || k === 'RENTA' || k === 'CONCEPTO' || k === 'TIPO_DE_RENTA') {
+        colIndex.tipoRenta = idx;
+      } else if (k === 'MONTO_BRUTO' || k === 'MONTO' || k === 'MONTO_DIVIDENDO' || k === 'DIVIDENDO') {
+        colIndex.montoBruto = idx;
+      } else if (k === 'FACTOR_8' || k === 'F8' || k === 'FACTOR8') {
+        colIndex.factor8 = idx;
+      } else if (k === 'FACTOR_10' || k === 'F10' || k === 'FACTOR10') {
+        colIndex.factor10 = idx;
+      } else if (k === 'FACTOR_15' || k === 'F15' || k === 'FACTOR15') {
+        colIndex.factor15 = idx;
+      } else if (k === 'ESTADO' || k === 'STATUS') {
+        colIndex.estado = idx;
+      }
+    });
+  }
+
+  const rows: ParsedDj1948CsvRow[] = dataLines.map((rowText, idx) => {
+    const parts = splitCsvLine(rowText, delimiter);
+    const lineNumber = idx + (hasHeader ? 2 : 1);
+
+    const emisor = (parts[colIndex.emisor] || '').trim();
+    const rutEmisor = (parts[colIndex.rut] || '').trim();
+    const rawMarket = normalizeMarketValue(parts[colIndex.mercado]);
+    const rawYear = (parts[colIndex.ejercicio] || '').trim();
+    const rowEjercicio = /^\d{4}$/.test(rawYear) ? Number(rawYear) : defaultEjercicio;
+    const tipoRenta = (parts[colIndex.tipoRenta] || '').trim() || 'Dividendos Ordinarios DJ1948';
+
+    const montoParsed = parseLocaleNumber(parts[colIndex.montoBruto], delimiter);
+    const f8Parsed = parseLocaleNumber(parts[colIndex.factor8], delimiter, 0);
+    const f10Parsed = parseLocaleNumber(parts[colIndex.factor10], delimiter, 0);
+    const f15Parsed = parseLocaleNumber(parts[colIndex.factor15], delimiter, 0);
+
+    const montoBruto = montoParsed.value;
+    const factor8 = f8Parsed.value;
+    const factor10 = f10Parsed.value;
+    const factor15 = f15Parsed.value;
+    const statusParsed = normalizeStatusValue(parts[colIndex.estado]);
+
+    const errors: string[] = [];
+    if (parts.length < 6) {
+      errors.push(`Columnas insuficientes (${parts.length} detectadas; se requieren al menos 6)`);
+    }
+    if (!emisor) errors.push('Emisor vacío');
+    if (!['CL', 'PE', 'CO'].includes(rawMarket)) errors.push('Mercado inválido (use CL, PE o CO)');
+    if (rawYear && (!/^\d{4}$/.test(rawYear) || rowEjercicio < 2000 || rowEjercicio > 2100)) {
+      errors.push(`Ejercicio inválido (${rawYear})`);
+    }
+    if (montoParsed.invalid) {
+      errors.push(`Monto bruto no numérico (${parts[colIndex.montoBruto] || ''})`);
+    } else if (montoBruto <= 0) {
+      errors.push('Monto bruto debe ser mayor a 0');
+    }
+    if (f8Parsed.invalid || f10Parsed.invalid || f15Parsed.invalid) {
+      errors.push('Factores 8/10/15 deben ser numéricos');
+    }
+    if (factor8 < 0 || factor10 < 0 || factor15 < 0) {
+      errors.push('Factores negativos no permitidos');
+    }
+
+    const factorSum = Number((factor8 + factor10 + factor15).toFixed(6));
+    if (factorSum > 1) {
+      errors.push(`Suma de factores (${factorSum.toFixed(6)}) excede 1.000000`);
+    }
+    if (statusParsed.invalid) {
+      errors.push(`Estado inválido (${parts[colIndex.estado]}); use VIGENTE, BORRADOR o PRESENTADO`);
+    }
+
+    const marketTyped: QualificationMarket =
+      rawMarket === 'PE' || rawMarket === 'CO' ? rawMarket : 'CL';
+    if (['CL', 'PE', 'CO'].includes(rawMarket)) {
+      const taxCheck = validateTaxIdByMarket(marketTyped, rutEmisor, factor8, factor10, factor15);
+      if (!taxCheck.valid) errors.push(taxCheck.message);
+    }
+
+    return {
+      lineNumber,
+      emisor: emisor || 'Sin nombre',
+      rutEmisor: rutEmisor || '—',
+      mercado: rawMarket,
+      marketTyped,
+      ejercicio: rowEjercicio,
+      tipoRenta,
+      montoBruto,
+      factor8,
+      factor10,
+      factor15,
+      factorSum,
+      estado: statusParsed.status,
+      estadoTyped: statusParsed.status,
+      valid: errors.length === 0,
+      errors,
+    };
+  });
+
+  return { hasHeader, rows };
 }
 
 export function scanComplianceAnomalies(qualifications: TaxQualification[]): TaxAnomaly[] {
@@ -462,50 +749,20 @@ export function registerExtendedBackendRoutes(app: Express, ctx: ServerStoresCon
   // CSV Pre-upload validator
   app.post('/api/dj1948/validate-preview', ctx.requireAuth, (req, res) => {
     const content = String(req.body?.content || '');
-    const defaultYear = Number(req.body?.ejercicio) || 2025;
-    const lines = content
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const hasHeader = lines.length > 0 && lines[0].toUpperCase().includes('EMISOR');
-    const dataLines = hasHeader ? lines.slice(1) : lines;
+    const defaultYear = Number(req.body?.ejercicio) || 2024;
+    const { rows: parsedRows } = parseAndValidateDj1948Csv(content, defaultYear);
 
-    const rows: CsvPreviewRow[] = dataLines.map((line, idx) => {
-      const sep = line.includes(';') ? ';' : ',';
-      const parts = line.split(sep).map((p) => p.trim());
-      const errors: string[] = [];
-      const emisor = parts[0] || '';
-      const rutEmisor = parts[1] || '';
-      const mercado = (parts[2] || 'CL').toUpperCase();
-      const ejercicio = /^\d{4}$/.test(parts[3] || '') ? Number(parts[3]) : defaultYear;
-      const montoBruto = Number(parts[5]) || 0;
-      const f8 = Number(parts[6]) || 0;
-      const f10 = Number(parts[7]) || 0;
-      const f15 = Number(parts[8]) || 0;
-      const factorSum = Number((f8 + f10 + f15).toFixed(6));
-
-      if (!emisor) errors.push('Emisor vacío');
-      if (!['CL', 'PE', 'CO'].includes(mercado)) errors.push('Mercado inválido (CL/PE/CO)');
-      if (montoBruto <= 0) errors.push('Monto bruto debe ser > 0');
-      if (factorSum > 1) errors.push(`Suma factores (${factorSum}) > 1.0`);
-
-      const marketTyped: QualificationMarket =
-        mercado === 'PE' || mercado === 'CO' ? mercado : 'CL';
-      const taxCheck = validateTaxIdByMarket(marketTyped, rutEmisor, f8, f10, f15);
-      if (!taxCheck.valid) errors.push(taxCheck.message);
-
-      return {
-        lineNumber: idx + (hasHeader ? 2 : 1),
-        emisor: emisor || 'Sin nombre',
-        rutEmisor: rutEmisor || '—',
-        mercado,
-        ejercicio,
-        montoBruto,
-        factorSum,
-        valid: errors.length === 0,
-        errors,
-      };
-    });
+    const rows: CsvPreviewRow[] = parsedRows.map((r) => ({
+      lineNumber: r.lineNumber,
+      emisor: r.emisor,
+      rutEmisor: r.rutEmisor,
+      mercado: r.mercado,
+      ejercicio: r.ejercicio,
+      montoBruto: r.montoBruto,
+      factorSum: r.factorSum,
+      valid: r.valid,
+      errors: r.errors,
+    }));
 
     const result: CsvPreviewResult = {
       totalRows: rows.length,

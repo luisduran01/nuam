@@ -24,10 +24,17 @@ import type {
   WebhookConfig,
 } from '../types/nuam.ts';
 
-const configuredApiBase = ((import.meta.env.VITE_API_URL as string | undefined) || '')
+const rawApiBase = ((import.meta.env.VITE_API_URL as string | undefined) || '')
   .trim()
   .replace(/\/+$/, '')
   .replace(/\/api$/i, '');
+const configuredApiBase =
+  typeof window !== 'undefined' &&
+  window.location.protocol === 'https:' &&
+  rawApiBase.startsWith('http://') &&
+  !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawApiBase)
+    ? rawApiBase.replace(/^http:\/\//i, 'https://')
+    : rawApiBase;
 const API_BASE = configuredApiBase;
 const SESSION_KEY = 'nuam_jwt_session';
 
@@ -493,14 +500,18 @@ export const nuamApi = {
   previewDj1948Csv(
     session: AuthSession,
     content: string,
+    ejercicioOrOnRefreshed?: number | ((s: AuthSession) => void),
     onRefreshed?: (s: AuthSession) => void
   ) {
+    const ejercicio = typeof ejercicioOrOnRefreshed === 'number' ? ejercicioOrOnRefreshed : 2024;
+    const refreshCb =
+      typeof ejercicioOrOnRefreshed === 'function' ? ejercicioOrOnRefreshed : onRefreshed;
     return requestJson<CsvPreviewResult>('/api/dj1948/validate-preview', {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, ejercicio }),
       token: session.accessToken,
       refreshToken: session.refreshToken,
-      onRefreshed,
+      onRefreshed: refreshCb,
     });
   },
   reprocessDj1948Batch(

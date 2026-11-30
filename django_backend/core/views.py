@@ -4,6 +4,8 @@ import io
 import json
 import logging
 import os
+import re
+import unicodedata
 import uuid
 
 import httpx
@@ -766,6 +768,223 @@ class TaxQualificationViewSet(viewsets.ModelViewSet):
         _log_audit(self.request, 'ELIMINAR_CALIFICACION', 'CALIFICACIONES', f'Eliminada: {label}')
 
 
+def _normalize_header_key(raw: str) -> str:
+    text = unicodedata.normalize('NFD', str(raw or ''))
+    text = ''.join(ch for ch in text if unicodedata.category(ch) != 'Mn')
+    text = re.sub(r'[^A-Z0-9]+', '_', text.upper()).strip('_')
+    return text
+
+
+def _parse_locale_number(raw: str, delimiter: str, default_value=None):
+    cleaned = (raw or '').strip()
+    if not cleaned:
+        return (default_value if default_value is not None else 0.0, False)
+    normalized = re.sub(r'[\$\s]+', '', cleaned)
+    if delimiter != ',':
+        if re.match(r'^-?\d{1,3}(\.\d{3})+$', normalized):
+            normalized = normalized.replace('.', '')
+        elif ',' in normalized and '.' not in normalized:
+            normalized = normalized.replace(',', '.')
+        elif ',' in normalized and '.' in normalized:
+            if normalized.rfind(',') > normalized.rfind('.'):
+                normalized = normalized.replace('.', '').replace(',', '.')
+            else:
+                normalized = normalized.replace(',', '')
+    else:
+        if re.match(r'^-?\d{1,3}(,\d{3})+$', normalized):
+            normalized = normalized.replace(',', '')
+    try:
+        return (float(normalized), False)
+    except ValueError:
+        return (0.0, True)
+
+
+def _validate_tax_id_by_market(market: str, raw_id: str):
+    cleaned = (raw_id or '').strip().upper()
+    if market == 'CL':
+        compact = re.sub(r'[^0-9K]', '', cleaned)
+        if len(compact) < 8 or len(compact) > 9:
+            return False, 'RUT chileno debe contener 7-8 dígitos y dígito verificador.'
+        body, dv = compact[:-1], compact[-1]
+        total, mul = 0, 2
+        for ch in reversed(body):
+            total += int(ch) * mul
+            mul = 2 if mul == 7 else mul + 1
+        mod = 11 - (total % 11)
+        expected = '0' if mod == 11 else ('K' if mod == 10 else str(mod))
+        if dv != expected:
+            return False, f'Dígito verificador inválido: se esperaba {expected}.'
+        return True, ''
+    if market == 'PE':
+        digits = re.sub(r'\D', '', cleaned)
+        if len(digits) == 11 and re.match(r'^(10|15|17|20)', digits):
+            return True, ''
+        return False, 'RUC peruano debe tener 11 dígitos e iniciar con 10, 15, 17 o 20.'
+    compact_nit = re.sub(r'[^0-9]', '', cleaned)
+    if 9 <= len(compact_nit) <= 10:
+        return True, ''
+    return False, 'NIT colombiano debe contener 9 a 10 dígitos numéricos.'
+
+
+def _detect_csv_delimiter(lines: list[str]) -> str:
+    sample = lines[:5]
+    best, best_score = ';', -1
+    for delim in (';', '\t', '|', ','):
+        counts = [len(next(csv.reader([ln], delimiter=delim))) for ln in sample]
+        max_cols = max(counts)
+        if max_cols <= 1:
+            continue
+        min_cols = min(counts)
+        score = max_cols * 2 + (10 if min_cols == max_cols else 0)
+        if score > best_score:
+            best_score = score
+            best = delim
+    return best if best_score > 0 else ';'
+
+
+def _parse_and_validate_dj1948_csv(raw_content: str, default_ejercicio: int = 2024):
+    cleaned = str(raw_content or '').lstrip('\ufeff')
+    lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
+    if not lines:
+        return []
+    delimiter = _detect_csv_delimiter(lines)
+    first_cells = [c.strip() for c in next(csv.reader([lines[0]], delimiter=delimiter))]
+    joined = '|'.join(_normalize_header_key(c) for c in first_cells)
+    has_header = any(k in joined for k in ('EMISOR', 'RAZON_SOCIAL', 'RUT', 'MONTO', 'FACTOR'))
+    data_lines = lines[1:] if has_header else lines
+
+    col_idx = {
+        'emisor': 0, 'rut': 1, 'mercado': 2, 'ejercicio': 3,
+        'tipo_renta': 4, 'monto_bruto': 5, 'factor_8': 6,
+        'factor_10': 7, 'factor_15': 8, 'estado': 9,
+    }
+    if has_header:
+        for idx, cell in enumerate(first_cells):
+            k = _normalize_header_key(cell)
+            if k in ('EMISOR', 'RAZON_SOCIAL', 'ENTIDAD', 'NOMBRE_EMISOR'):
+                col_idx['emisor'] = idx
+            elif k in ('RUT_EMISOR', 'RUT', 'RUC', 'NIT', 'ID_TRIBUTARIO'):
+                col_idx['rut'] = idx
+            elif k in ('MERCADO', 'PLAZA', 'PAIS'):
+                col_idx['mercado'] = idx
+            elif k in ('EJERCICIO', 'ANO', 'ANIO', 'ANO_TRIBUTARIO'):
+                col_idx['ejercicio'] = idx
+            elif k in ('TIPO_RENTA', 'RENTA', 'CONCEPTO', 'TIPO_DE_RENTA'):
+                col_idx['tipo_renta'] = idx
+            elif k in ('MONTO_BRUTO', 'MONTO', 'MONTO_DIVIDENDO', 'DIVIDENDO'):
+                col_idx['monto_bruto'] = idx
+            elif k in ('FACTOR_8', 'F8', 'FACTOR8'):
+                col_idx['factor_8'] = idx
+            elif k in ('FACTOR_10', 'F10', 'FACTOR10'):
+                col_idx['factor_10'] = idx
+            elif k in ('FACTOR_15', 'F15', 'FACTOR15'):
+                col_idx['factor_15'] = idx
+            elif k in ('ESTADO', 'STATUS'):
+                col_idx['estado'] = idx
+
+    parsed_rows = []
+    for idx, row_text in enumerate(data_lines):
+        parts = [p.strip() for p in next(csv.reader([row_text], delimiter=delimiter))]
+        line_number = idx + (2 if has_header else 1)
+
+        def get_col(key: str) -> str:
+            pos = col_idx[key]
+            return parts[pos].strip() if pos < len(parts) else ''
+
+        emisor = get_col('emisor')
+        rut_emisor = get_col('rut')
+        raw_mkt = unicodedata.normalize('NFD', get_col('mercado'))
+        raw_mkt = ''.join(ch for ch in raw_mkt if unicodedata.category(ch) != 'Mn').upper()
+        if not raw_mkt or raw_mkt in ('CL', 'CHILE', 'SANTIAGO', 'BCS'):
+            mercado = 'CL'
+        elif raw_mkt in ('PE', 'PERU', 'LIMA', 'BVL'):
+            mercado = 'PE'
+        elif raw_mkt in ('CO', 'COLOMBIA', 'BOGOTA', 'BVC'):
+            mercado = 'CO'
+        else:
+            mercado = raw_mkt
+
+        raw_year = get_col('ejercicio')
+        row_ejercicio = int(raw_year) if raw_year.isdigit() else default_ejercicio
+        tipo_renta = get_col('tipo_renta') or 'Dividendos Ordinarios DJ1948'
+
+        monto_bruto, monto_bad = _parse_locale_number(get_col('monto_bruto'), delimiter)
+        f8, f8_bad = _parse_locale_number(get_col('factor_8'), delimiter, 0.0)
+        f10, f10_bad = _parse_locale_number(get_col('factor_10'), delimiter, 0.0)
+        f15, f15_bad = _parse_locale_number(get_col('factor_15'), delimiter, 0.0)
+
+        raw_status = get_col('estado').upper()
+        status_invalid = False
+        if not raw_status or raw_status in ('VIGENTE', 'ACTIVO', 'APROBADO'):
+            estado = 'VIGENTE'
+        elif raw_status in ('BORRADOR', 'PENDIENTE'):
+            estado = 'BORRADOR'
+        elif raw_status in ('PRESENTADO', 'ENVIADO'):
+            estado = 'PRESENTADO'
+        else:
+            estado = 'BORRADOR'
+            status_invalid = True
+
+        errors = []
+        if len(parts) < 6:
+            errors.append(f'Columnas insuficientes ({len(parts)} detectadas; se requieren al menos 6)')
+        if not emisor:
+            errors.append('Emisor vacío')
+        if mercado not in ('CL', 'PE', 'CO'):
+            errors.append('Mercado inválido (use CL, PE o CO)')
+        if raw_year and (not raw_year.isdigit() or row_ejercicio < 2000 or row_ejercicio > 2100):
+            errors.append(f'Ejercicio inválido ({raw_year})')
+        if monto_bad:
+            errors.append('Monto bruto no numérico')
+        elif monto_bruto <= 0:
+            errors.append('Monto bruto debe ser mayor a 0')
+        if f8_bad or f10_bad or f15_bad:
+            errors.append('Factores 8/10/15 deben ser numéricos')
+        if f8 < 0 or f10 < 0 or f15 < 0:
+            errors.append('Factores negativos no permitidos')
+        factor_sum = round(f8 + f10 + f15, 6)
+        if factor_sum > 1.0:
+            errors.append(f'Suma de factores ({factor_sum:.6f}) excede 1.000000')
+        if status_invalid:
+            errors.append(f'Estado inválido ({raw_status})')
+        if mercado in ('CL', 'PE', 'CO'):
+            id_ok, id_msg = _validate_tax_id_by_market(mercado, rut_emisor)
+            if not id_ok:
+                errors.append(id_msg)
+
+        parsed_rows.append({
+            'lineNumber': line_number,
+            'emisor': emisor or 'Sin nombre',
+            'rutEmisor': rut_emisor or '—',
+            'mercado': mercado,
+            'ejercicio': row_ejercicio,
+            'tipoRenta': tipo_renta,
+            'montoBruto': monto_bruto,
+            'factor8': f8,
+            'factor10': f10,
+            'factor15': f15,
+            'factorSum': factor_sum,
+            'estado': estado,
+            'valid': len(errors) == 0,
+            'errors': errors,
+        })
+    return parsed_rows
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dj1948_validate_preview_view(request):
+    content = str(request.data.get('content') or '')
+    default_year = int(request.data.get('ejercicio') or 2024)
+    rows = _parse_and_validate_dj1948_csv(content, default_year)
+    return Response({
+        'totalRows': len(rows),
+        'validRows': sum(1 for r in rows if r['valid']),
+        'invalidRows': sum(1 for r in rows if not r['valid']),
+        'rows': rows,
+    })
+
+
 class Dj1948BatchViewSet(viewsets.ModelViewSet):
     queryset = Dj1948Batch.objects.all()
     serializer_class = Dj1948BatchSerializer
@@ -791,36 +1010,55 @@ class Dj1948BatchViewSet(viewsets.ModelViewSet):
         process_type = request.data.get('processType') or 'Declaración Jurada 1948'
         content = request.data.get('content') or ''
 
-        lines = [line.strip() for line in content.splitlines() if line.strip()]
-        rows = lines[1:] if len(lines) > 1 and 'EMISOR' in lines[0].upper() else lines
+        parsed_rows = _parse_and_validate_dj1948_csv(content, ejercicio)
+        if not parsed_rows:
+            return Response(
+                {'error': 'El archivo seleccionado no contiene filas de datos procesables.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         success_count = 0
         error_count = 0
+        details = []
 
-        for row_text in rows:
-            sep = ';' if ';' in row_text else ','
-            parts = [p.strip() for p in row_text.split(sep)]
-            if len(parts) < 6 or not parts[0]:
-                error_count += 1
-                continue
-            try:
-                mercado = parts[2].upper() if parts[2].upper() in ('CL', 'PE', 'CO') else 'CL'
-                estado = parts[9].upper() if len(parts) > 9 and parts[9].upper() in ('VIGENTE', 'BORRADOR', 'PRESENTADO') else 'VIGENTE'
-                TaxQualification.objects.create(
-                    emisor=parts[0],
-                    rut_emisor=parts[1],
-                    mercado=mercado,
-                    ejercicio=int(parts[3]) if parts[3].isdigit() else ejercicio,
-                    tipo_renta=parts[4],
-                    monto_bruto=float(parts[5] or 0),
-                    factor_8=float(parts[6] or 0) if len(parts) > 6 else 0,
-                    factor_10=float(parts[7] or 0) if len(parts) > 7 else 0,
-                    factor_15=float(parts[8] or 0) if len(parts) > 8 else 0,
-                    estado=estado,
-                    owner=request.user,
-                    created_by_name=request.user.full_name,
-                )
-                success_count += 1
-            except Exception:
+        for row in parsed_rows:
+            details.append({
+                'lineNumber': row['lineNumber'],
+                'emisor': row['emisor'],
+                'rutEmisor': row['rutEmisor'],
+                'mercado': row['mercado'],
+                'ejercicio': row['ejercicio'],
+                'tipoRenta': row['tipoRenta'],
+                'montoBruto': row['montoBruto'],
+                'factor8': row['factor8'],
+                'factor10': row['factor10'],
+                'factor15': row['factor15'],
+                'estado': row['estado'],
+                'valid': row['valid'],
+                'errors': row['errors'],
+            })
+            if row['valid']:
+                try:
+                    TaxQualification.objects.create(
+                        emisor=row['emisor'],
+                        rut_emisor=row['rutEmisor'],
+                        mercado=row['mercado'],
+                        ejercicio=row['ejercicio'],
+                        tipo_renta=row['tipoRenta'],
+                        monto_bruto=row['montoBruto'],
+                        factor_8=row['factor8'],
+                        factor_10=row['factor10'],
+                        factor_15=row['factor15'],
+                        estado=row['estado'],
+                        owner=request.user,
+                        created_by_name=request.user.full_name,
+                    )
+                    success_count += 1
+                except Exception as exc:
+                    row['valid'] = False
+                    row['errors'].append(str(exc))
+                    error_count += 1
+            else:
                 error_count += 1
 
         next_id = (Dj1948Batch.objects.count() or 0) + 1
@@ -837,7 +1075,9 @@ class Dj1948BatchViewSet(viewsets.ModelViewSet):
             uploaded_by_name=request.user.full_name,
         )
         _log_audit(request, 'CARGA_MASIVA', 'CARGA_ARCHIVO', f'{file_name} ({success_count} exitosos, {error_count} errores)')
-        return Response(Dj1948BatchSerializer(batch).data, status=status.HTTP_201_CREATED)
+        payload = dict(Dj1948BatchSerializer(batch).data)
+        payload['details'] = details
+        return Response(payload, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance):
         name = instance.file_name

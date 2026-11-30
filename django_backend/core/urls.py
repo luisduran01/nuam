@@ -9,6 +9,7 @@ from .views import (
     dashboard_summary_view,
     dj1948_present_view,
     dj1948_template_view,
+    dj1948_validate_preview_view,
     frontend_access_view,
     health_view,
     login_view,
@@ -46,6 +47,18 @@ urlpatterns = [
     path('dashboard/summary', dashboard_summary_view, name='dashboard-summary'),
     path('dj1948/template', dj1948_template_view, name='dj1948-template'),
     path('dj1948/present', dj1948_present_view, name='dj1948-present'),
+    path('dj1948/validate-preview', dj1948_validate_preview_view, name='dj1948-validate-preview'),
+    path('dj1948/validate-preview/', dj1948_validate_preview_view, name='dj1948-validate-preview-slash'),
+    path(
+        'dj1948/batches/upload',
+        Dj1948BatchViewSet.as_view({'post': 'upload'}),
+        name='dj1948-batches-upload',
+    ),
+    path(
+        'dj1948/batches/upload/',
+        Dj1948BatchViewSet.as_view({'post': 'upload'}),
+        name='dj1948-batches-upload-slash',
+    ),
     path('reports/realtime', realtime_report_view, name='reports-realtime'),
     path('', include(router.urls)),
 ]

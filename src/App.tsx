@@ -211,9 +211,10 @@ export default function App() {
     processType: string;
     content: string;
   }) => {
-    if (!session) return;
-    await nuamApi.uploadDj1948(session, payload, handleSessionRefreshed);
+    if (!session) return undefined;
+    const batch = await nuamApi.uploadDj1948(session, payload, handleSessionRefreshed);
     await refreshAllData();
+    return batch;
   };
 
   const handleDeleteBatch = async (batch: Dj1948Batch) => {

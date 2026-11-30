@@ -36,7 +36,7 @@ interface Dj1948ViewProps {
     ejercicio: number;
     processType: string;
     content: string;
-  }) => Promise<void>;
+  }) => Promise<Dj1948Batch | void>;
   onDeleteBatch: (batch: Dj1948Batch) => Promise<void>;
 }
 
@@ -143,17 +143,39 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
     }
   };
 
+  const countCsvDataRows = (rawContent: string) => {
+    const cleaned = rawContent.replace(/^\uFEFF/, '');
+    const lines = cleaned
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return 0;
+    const firstUpper = lines[0].toUpperCase();
+    const looksLikeHeader =
+      firstUpper.includes('EMISOR') ||
+      firstUpper.includes('RUT') ||
+      firstUpper.includes('RAZON') ||
+      firstUpper.includes('MONTO') ||
+      firstUpper.includes('FACTOR');
+    return looksLikeHeader ? Math.max(lines.length - 1, 0) : lines.length;
+  };
+
   const readFile = (file: File) => {
     setFeedback(null);
     setPreviewResult(null);
     const reader = new FileReader();
     reader.onload = () => {
-      const content = String(reader.result || '');
-      const lineCount = content.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
+      const content = String(reader.result || '').replace(/^\uFEFF/, '');
       setSelectedFile({
         name: file.name,
         content,
-        rows: Math.max(lineCount - 1, 0),
+        rows: countCsvDataRows(content),
+      });
+    };
+    reader.onerror = () => {
+      setFeedback({
+        type: 'error',
+        message: `No se pudo leer el archivo ${file.name}. Verifique permisos o formato UTF-8.`,
       });
     };
     reader.readAsText(file, 'utf-8');
@@ -208,10 +230,22 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
 
   const handleValidatePreview = async () => {
     if (!selectedFile) return;
+    if (!selectedFile.content.trim() || selectedFile.rows === 0) {
+      setFeedback({
+        type: 'error',
+        message: 'El archivo seleccionado está vacío o no contiene filas de datos.',
+      });
+      return;
+    }
     setPreviewing(true);
     setFeedback(null);
     try {
-      const result = await nuamApi.previewDj1948Csv(session, selectedFile.content, onRefreshed);
+      const result = await nuamApi.previewDj1948Csv(
+        session,
+        selectedFile.content,
+        ejercicio,
+        onRefreshed
+      );
       setPreviewResult(result);
     } catch (err) {
       setFeedback({
@@ -231,19 +265,33 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
       });
       return;
     }
+    if (!selectedFile.content.trim() || selectedFile.rows === 0) {
+      setFeedback({
+        type: 'error',
+        message: 'El archivo seleccionado está vacío o no contiene filas de datos procesables.',
+      });
+      return;
+    }
     setUploading(true);
     setFeedback(null);
     try {
-      await onUpload({
+      const createdBatch = await onUpload({
         fileName: selectedFile.name,
         ejercicio,
         processType,
         content: selectedFile.content,
       });
-      setFeedback({
-        type: 'success',
-        message: `Archivo ${selectedFile.name} procesado en PostgreSQL e incorporado al historial.`,
-      });
+      if (createdBatch && createdBatch.errorCount > 0) {
+        setFeedback({
+          type: createdBatch.successCount > 0 ? 'success' : 'error',
+          message: `Archivo ${selectedFile.name} registrado (#${createdBatch.displayId}): ${createdBatch.successCount} filas válidas y ${createdBatch.errorCount} filas con errores. Use "Corregir Errores" en el historial.`,
+        });
+      } else {
+        setFeedback({
+          type: 'success',
+          message: `Archivo ${selectedFile.name} procesado correctamente e incorporado al historial.`,
+        });
+      }
       setSelectedFile(null);
       setPreviewResult(null);
     } catch (err) {
@@ -559,11 +607,12 @@ export const Dj1948View: React.FC<Dj1948ViewProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,.txt"
+              accept=".csv,.txt,text/csv,text/plain"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) readFile(f);
+                e.target.value = '';
               }}
             />
 
