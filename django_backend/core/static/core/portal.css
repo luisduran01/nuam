@@ -335,11 +335,23 @@ body {
 .hero-aurora.a1 { top: -130px; left: -110px; }
 .hero-aurora.a2 { bottom: -140px; right: 16%; animation-delay: -5s; background: radial-gradient(circle, rgba(56, 189, 248, 0.16), transparent 70%); }
 
+.hero-stage-centered {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: center;
+  border-bottom: none;
+}
+
 .hero-grid {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
   gap: 32px;
   align-items: stretch;
+}
+
+.hero-grid-single {
+  grid-template-columns: minmax(0, 480px);
+  justify-content: center;
 }
 
 .hero-left {

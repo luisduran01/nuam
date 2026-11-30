@@ -1034,6 +1034,35 @@ async function createApp() {
     return res.json(session);
   });
 
+  app.post('/api/auth/portal-login', (req, res) => {
+    const bodyEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const bodyPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+
+    if (!bodyEmail || !bodyPassword) {
+      return res.status(400).json({ error: 'Debe ingresar correo institucional y contraseña.' });
+    }
+
+    const matchedUser = usersStore.find((u) => u.email.toLowerCase() === bodyEmail);
+    const storedHash = userPasswordHashes.get(bodyEmail);
+    if (!matchedUser || !storedHash || !verifyPassword(bodyPassword, storedHash)) {
+      return res.status(401).json({ error: 'Credenciales corporativas inválidas.' });
+    }
+    if (!matchedUser.active) {
+      return res.status(403).json({ error: 'La cuenta corporativa está desactivada.' });
+    }
+
+    matchedUser.lastLoginAt = new Date().toISOString();
+    const session = issueSessionForUser(matchedUser);
+    appendAudit(
+      req,
+      'LOGIN',
+      'BACKEND_PORTAL',
+      `Token JWT emitido en portal backend (${matchedUser.role.toUpperCase()}).`,
+      matchedUser
+    );
+    return res.json(session);
+  });
+
   app.post('/api/auth/login', async (req, res) => {
     const bodyEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const bodyPassword = typeof req.body?.password === 'string' ? req.body.password : '';

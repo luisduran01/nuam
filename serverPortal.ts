@@ -182,8 +182,28 @@ export function renderBackendPortalHtml(): string {
     .login-stage {
       min-height: calc(100vh - 64px);
       display: flex; align-items: center; justify-content: center;
-      padding: 40px 0;
+      padding: 36px 20px;
+      position: relative;
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--border) 48%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--border) 48%, transparent) 1px, transparent 1px);
+      background-size: 48px 48px;
     }
+    .login-card-only {
+      width: 100%; max-width: 480px; margin: 0 auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: 0 22px 44px -10px rgba(11, 24, 75, 0.14);
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    html.dark .login-card-only {
+      box-shadow: 0 24px 48px -10px rgba(0, 0, 0, 0.55);
+    }
+    .btn-galaxy {
+      background: linear-gradient(135deg, #0B184B 0%, #10236E 100%);
+      color: #FFFFFF;
+    }
+    .btn-galaxy:hover { opacity: 0.94; }
     .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px; }
     .col-7 { grid-column: span 7; }
     .col-5 { grid-column: span 5; }
@@ -282,127 +302,69 @@ export function renderBackendPortalHtml(): string {
   <div id="be-login-view">
     <header class="site-header">
       <div class="container header-inner">
-        <a href="#login-top" class="brand">NUAM BACKEND API</a>
+        <a href="#login-top" class="brand">NUAM API</a>
         <nav class="header-nav" aria-label="Navegación rápida">
-          <a href="#be-probe">Banco de Pruebas</a>
-          <a href="/api/health" target="_blank" rel="noopener noreferrer">Estado /api/health</a>
-          <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI 3.0</a>
+          <a href="/api/openapi.json" target="_blank" rel="noopener noreferrer">OpenAPI</a>
         </nav>
         <div>
-          <a href="/" class="btn btn-primary">Ir al Frontend &#8599;</a>
+          <a href="/" class="btn btn-galaxy">Ir al Frontend &#8599;</a>
         </div>
       </div>
     </header>
 
     <main id="login-top" class="login-stage">
-      <div class="login-container">
-        <div class="grid-12" style="align-items:stretch;">
-          <!-- Left: Developer Workbench & Live Public HTTP Probe -->
-          <section id="be-probe" class="col-7" style="display:flex;flex-direction:column;justify-content:space-between;gap:22px;">
-            <div style="display:flex;flex-direction:column;gap:14px;">
-              <div class="font-mono" style="font-size:12px;font-weight:600;color:var(--celeste);">
-                Backend Developer Console · REST JSON · OpenAPI 3.0 · JWT HS256
+      <section class="login-card-only" aria-label="Acceso API Studio">
+        <div>
+          <div style="width:56px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--rosegold),var(--rosegold-bright));margin-bottom:14px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--border);">
+            <div>
+              <div class="font-mono" style="font-size:11px;font-weight:600;color:var(--rosegold);text-transform:uppercase;letter-spacing:0.06em;">
+                Autenticación Bearer JWT
               </div>
-              <h1 class="font-display" style="font-size:clamp(30px,3.6vw,42px);font-weight:800;line-height:1.1;text-wrap:balance;max-width:19ch;">
-                Puerta de acceso a la <span style="color:var(--celeste);">Consola REST API</span> del Backend
+              <h1 class="font-display" style="font-size:24px;font-weight:800;margin-top:4px;">
+                Acceso API Studio
               </h1>
-              <p style="font-size:14.5px;color:var(--text-soft);max-width:58ch;line-height:1.6;">
-                Este portal backend está dedicado exclusivamente a pruebas de endpoints, flujos E2E encadenados, benchmarking de latencia y generación de interfaces TypeScript. Para operar la plataforma completa, accede al Frontend principal.
+              <p style="font-size:12.5px;color:var(--text-soft);margin-top:6px;line-height:1.5;">
+                Emite tokens HS256 y habilita la consola de peticiones, flujos E2E, Benchmark x5 y catálogo OpenAPI.
               </p>
             </div>
+            <button type="button" class="btn btn-outline theme-toggle-btn" style="padding:6px 12px;font-size:11.5px;">Modo Oscuro</button>
+          </div>
 
-            <!-- Live Public Probe Terminal -->
-            <div class="terminal-card">
-              <div class="terminal-head">
-                <div class="segmented segmented-dark" id="probe-tabs">
-                  <button type="button" class="seg-btn active" data-probe="health">Salud Gateway</button>
-                  <button type="button" class="seg-btn" data-probe="fx">Tasas FX Regional</button>
-                  <button type="button" class="seg-btn" data-probe="auth">Emisión JWT</button>
-                </div>
-                <button type="button" id="probe-run-btn" class="btn" style="background:rgba(255,255,255,0.09);border-color:rgba(255,255,255,0.16);color:#7DD3FC;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;">
-                  &#9654; Probar en vivo
-                </button>
-              </div>
-              <div style="padding:10px 16px;border-bottom:1px solid #1E2638;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;" class="font-mono">
-                <div>
-                  <span id="probe-method" style="font-weight:700;color:#E6A79B;margin-right:8px;">GET</span>
-                  <span id="probe-path" style="color:#FFFFFF;">/api/health</span>
-                </div>
-                <div id="probe-meta" style="font-size:11px;color:#9AA4B8;">Ejemplo de contrato</div>
-              </div>
-              <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
-                <p id="probe-summary" style="font-size:12px;color:#CBD2DF;"></p>
-                <pre id="probe-req-preview" class="terminal-pre hidden" style="background:var(--terminal-inner);border:1px solid #1E2638;border-radius:8px;padding:10px 12px;color:#F3CBC3;"></pre>
-                <pre id="probe-res-preview" class="terminal-pre" style="background:var(--terminal-inner);border:1px solid #1E2638;border-radius:8px;padding:12px;color:#7DD3FC;max-height:200px;"></pre>
-              </div>
-            </div>
+          <div id="be-login-err" class="alert-err hidden" role="alert"></div>
 
-            <!-- 3-Column Unboxed Specs -->
-            <div class="strip-grid strip-grid-3">
-              <div class="strip-cell">
-                <div style="font-size:11px;color:var(--text-muted);font-weight:500;">Flujos E2E</div>
-                <div class="font-mono" style="font-size:13.5px;font-weight:700;margin-top:2px;">Encadenados</div>
-              </div>
-              <div class="strip-cell">
-                <div style="font-size:11px;color:var(--text-muted);font-weight:500;">Benchmarking</div>
-                <div class="font-mono" style="font-size:13.5px;font-weight:700;margin-top:2px;">Ráfaga x5 ms</div>
-              </div>
-              <div class="strip-cell">
-                <div style="font-size:11px;color:var(--text-muted);font-weight:500;">Tipado Automático</div>
-                <div class="font-mono" style="font-size:13.5px;font-weight:700;margin-top:2px;">SDK TypeScript</div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Right: Clean API Authentication Card -->
-          <section class="col-5 card" style="padding:28px;display:flex;flex-direction:column;justify-content:space-between;">
+          <form id="be-login-form" style="display:flex;flex-direction:column;gap:14px;">
             <div>
-              <div style="padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--border);">
-                <div class="font-mono" style="font-size:12px;font-weight:600;color:var(--celeste);">
-                  Autenticación Bearer JWT
-                </div>
-                <h2 class="font-display" style="font-size:24px;font-weight:800;margin-top:4px;">
-                  Abrir Consola Backend API
-                </h2>
-                <p style="font-size:12.5px;color:var(--text-soft);margin-top:6px;">
-                  Inicia sesión con tus credenciales autorizadas para emitir un token JWT y habilitar pruebas sobre rutas protegidas.
-                </p>
-              </div>
-
-              <div id="be-login-err" class="alert-err hidden" role="alert"></div>
-
-              <form id="be-login-form" style="display:flex;flex-direction:column;gap:14px;">
-                <div>
-                  <label for="be-email" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Correo Corporativo</label>
-                  <input id="be-email" type="email" required autocomplete="username" placeholder="correo@institucion.com" class="input" />
-                </div>
-                <div>
-                  <label for="be-password" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Contraseña</label>
-                  <div style="position:relative;">
-                    <input id="be-password" type="password" required autocomplete="current-password" placeholder="••••••••••••" class="input" style="padding-right:64px;" />
-                    <button type="button" id="be-toggle-pw" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:11px;font-weight:600;color:var(--text-muted);cursor:pointer;">
-                      Mostrar
-                    </button>
-                  </div>
-                </div>
-                <button type="submit" id="be-login-submit" class="btn btn-primary" style="height:44px;width:100%;font-size:12.5px;">
-                  Autenticar y Entrar a Backend API &#8594;
+              <label for="be-email" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Correo Institucional</label>
+              <input id="be-email" type="email" required autocomplete="username" placeholder="correo@institucion.com" class="input" />
+            </div>
+            <div>
+              <label for="be-password" style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;">Contraseña</label>
+              <div style="position:relative;">
+                <input id="be-password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña" class="input" style="padding-right:64px;" />
+                <button type="button" id="be-toggle-pw" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:11.5px;font-weight:600;color:var(--text-muted);cursor:pointer;">
+                  Mostrar
                 </button>
-              </form>
-
-              <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;">
-                <span style="color:var(--text-muted);">¿Buscas los paneles operativos?</span>
-                <a href="/" style="color:var(--celeste);font-weight:600;text-decoration:none;white-space:nowrap;">Abrir Consola Frontend &#8599;</a>
               </div>
             </div>
-
-            <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--text-muted);">
-              <span>RBAC · JWT HS256</span>
-              <button type="button" class="btn btn-outline theme-toggle-btn" style="padding:5px 11px;font-size:11.5px;">Oscuro</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text-soft);margin:2px 0 4px;">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                <input id="be-remember" type="checkbox" checked style="accent-color:#0B184B;" />
+                <span>Mantener sesión activa</span>
+              </label>
+              <span class="font-mono" style="font-size:11px;color:var(--text-muted);">POST /api/auth/portal-login</span>
             </div>
-          </section>
+            <button type="submit" id="be-login-submit" class="btn btn-galaxy" style="height:44px;width:100%;font-size:13px;">
+              Generar Token y Abrir Estudio API
+            </button>
+          </form>
         </div>
-      </div>
+
+        <div style="padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;font-size:12px;">
+          <span style="color:var(--text-soft);">¿Prefieres operar las vistas visuales de calificaciones y reportes?</span>
+          <a href="/" style="color:var(--rosegold);font-weight:600;text-decoration:none;">Abrir Consola Frontend &#8594;</a>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -731,7 +693,7 @@ export function renderBackendPortalHtml(): string {
       try { isDark = localStorage.getItem('nuam_dark_mode') === 'true'; } catch (e) {}
       if (isDark) document.documentElement.classList.add('dark');
       function syncThemeBtns() {
-        var label = document.documentElement.classList.contains('dark') ? 'Claro' : 'Oscuro';
+        var label = document.documentElement.classList.contains('dark') ? 'Modo Claro' : 'Modo Oscuro';
         document.querySelectorAll('.theme-toggle-btn').forEach(function (b) { b.textContent = label; });
       }
       syncThemeBtns();
@@ -781,102 +743,16 @@ export function renderBackendPortalHtml(): string {
         }
       } catch (e) {}
 
-      // Public Probe Specs for Login Gate
-      var PROBE_SPECS = {
-        health: {
-          id: 'health', method: 'GET', path: '/api/health', live: true,
-          summary: 'Verifica disponibilidad del servidor Express y marca temporal UTC en tiempo real.',
-          res: JSON.stringify({ status: 'ok', engine: 'express-node + nuam-api-gateway', timestamp: '2026-11-29T21:30:00.000Z' }, null, 2)
-        },
-        fx: {
-          id: 'fx', method: 'GET', path: '/api/fx/rates', live: true,
-          summary: 'Consulta paridades referenciales CLP, PEN y COP respecto a USD sin requerir sesión.',
-          res: JSON.stringify({ base: 'USD', ratesToUsd: { USD: 1, CLP: 965.4, PEN: 3.74, COP: 4385 } }, null, 2)
-        },
-        auth: {
-          id: 'auth', method: 'POST', path: '/api/auth/login', live: false,
-          summary: 'Canjea credenciales corporativas por un Bearer Token JWT y matriz de permisos RBAC.',
-          req: JSON.stringify({ email: 'correo@institucion.com', password: '••••••••' }, null, 2),
-          res: JSON.stringify({ accessToken: 'nuam_jwt_4f9b...e81c', expiresIn: 3600, user: { role: 'admin', market: 'REGIONAL' } }, null, 2)
-        }
-      };
-      var activeProbeId = 'health';
-      var probeLiveResults = {};
-
-      function renderProbe() {
-        var spec = PROBE_SPECS[activeProbeId];
-        document.getElementById('probe-method').textContent = spec.method;
-        document.getElementById('probe-path').textContent = spec.path;
-        document.getElementById('probe-summary').textContent = spec.summary;
-        var runBtn = document.getElementById('probe-run-btn');
-        var metaEl = document.getElementById('probe-meta');
-        var reqEl = document.getElementById('probe-req-preview');
-        var resEl = document.getElementById('probe-res-preview');
-
-        if (spec.live) {
-          runBtn.classList.remove('hidden');
-        } else {
-          runBtn.classList.add('hidden');
-        }
-        if (spec.req) {
-          reqEl.classList.remove('hidden');
-          reqEl.textContent = '// Request Body\\n' + spec.req;
-        } else {
-          reqEl.classList.add('hidden');
-        }
-
-        var liveRes = probeLiveResults[spec.id];
-        if (liveRes) {
-          metaEl.innerHTML = '<span style="color:' + (liveRes.status >= 200 && liveRes.status < 300 ? '#34D399' : '#FB7185') + ';font-weight:700;">HTTP ' + liveRes.status + '</span> · <span style="color:#7DD3FC;">' + liveRes.latencyMs + ' ms</span>';
-          resEl.textContent = liveRes.body;
-        } else {
-          metaEl.textContent = 'Ejemplo de contrato';
-          resEl.textContent = spec.res;
-        }
-      }
-
-      document.querySelectorAll('#probe-tabs button').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.querySelectorAll('#probe-tabs button').forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          activeProbeId = btn.getAttribute('data-probe');
-          renderProbe();
-        });
-      });
-
-      document.getElementById('probe-run-btn').addEventListener('click', function () {
-        var spec = PROBE_SPECS[activeProbeId];
-        if (!spec || !spec.live) return;
-        var btn = document.getElementById('probe-run-btn');
-        btn.disabled = true;
-        btn.textContent = 'Consultando...';
-        var t0 = performance.now();
-        fetch(spec.path).then(function (r) {
-          var ms = Math.max(1, Math.round(performance.now() - t0));
-          return r.text().then(function (txt) {
-            var formatted = txt;
-            try { formatted = JSON.stringify(JSON.parse(txt), null, 2); } catch (e) {}
-            probeLiveResults[spec.id] = { status: r.status, latencyMs: ms, body: formatted };
-            renderProbe();
-          });
-        }).catch(function (err) {
-          var ms = Math.max(1, Math.round(performance.now() - t0));
-          probeLiveResults[spec.id] = { status: 0, latencyMs: ms, body: JSON.stringify({ error: err.message }, null, 2) };
-          renderProbe();
-        }).finally(function () {
-          btn.disabled = false;
-          btn.innerHTML = '&#9654; Probar en vivo';
-        });
-      });
-      renderProbe();
-
       // Password toggle
-      document.getElementById('be-toggle-pw').addEventListener('click', function () {
-        var pw = document.getElementById('be-password');
-        var isHidden = pw.type === 'password';
-        pw.type = isHidden ? 'text' : 'password';
-        this.textContent = isHidden ? 'Ocultar' : 'Mostrar';
-      });
+      var togglePwBtn = document.getElementById('be-toggle-pw');
+      if (togglePwBtn) {
+        togglePwBtn.addEventListener('click', function () {
+          var pw = document.getElementById('be-password');
+          var isHidden = pw.type === 'password';
+          pw.type = isHidden ? 'text' : 'password';
+          this.textContent = isHidden ? 'Ocultar' : 'Mostrar';
+        });
+      }
 
       // Workflows catalog
       var WORKFLOWS = [
@@ -1712,13 +1588,22 @@ export function renderBackendPortalHtml(): string {
         syncAuthUI();
       });
 
-      function applyAuthenticatedSession(sessionObj) {
+      function applyAuthenticatedSession(sessionObj, persistLocal) {
         state.session = sessionObj;
         state.apiToken = sessionObj.accessToken || '';
         state.ownerLabel = (sessionObj.user ? sessionObj.user.email : '') + ' · ' + String(sessionObj.user ? sessionObj.user.role : '').toUpperCase();
         state.marketScope = (sessionObj.user && sessionObj.user.market) || 'REGIONAL';
         state.permissions = sessionObj.permissions || {};
-        try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj)); } catch (e) {}
+        try {
+          var payload = JSON.stringify(sessionObj);
+          if (persistLocal) {
+            localStorage.setItem(SESSION_KEY, payload);
+            sessionStorage.removeItem(SESSION_KEY);
+          } else {
+            sessionStorage.setItem(SESSION_KEY, payload);
+            localStorage.removeItem(SESSION_KEY);
+          }
+        } catch (e) {}
         document.getElementById('be-login-view').classList.add('hidden');
         document.getElementById('be-hub-view').classList.remove('hidden');
         syncAuthUI();
@@ -1736,26 +1621,29 @@ export function renderBackendPortalHtml(): string {
         var errEl = document.getElementById('be-login-err');
         errEl.classList.add('hidden');
         var btn = document.getElementById('be-login-submit');
+        var rememberEl = document.getElementById('be-remember');
+        var remember = rememberEl ? rememberEl.checked : true;
         btn.disabled = true;
-        btn.textContent = 'Autenticando...';
-        fetch('/api/auth/login', {
+        btn.textContent = 'Autenticando JWT...';
+        fetch('/api/auth/portal-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: document.getElementById('be-email').value.trim(),
-            password: document.getElementById('be-password').value
+            password: document.getElementById('be-password').value,
+            remember: remember
           })
         }).then(function (r) {
           return r.json().then(function (d) { return { ok: r.ok, d: d }; });
         }).then(function (res) {
           if (!res.ok || !res.d.accessToken) throw new Error(res.d.error || 'Credenciales inválidas.');
-          applyAuthenticatedSession(res.d);
+          applyAuthenticatedSession(res.d, remember);
         }).catch(function (err) {
           errEl.textContent = err.message || 'Error de autenticación.';
           errEl.classList.remove('hidden');
         }).finally(function () {
           btn.disabled = false;
-          btn.innerHTML = 'Autenticar y Entrar a Backend API &#8594;';
+          btn.textContent = 'Generar Token y Abrir Estudio API';
         });
       });
 
@@ -1763,7 +1651,10 @@ export function renderBackendPortalHtml(): string {
         var tok = state.apiToken;
         state.session = null;
         state.apiToken = '';
-        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
         if (tok) {
           fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(function () {});
         }
@@ -1773,11 +1664,11 @@ export function renderBackendPortalHtml(): string {
 
       // Restore backend session if present
       try {
-        var saved = sessionStorage.getItem(SESSION_KEY);
+        var saved = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
         if (saved) {
           var parsedSess = JSON.parse(saved);
           if (parsedSess && parsedSess.accessToken && parsedSess.user) {
-            applyAuthenticatedSession(parsedSess);
+            applyAuthenticatedSession(parsedSess, Boolean(localStorage.getItem(SESSION_KEY)));
           }
         }
       } catch (e) {}
