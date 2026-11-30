@@ -91,8 +91,9 @@ export const FrontendLoginGate: React.FC<FrontendLoginGateProps> = ({
     const candidates = Array.from(
       new Set(
         [
-          getApiUrl('/api/auth/frontend-access'),
           getApiUrl('/api/auth/login'),
+          getApiUrl('/api/auth/portal-login'),
+          getApiUrl('/api/auth/frontend-access'),
           '/api/auth/login',
         ].filter(Boolean)
       )

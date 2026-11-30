@@ -313,15 +313,49 @@ def assistant_view(request):
 def login_view(request):
     if request.method == 'GET':
         return Response({
-            'detail': 'Autentique la cuenta en Supabase Auth y canjee su token por una sesión de NUAM.',
+            'detail': 'Autentique con email/password corporativo o canjee supabaseAccessToken por JWT NUAM.',
             'method': 'POST',
-            'required_fields': ['supabaseAccessToken'],
+            'required_fields': ['email + password | supabaseAccessToken'],
+        })
+
+    email_input = request.data.get('email')
+    password_input = request.data.get('password')
+    if (
+        isinstance(email_input, str)
+        and isinstance(password_input, str)
+        and email_input.strip()
+        and password_input
+    ):
+        ensure_database_ready()
+        hydrate_from_supabase()
+        normalized_email = email_input.strip().lower()
+        user = authenticate(request._request, username=normalized_email, password=password_input)
+        if user is None:
+            return Response(
+                {'error': 'Credenciales corporativas inválidas.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        if not user.active or not user.is_active:
+            return Response(
+                {'error': 'La cuenta corporativa está desactivada.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        user.last_login_at = timezone.now()
+        user.save(update_fields=['last_login_at'])
+        refresh = RefreshToken.for_user(user)
+        _log_audit(request, 'LOGIN', 'USUARIO', f'Inicio de sesión JWT en Django ({user.role.upper()}).', user)
+        return Response({
+            'accessToken': str(refresh.access_token),
+            'refreshToken': str(refresh),
+            'expiresIn': 3600,
+            'user': NuamUserSerializer(user).data,
+            'permissions': ROLE_PERMISSIONS.get(user.role, ROLE_PERMISSIONS['consultor']),
         })
 
     access_token = request.data.get('supabaseAccessToken')
     if not isinstance(access_token, str) or not access_token.strip():
         return Response(
-            {'error': 'supabaseAccessToken es obligatorio.'},
+            {'error': 'Debe ingresar email y password o supabaseAccessToken.'},
             status=status.HTTP_400_BAD_REQUEST,
         )
 

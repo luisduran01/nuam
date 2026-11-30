@@ -93,24 +93,26 @@ def _seed_initial_data() -> None:
             market='REGIONAL',
         )
 
-    if not NuamUser.objects.exclude(email__iexact=admin_email).exists():
-        seed_accounts = [
-            ('operador@nuam.com', 'Operador Bursátil NUAM', 'operador', 'CL'),
-            ('consultor@nuam.com', 'Consultor Tributario NUAM', 'consultor', 'REGIONAL'),
-            ('emisor.lima@nuam.com', 'Custodio Institucional BVL', 'cliente', 'PE'),
-        ]
-        for email, full_name, role, market in seed_accounts:
-            user_obj = NuamUser.objects.filter(email__iexact=email).first()
-            if not user_obj:
-                NuamUser.objects.create_user(
-                    id=uuid.uuid5(uuid.NAMESPACE_DNS, f'nuam-user:{email}'),
-                    email=email,
-                    password=admin_password,
-                    full_name=full_name,
-                    role=role,
-                    market=market,
-                    active=True,
-                )
+    seed_accounts = [
+        ('operador@nuam.com', 'Operador Bursátil NUAM', 'operador', 'CL'),
+        ('consultor@nuam.com', 'Consultor Tributario NUAM', 'consultor', 'REGIONAL'),
+        ('emisor.lima@nuam.com', 'Custodio Institucional BVL', 'cliente', 'PE'),
+    ]
+    for email, full_name, role, market in seed_accounts:
+        user_obj = NuamUser.objects.filter(email__iexact=email).first()
+        if not user_obj:
+            NuamUser.objects.create_user(
+                id=uuid.uuid5(uuid.NAMESPACE_DNS, f'nuam-user:{email}'),
+                email=email,
+                password=admin_password,
+                full_name=full_name,
+                role=role,
+                market=market,
+                active=True,
+            )
+        elif not user_obj.has_usable_password():
+            user_obj.set_password(admin_password)
+            user_obj.save(update_fields=['password'])
 
     oper_user = NuamUser.objects.filter(role='operador').first() or admin_user
 
